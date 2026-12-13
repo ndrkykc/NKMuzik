@@ -36,27 +36,27 @@
 
     <!-- Home Screen -->
     <string name="section_all">Tümü</string>
-    <string name="section_favorites">Favoriler</string>
-    <string name="section_playlists">Çalma Listesi</string>
+    <string name="section_favorites">Beğeniler</string>
+    <string name="section_playlists">Oynatma Listesi</string>
     <string name="section_online">Çevrimiçi</string>
     <string name="search_hint_all">Şarkı, sanatçı veya albüm ara...</string>
-    <string name="search_hint_favorites">Favorilerde ara...</string>
-    <string name="search_hint_playlists">Çalma listelerinde ara...</string>
+    <string name="search_hint_favorites">Beğenilerde ara...</string>
+    <string name="search_hint_playlists">Oynatma listelerinde ara...</string>
     <string name="search_hint_online">%1$s\'da online ara...</string>
     <string name="tab_songs">Şarkılar</string>
     <string name="tab_artists">Sanatçılar</string>
     <string name="tab_albums">Albümler</string>
     <string name="tab_folders">Klasörler</string>
-    <string name="create_playlist">Yeni Çalma Listesi Oluştur</string>
-    <string name="create_playlist_title">Yeni Çalma Listesi</string>
-    <string name="playlist_name_label">Çalma Listesi Adı</string>
-    <string name="no_playlists_yet">Henüz çalma listesi bulunmuyor.</string>
-    <string name="empty_playlist_message">Bu çalma listesinde henüz şarkı yok.</string>
-    <string name="empty_favorites_message">Favorilere eklenen parça bulunmuyor</string>
+    <string name="create_playlist">Yeni Oynatma Listesi Oluştur</string>
+    <string name="create_playlist_title">Yeni Oynatma Listesi</string>
+    <string name="playlist_name_label">Oynatma Listesi Adı</string>
+    <string name="no_playlists_yet">Henüz oynatma listesi bulunmuyor.</string>
+    <string name="empty_playlist_message">Bu oynatma listesinde henüz şarkı yok.</string>
+    <string name="empty_favorites_message">Beğenilen parça bulunmuyor</string>
     <string name="empty_songs_message">Henüz müzik bulunmuyor</string>
-    <string name="rename_playlist">Çalma Listesini Yeniden Adlandır</string>
-    <string name="delete_playlist">Çalma Listesini Sil</string>
-    <string name="delete_playlist_confirm">\"%1$s\" isimli çalma listesini silmek istediğinizden emin misiniz?</string>
+    <string name="rename_playlist">Oynatma Listesini Yeniden Adlandır</string>
+    <string name="delete_playlist">Oynatma Listesini Sil</string>
+    <string name="delete_playlist_confirm">\"%1$s\" isimli oynatma listesini silmek istediğinizden emin misiniz?</string>
     <string name="song_count">%1$d şarkı</string>
     <string name="track_count">%1$d parça</string>
     <string name="selected_count">%1$d seçildi</string>
@@ -67,10 +67,10 @@
     <string name="action_play">Oynat</string>
     <string name="action_pause">Duraklat</string>
     <string name="action_add_to_queue">Sıraya Ekle</string>
-    <string name="action_add_to_playlist">Çalma Listesine Ekle</string>
-    <string name="action_remove_from_playlist">Çalma Listesinden Çıkar</string>
-    <string name="action_add_to_favorites">Favorilere Ekle</string>
-    <string name="action_remove_from_favorites">Favorilerden Çıkar</string>
+    <string name="action_add_to_playlist">Oynatma Listesine Ekle</string>
+    <string name="action_remove_from_playlist">Oynatma Listesinden Çıkar</string>
+    <string name="action_add_to_favorites">Beğen</string>
+    <string name="action_remove_from_favorites">Beğenilerden Çıkar</string>
     <string name="action_share">Paylaş</string>
     <string name="action_info">Bilgi</string>
     <string name="action_edit">Düzenle</string>
@@ -96,7 +96,8 @@
     <string name="settings_title">Ayarlar</string>
     <string name="theme_setting">Tema Seçimi</string>
     <string name="select_theme">Tema Seçin</string>
-    <string name="theme_dark">Karanlık Tema</string>
+    <string name="theme_night_blue">Gece Mavisi</string>
+    <string name="theme_dark">Karanlık (Siyah)</string>
     <string name="theme_light">Açık Tema (Beyaz)</string>
     <string name="theme_system">Sistem Varsayılanı</string>
     <string name="language_setting">Dil / Language</string>
@@ -113,7 +114,7 @@
     <string name="app_version">NK Müzik %1$s</string>
 
     <!-- Dialogs & Confirmations -->
-    <string name="track_info_title">Çalma Listesi Bilgisi</string>
+    <string name="track_info_title">Oynatma Listesi Bilgisi</string>
     <string name="song_info_title">Şarkı Bilgisi</string>
     <string name="track_title_label">Şarkı Adı</string>
     <string name="track_artist_label">Sanatçı</string>
@@ -121,8 +122,8 @@
     <string name="track_path_label">Dosya Yolu</string>
     <string name="delete_track_title">Şarkıyı Sil</string>
     <string name="delete_track_confirm">\"%1$s\" şarkısını silmek istediğinizden emin misiniz?</string>
-    <string name="delete_selected_favorites_title">Seçilen Favori Parçaları Sil</string>
-    <string name="delete_selected_favorites_confirm">%1$d favori parçayı silmek istediğinize emin misiniz?</string>
+    <string name="delete_selected_favorites_title">Seçilen Beğenilen Parçaları Sil</string>
+    <string name="delete_selected_favorites_confirm">%1$d beğenilen parçayı silmek istediğinize emin misiniz?</string>
 
     <string name="single_track">1 parça</string>
     <string name="sort_by_name">Ada Göre</string>
@@ -132,20 +133,20 @@
     <string name="filter_title">Filtrele</string>
     <string name="playlist_created_at">Oluşturulma Tarihi: %1$s</string>
     <string name="playlist_track_count_info">Parça Sayısı: %1$s</string>
-    <string name="playlist_name_info">Çalma Listesi Adı: %1$s</string>
+    <string name="playlist_name_info">Oynatma Listesi Adı: %1$s</string>
     <string name="equalizer_and_sound_effects">Ekolayzer &amp; Ses Efektleri</string>
     <string name="stop_at_end_of_song">Şarkı Sonunda Durdur</string>
     <string name="cancel_timer">Zamanlayıcıyı İptal Et</string>
     <string name="stop_after_minutes">%1$d Dakika Sonra Durdur</string>
     <string name="loading_lyrics">Şarkı sözleri yükleniyor...</string>
     <string name="empty_queue">Sıra boş</string>
-    <string name="action_remove_from_playlist_item">Çalma Listesinden Kaldır</string>
+    <string name="action_remove_from_playlist_item">Oynatma Listesinden Kaldır</string>
     <string name="action_remove_from_queue">Oynatma listesinden kaldır</string>
     <string name="options">Seçenekler</string>
     <string name="play_mode">Oynatma Modu</string>
     <string name="previous_track">Önceki</string>
     <string name="next_track">Sonraki</string>
-    <string name="toggle_favorite">Favorilere Ekle/Çıkar</string>
+    <string name="toggle_favorite">Beğen/Beğenilerden Çıkar</string>
     <string name="online_search_idle_prompt">Dinlemek istediğiniz şarkıyı arayın</string>
 
     <!-- Player / Now Playing -->
@@ -218,4 +219,103 @@
     <string name="edit_track_change_cover">Görseli Değiştir</string>
     <string name="edit_track_saving">Kaydediliyor...</string>
     <string name="edit_track_save">Kaydet</string>
+
+    <!-- Usage Mode -->
+    <string name="usage_mode_title">Kullanım Şekli</string>
+    <string name="usage_mode_pro">Profesyonel Kullanım</string>
+    <string name="usage_mode_pro_desc">Tüm gelişmiş özellikler ve standart arayüz</string>
+    <string name="usage_mode_kolay">Kolay Kullanım</string>
+    <string name="usage_mode_kolay_desc">Sadeleştirilmiş ve geniş kartlı kolay arayüz</string>
+    <string name="view_mode_list">Liste Görünümü</string>
+    <string name="view_mode_grid">Izgara Görünümü</string>
+    <string name="view_mode_kolay">Kolay Görünüm</string>
+
+    <!-- Title View -->
+    <string name="title_view_setting">Başlık Görünümü</string>
+    <string name="title_view_icons_enabled">Simge ve başlık yazısı aktif</string>
+    <string name="title_view_icons_disabled">Yalnızca başlık yazısı aktif</string>
+    <string name="title_sheen_setting">Başlık &amp; Kart Gölge Geçişi</string>
+    <string name="title_sheen_enabled">Başlıklar ve medya kartlarında yumuşak geçişli gölge efekti aktif</string>
+    <string name="title_sheen_disabled">Düz tonlu sade kartlar ve başlıklar aktif</string>
+
+    <!-- Pro Settings & Extra Settings -->
+    <string name="bottom_nav_setting">Alt Menü Çubuğu</string>
+    <string name="bottom_nav_enabled_desc">Alt gezinme çubuğu aktif (Ana Sayfa, Ara, Kitaplık, Ayarlar)</string>
+    <string name="bottom_nav_disabled_desc">Standart gezinme stili</string>
+    <string name="online_home_setting">Çevrim İçi Ana Sayfa Düzeni</string>
+    <string name="online_home_enabled_desc">Dinamik akıllı miksler, radyolar ve keşif listeleri aktif</string>
+    <string name="online_home_disabled_desc">Sadece yerel medya kütüphanesi görünümü</string>
+    <string name="online_home_nav_disabled_desc">Alt menü çubuğu pasif olduğu için devre dışı</string>
+    <string name="pro_settings_title">Pro Mod Ayarları</string>
+
+    <!-- Home Sections -->
+    <string name="quick_start">Hızlı Başlat</string>
+    <string name="seed_mixes_title">Sana Özel Şarkı Mix\'leri</string>
+    <string name="artist_mixes_title">Sanatçı Mix\'leri</string>
+    <string name="radio_mixes_title">Sana Özel Radyolar</string>
+    <string name="greatest_hits_title">Tüm Zamanların En Büyük Hitleri</string>
+    <string name="recently_played_title">Son Dinlenenler</string>
+    <string name="most_played_title">En Çok Dinlenenler</string>
+
+    <!-- Actions -->
+    <string name="action_go_to_artist">Sanatçıya Git</string>
+    <string name="action_go_to_album">Albüme Git (Beta)</string>
+    <string name="action_shuffle_play">Karıştır ve Çal</string>
+    <string name="action_shuffle">Karıştır</string>
+
+    <!-- Album / Mix Detail -->
+    <string name="album_notice_title">Albüm Bilgilendirmesi (Beta)</string>
+    <string name="album_notice_desc">Albüm içerikleri beta aşamasındadır, doğru sonuç vermeyebilir.</string>
+    <string name="mix_subtitle_format">NK Müzik • Miks • %1$d Parça</string>
+    <string name="artist_radio_subtitle">%1$s &amp; Benzer Tarzlar</string>
+    <string name="artist_radio_title">%1$s Radyosu ve Benzerleri</string>
+
+    <!-- Extra Localizations -->
+    <string name="usage_mode_settings_title">Kullanım Şekli ve Ayarları</string>
+    <string name="pro_mode_custom_settings">Profesyonel Kullanım Ayarları</string>
+    <string name="usage_mode_kolay_label">Kolay Kullanım</string>
+    <string name="usage_mode_pro_label">Profesyonel Kullanım</string>
+    <string name="explore_moods_and_genres">Ruh halleri ve türler</string>
+    <string name="explore_moods_and_moments">Ruh halleri ve anlar</string>
+    <string name="explore_genres">Türler</string>
+    <string name="favorite_songs_tab">Beğenilen Şarkılar</string>
+    <string name="no_internet_connection">İnternet Bağlantısı Yok</string>
+
+    <!-- Moods -->
+    <string name="mood_energetic">Enerjik</string>
+    <string name="mood_upbeat">Keyifli</string>
+    <string name="mood_relaxing">Rahatlama</string>
+    <string name="mood_party">Parti</string>
+    <string name="mood_sad">Hüzünlü</string>
+    <string name="mood_workout">Antrenman</string>
+
+    <!-- Keşfet Section -->
+    <string name="explore_title">Keşfet</string>
+    <string name="explore_new_releases">Yeni çıkanlar</string>
+    <string name="explore_charts">Listeler</string>
+
+    <!-- Pro Settings & Extra Strings -->
+    <string name="usage_mode_label">Kullanım Şekli</string>
+    <string name="usage_mode_kolay_default">Kolay Kullanım (Varsayılan)</string>
+    <string name="usage_mode_kolay_desc_full">Sade arayüz, pratik kullanım ve kolay erişilebilir kontroller.</string>
+    <string name="usage_mode_pro_label_full">Profesyonel Kullanım</string>
+    <string name="usage_mode_pro_desc_full">Dinamik akıllı miksler, gelişmiş ses ve tema özelleştirme seçenekleri.</string>
+
+    <string name="mini_player_style_setting">Gelişmiş Mini Oynatıcı Görünümü</string>
+    <string name="mini_player_style_enabled_desc">Detaylı Kart ve Kontroller</string>
+    <string name="mini_player_style_disabled_desc">Sade Görünüm (Kapak, İsim, Oynat/Durdur)</string>
+
+    <string name="home_refresh_interval_setting">Ana Sayfa İçerik Yenileme Sıklığı</string>
+    <string name="select_home_refresh_interval">Yenileme Sıklığı Seçin</string>
+
+    <!-- Equalizer Strings -->
+    <string name="graphic_equalizer">Grafik Ekolayzer</string>
+    <string name="presets_label">Hazır Ayarlar (Presets)</string>
+    <string name="frequency_bands">Frekans Bantları</string>
+    <string name="bass_boost_full">Bas Güçlendirme (Bass Boost)</string>
+    <string name="equalizer_level_percent">Seviye: %% %1$d</string>
+    <string name="local_most_played">Yerel En Çok Dinlenenler</string>
+    <string name="video_mode_online_only_warning">Video modu yalnızca çevrim içi medyalarda kullanılabilir.</string>
+    <string name="video_settings_title">Video Ayarları</string>
+
 </resources>

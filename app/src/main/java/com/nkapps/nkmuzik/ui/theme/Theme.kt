@@ -19,10 +19,32 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowInsetsControllerCompat
 
 enum class ThemeMode {
-    SYSTEM, LIGHT, DARK
+    SYSTEM, LIGHT, NIGHT_BLUE, DARK
 }
 
+// Karanlık Tema (Siyah / OLED)
 private val DarkColorScheme = darkColorScheme(
+    primary = AmberPrimary,
+    onPrimary = Color.Black,
+    primaryContainer = AmberContainer,
+    onPrimaryContainer = AmberPrimary,
+    secondary = NeonMint,
+    onSecondary = Color.Black,
+    background = PureBlackBackground,
+    onBackground = Color.White,
+    surface = PureBlackBackground,
+    surfaceVariant = PureBlackSurface,
+    onSurface = Color.White,
+    onSurfaceVariant = Color(0xFFC4C7C5),
+    surfaceContainer = PureBlackSurface,
+    surfaceContainerHigh = PureBlackCardSurface,
+    surfaceContainerLow = PureBlackContainer,
+    secondaryContainer = PureBlackCardSurface,
+    onSecondaryContainer = Color.White
+)
+
+// Gece Mavisi Tema (Derin Lacivert / Deep Night Blue)
+private val NightBlueColorScheme = darkColorScheme(
     primary = AmberPrimary,
     onPrimary = Color.Black,
     primaryContainer = AmberContainer,
@@ -34,6 +56,7 @@ private val DarkColorScheme = darkColorScheme(
     surface = DeepNightBlue,
     surfaceVariant = DeepNightBlue,
     onSurface = TextPrimary,
+    onSurfaceVariant = Color(0xFFC4C7C5),
     surfaceContainer = DarkSlateSurface,
     surfaceContainerHigh = CardSurface,
     surfaceContainerLow = CardSurface,
@@ -62,13 +85,14 @@ private val LightColorScheme = lightColorScheme(
 
 @Composable
 fun NKMüzikTheme(
-    themeMode: ThemeMode = ThemeMode.DARK,
+    themeMode: ThemeMode = ThemeMode.NIGHT_BLUE,
     dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val darkTheme = when (themeMode) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
         ThemeMode.LIGHT -> false
+        ThemeMode.NIGHT_BLUE -> true
         ThemeMode.DARK -> true
     }
 
@@ -90,8 +114,10 @@ fun NKMüzikTheme(
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
+        themeMode == ThemeMode.NIGHT_BLUE -> NightBlueColorScheme
+        themeMode == ThemeMode.DARK -> DarkColorScheme
+        themeMode == ThemeMode.LIGHT -> LightColorScheme
+        else -> if (darkTheme) NightBlueColorScheme else LightColorScheme
     }
 
     MaterialTheme(

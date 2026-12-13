@@ -32,21 +32,14 @@ object DefaultArtworkConfig {
      * Primary default artwork resource ID.
      */
     @DrawableRes
-    val DEFAULT_DRAWABLE_RES_ID: Int = com.nkapps.nkmuzik.R.drawable.app_logo_splash
+    val DEFAULT_DRAWABLE_RES_ID: Int = com.nkapps.nkmuzik.R.drawable.kapak_1
 
     /**
      * Pool of fallback drawable resource IDs for tracks without artwork.
-     * Place your custom images into res/drawable/ (e.g. cover_1.png ... cover_6.png)
-     * and add R.drawable.cover_1 ... R.drawable.cover_6 to this list!
      */
     @DrawableRes
     val DEFAULT_DRAWABLE_RES_IDS: List<Int> = listOf(
-        com.nkapps.nkmuzik.R.drawable.kapak_1,
-        com.nkapps.nkmuzik.R.drawable.kapak_2,
-        com.nkapps.nkmuzik.R.drawable.kapak_3,
-        com.nkapps.nkmuzik.R.drawable.kapak_4,
-        com.nkapps.nkmuzik.R.drawable.kapak_5,
-        com.nkapps.nkmuzik.R.drawable.kapak_6
+        com.nkapps.nkmuzik.R.drawable.kapak_1
     )
 
     /**

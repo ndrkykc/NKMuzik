@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.nkapps.nkmuzik.data.model.OnlineSearchResultDto
 import com.nkapps.nkmuzik.ui.theme.ThemeMode
 import com.nkapps.nkmuzik.utils.LanguageManager
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -17,6 +18,20 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "theme_settings")
+
+enum class AppUsageMode {
+    PRO,
+    KOLAY
+}
+
+enum class HomeRefreshInterval(val displayName: String, val intervalMillis: Long) {
+    HOURS_1("1 Saat", 3600_000L),
+    HOURS_6("6 Saat (Varsayılan)", 6 * 3600_000L),
+    HOURS_12("12 Saat", 12 * 3600_000L),
+    DAYS_1("1 Gün", 24 * 3600_000L),
+    WEEKS_1("1 Hafta", 7 * 24 * 3600_000L),
+    MANUAL("Yalnızca El İle (Manuel)", Long.MAX_VALUE)
+}
 
 data class LastPlayedTrackInfo(
     val trackId: String,
@@ -35,6 +50,10 @@ class ThemePreferences @Inject constructor(
     private val DYNAMIC_COLOR_KEY = booleanPreferencesKey("dynamic_color")
     private val COVER_DYNAMIC_COLOR_KEY = booleanPreferencesKey("cover_dynamic_color")
     private val LANGUAGE_KEY = stringPreferencesKey("app_language")
+    private val USAGE_MODE_KEY = stringPreferencesKey("app_usage_mode")
+    private val SHOW_TITLE_ICONS_KEY = booleanPreferencesKey("show_title_icons")
+    private val SHOW_TITLE_SHEEN_KEY = booleanPreferencesKey("show_title_sheen")
+    private val USE_BOTTOM_NAV_BAR_KEY = booleanPreferencesKey("use_bottom_nav_bar")
 
     private val LAST_PLAYED_TRACK_ID = stringPreferencesKey("last_played_track_id")
     private val LAST_PLAYED_TITLE = stringPreferencesKey("last_played_title")
@@ -46,18 +65,28 @@ class ThemePreferences @Inject constructor(
     private val HOME_VIEW_MODE_KEY = stringPreferencesKey("home_view_mode")
     private val REMEMBER_SEARCH_HISTORY_KEY = booleanPreferencesKey("remember_search_history")
     private val SEARCH_HISTORY_KEY = stringPreferencesKey("search_history_json")
+    private val RECENT_ONLINE_TRACKS_KEY = stringPreferencesKey("recent_online_tracks_v2")
+    private val PLAY_COUNTS_KEY = stringPreferencesKey("play_counts_v2")
+
+    // Pro Onboarding & Çevrim İçi Ana Sayfa Düzen Tercihleri
+    private val PREFERRED_ARTISTS_KEY = stringPreferencesKey("preferred_artists_v1")
+    private val PREFERRED_GENRES_KEY = stringPreferencesKey("preferred_genres_v1")
+    private val IS_PRO_ONBOARDING_COMPLETED_KEY = booleanPreferencesKey("is_pro_onboarding_completed_v1")
+    private val IS_ONLINE_HOME_LAYOUT_ENABLED_KEY = booleanPreferencesKey("is_online_home_layout_enabled_v1")
+    private val PRO_ONBOARDING_TIMESTAMP_KEY = longPreferencesKey("pro_onboarding_timestamp_v1")
+    private val ONLINE_TRACK_PLAY_COUNT_KEY = longPreferencesKey("online_track_play_count_v1")
 
     // Mağaza güvenliği için Paskalya Yumurtası (Easter Egg) / Gizli Kilit durumu
     private val IS_ONLINE_UNLOCKED = booleanPreferencesKey("is_online_unlocked")
 
-    val initialThemeMode: ThemeMode = ThemeMode.DARK
+    val initialThemeMode: ThemeMode = ThemeMode.NIGHT_BLUE
 
     val themeMode: Flow<ThemeMode> = context.dataStore.data.map { prefs ->
-        val name = prefs[THEME_MODE_KEY] ?: ThemeMode.DARK.name
+        val name = prefs[THEME_MODE_KEY] ?: ThemeMode.NIGHT_BLUE.name
         try {
             ThemeMode.valueOf(name)
         } catch (e: Exception) {
-            ThemeMode.DARK
+            ThemeMode.NIGHT_BLUE
         }
     }
 
@@ -67,6 +96,24 @@ class ThemePreferences @Inject constructor(
 
     val isCoverDynamicColorEnabled: Flow<Boolean> = context.dataStore.data.map { prefs ->
         prefs[COVER_DYNAMIC_COLOR_KEY] ?: false
+    }
+
+    private val MINI_PLAYER_FULL_STYLE_KEY = booleanPreferencesKey("mini_player_full_style")
+
+    val miniPlayerFullStyle: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        val usage = prefs[USAGE_MODE_KEY] ?: AppUsageMode.PRO.name
+        val useBottomNav = prefs[USE_BOTTOM_NAV_BAR_KEY] ?: true
+        if (usage == AppUsageMode.KOLAY.name || useBottomNav) {
+            false
+        } else {
+            prefs[MINI_PLAYER_FULL_STYLE_KEY] ?: false
+        }
+    }
+
+    suspend fun setMiniPlayerFullStyle(enabled: Boolean) {
+        context.dataStore.edit { prefs ->
+            prefs[MINI_PLAYER_FULL_STYLE_KEY] = enabled
+        }
     }
 
     val lastPlayedTrack: Flow<LastPlayedTrackInfo?> = context.dataStore.data.map { prefs ->
@@ -134,13 +181,127 @@ class ThemePreferences @Inject constructor(
         }
     }
 
+    private val IS_FIRST_LAUNCH_MODE_SELECTED_KEY = booleanPreferencesKey("is_first_launch_mode_selected")
+
+    val isFirstLaunchModeSelected: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        prefs[IS_FIRST_LAUNCH_MODE_SELECTED_KEY] ?: false
+    }
+
+    suspend fun setFirstLaunchModeSelected(mode: AppUsageMode) {
+        context.dataStore.edit { prefs ->
+            prefs[USAGE_MODE_KEY] = mode.name
+            prefs[IS_FIRST_LAUNCH_MODE_SELECTED_KEY] = true
+            if (mode == AppUsageMode.KOLAY) {
+                prefs[USE_BOTTOM_NAV_BAR_KEY] = false
+                prefs[IS_ONLINE_HOME_LAYOUT_ENABLED_KEY] = false
+                prefs[IS_PRO_ONBOARDING_COMPLETED_KEY] = true
+            } else if (mode == AppUsageMode.PRO) {
+                prefs[USE_BOTTOM_NAV_BAR_KEY] = false
+                prefs[SHOW_TITLE_ICONS_KEY] = false
+                prefs[SHOW_TITLE_SHEEN_KEY] = false
+                prefs[MINI_PLAYER_FULL_STYLE_KEY] = false
+                prefs[IS_ONLINE_HOME_LAYOUT_ENABLED_KEY] = true
+                prefs[IS_PRO_ONBOARDING_COMPLETED_KEY] = false
+            }
+        }
+    }
+
+    val usageMode: Flow<AppUsageMode> = context.dataStore.data.map { prefs ->
+        val name = prefs[USAGE_MODE_KEY] ?: AppUsageMode.PRO.name
+        try {
+            AppUsageMode.valueOf(name)
+        } catch (e: Exception) {
+            AppUsageMode.PRO
+        }
+    }
+
+    val useBottomNavBar: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        val usage = prefs[USAGE_MODE_KEY] ?: AppUsageMode.PRO.name
+        if (usage == AppUsageMode.KOLAY.name) {
+            false
+        } else {
+            prefs[USE_BOTTOM_NAV_BAR_KEY] ?: false
+        }
+    }
+
+    suspend fun setUseBottomNavBar(enabled: Boolean) {
+        context.dataStore.edit { prefs ->
+            val usage = prefs[USAGE_MODE_KEY] ?: AppUsageMode.PRO.name
+            if (usage != AppUsageMode.KOLAY.name) {
+                prefs[USE_BOTTOM_NAV_BAR_KEY] = enabled
+                prefs[IS_ONLINE_HOME_LAYOUT_ENABLED_KEY] = enabled
+            } else {
+                prefs[USE_BOTTOM_NAV_BAR_KEY] = false
+                prefs[IS_ONLINE_HOME_LAYOUT_ENABLED_KEY] = false
+            }
+        }
+    }
+
+    val showTitleIcons: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        prefs[SHOW_TITLE_ICONS_KEY] ?: false
+    }
+
+    suspend fun setShowTitleIcons(enabled: Boolean) {
+        context.dataStore.edit { prefs ->
+            prefs[SHOW_TITLE_ICONS_KEY] = enabled
+        }
+    }
+
+    val showTitleSheen: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        prefs[SHOW_TITLE_SHEEN_KEY] ?: false
+    }
+
+    suspend fun setShowTitleSheen(enabled: Boolean) {
+        context.dataStore.edit { prefs ->
+            prefs[SHOW_TITLE_SHEEN_KEY] = enabled
+        }
+    }
+
+    suspend fun setUsageMode(mode: AppUsageMode) {
+        context.dataStore.edit { prefs ->
+            prefs[USAGE_MODE_KEY] = mode.name
+            if (mode == AppUsageMode.KOLAY) {
+                prefs[USE_BOTTOM_NAV_BAR_KEY] = false
+                prefs[IS_ONLINE_HOME_LAYOUT_ENABLED_KEY] = false
+            } else if (mode == AppUsageMode.PRO) {
+                prefs[USE_BOTTOM_NAV_BAR_KEY] = false
+                prefs[SHOW_TITLE_ICONS_KEY] = false
+                prefs[SHOW_TITLE_SHEEN_KEY] = false
+                prefs[MINI_PLAYER_FULL_STYLE_KEY] = false
+                prefs[IS_ONLINE_HOME_LAYOUT_ENABLED_KEY] = true
+                val artists = prefs[PREFERRED_ARTISTS_KEY] ?: ""
+                if (artists.isBlank()) {
+                    prefs[IS_PRO_ONBOARDING_COMPLETED_KEY] = false
+                }
+            }
+        }
+    }
+
     val isGridViewMode: Flow<Boolean> = context.dataStore.data.map { prefs ->
         prefs[HOME_VIEW_MODE_KEY] == "grid"
+    }
+
+    val homeViewMode: Flow<Int> = context.dataStore.data.map { prefs ->
+        when (prefs[HOME_VIEW_MODE_KEY]) {
+            "grid" -> 1
+            "kolay" -> 2
+            else -> 0
+        }
     }
 
     suspend fun setGridViewMode(isGrid: Boolean) {
         context.dataStore.edit { prefs ->
             prefs[HOME_VIEW_MODE_KEY] = if (isGrid) "grid" else "list"
+        }
+    }
+
+    suspend fun setHomeViewMode(mode: Int) {
+        context.dataStore.edit { prefs ->
+            prefs[HOME_VIEW_MODE_KEY] = when (mode) {
+                1 -> "grid"
+                2 -> "kolay"
+                else -> "list"
+            }
         }
     }
 
@@ -186,6 +347,217 @@ class ThemePreferences @Inject constructor(
     suspend fun clearSearchHistory() {
         context.dataStore.edit { prefs ->
             prefs[SEARCH_HISTORY_KEY] = ""
+        }
+    }
+
+    val recentOnlineTracks: Flow<List<OnlineSearchResultDto>> = context.dataStore.data.map { prefs ->
+        val raw = prefs[RECENT_ONLINE_TRACKS_KEY] ?: ""
+        if (raw.isBlank()) emptyList()
+        else {
+            raw.split("<<<>>>").mapNotNull { itemStr ->
+                val parts = itemStr.split("|||")
+                if (parts.size >= 6) {
+                    OnlineSearchResultDto(
+                        videoId = parts[0],
+                        title = parts[1],
+                        uploaderName = parts[2],
+                        durationString = parts[3],
+                        thumbnailUrl = parts[4],
+                        url = parts[5]
+                    )
+                } else null
+            }
+        }
+    }
+
+    suspend fun saveRecentOnlineTracks(tracks: List<OnlineSearchResultDto>) {
+        context.dataStore.edit { prefs ->
+            val encoded = tracks.take(20).joinToString("<<<>>>") { track ->
+                "${track.videoId}|||${track.title}|||${track.uploaderName}|||${track.durationString}|||${track.thumbnailUrl}|||${track.url}"
+            }
+            prefs[RECENT_ONLINE_TRACKS_KEY] = encoded
+        }
+    }
+
+    val playCounts: Flow<Map<String, Int>> = context.dataStore.data.map { prefs ->
+        val raw = prefs[PLAY_COUNTS_KEY] ?: ""
+        if (raw.isBlank()) emptyMap()
+        else {
+            raw.split("<<<>>>").mapNotNull { itemStr ->
+                val parts = itemStr.split("===")
+                if (parts.size == 2) {
+                    val count = parts[1].toIntOrNull() ?: 0
+                    parts[0] to count
+                } else null
+            }.toMap()
+        }
+    }
+
+    suspend fun savePlayCounts(counts: Map<String, Int>) {
+        context.dataStore.edit { prefs ->
+            val encoded = counts.entries.take(100).joinToString("<<<>>>") { (trackId, count) ->
+                "$trackId===$count"
+            }
+            prefs[PLAY_COUNTS_KEY] = encoded
+        }
+    }
+
+    private val HOME_REFRESH_INTERVAL_KEY = stringPreferencesKey("home_refresh_interval")
+    private val HOME_CACHE_TIMESTAMP_KEY = longPreferencesKey("home_cache_timestamp_v4")
+    private val HOME_CACHE_SEED_SECTIONS_KEY = stringPreferencesKey("home_cache_seed_sections_v4")
+    private val HOME_CACHE_RADIO_SECTIONS_KEY = stringPreferencesKey("home_cache_radio_sections_v4")
+    private val HOME_CACHE_ARTIST_SECTIONS_KEY = stringPreferencesKey("home_cache_artist_sections_v4")
+    private val HOME_CACHE_GREATEST_HITS_KEY = stringPreferencesKey("home_cache_greatest_hits_sections_v4")
+    private val HOME_CACHE_MOOD_SECTIONS_KEY = stringPreferencesKey("home_cache_mood_sections_v4")
+    private val LAST_ACTIVE_MIX_DATA_KEY = stringPreferencesKey("last_active_mix_data_v4")
+
+    val lastActiveMixData: Flow<String> = context.dataStore.data.map { prefs ->
+        prefs[LAST_ACTIVE_MIX_DATA_KEY] ?: ""
+    }
+
+    suspend fun saveLastActiveMixData(rawJson: String) {
+        context.dataStore.edit { prefs ->
+            prefs[LAST_ACTIVE_MIX_DATA_KEY] = rawJson
+        }
+    }
+
+    val homeRefreshInterval: Flow<HomeRefreshInterval> = context.dataStore.data.map { prefs ->
+        val name = prefs[HOME_REFRESH_INTERVAL_KEY] ?: HomeRefreshInterval.HOURS_6.name
+        try {
+            HomeRefreshInterval.valueOf(name)
+        } catch (_: Exception) {
+            HomeRefreshInterval.HOURS_6
+        }
+    }
+
+    suspend fun setHomeRefreshInterval(interval: HomeRefreshInterval) {
+        context.dataStore.edit { prefs ->
+            prefs[HOME_REFRESH_INTERVAL_KEY] = interval.name
+        }
+    }
+
+    val homeCacheTimestamp: Flow<Long> = context.dataStore.data.map { prefs ->
+        prefs[HOME_CACHE_TIMESTAMP_KEY] ?: 0L
+    }
+
+    data class HomeCachedData(
+        val seedRaw: String,
+        val radioRaw: String,
+        val artistRaw: String,
+        val greatestHitsRaw: String = "",
+        val moodSectionsRaw: String = ""
+    )
+
+    val cachedHomeData: Flow<HomeCachedData> = context.dataStore.data.map { prefs ->
+        HomeCachedData(
+            seedRaw = prefs[HOME_CACHE_SEED_SECTIONS_KEY] ?: "",
+            radioRaw = prefs[HOME_CACHE_RADIO_SECTIONS_KEY] ?: "",
+            artistRaw = prefs[HOME_CACHE_ARTIST_SECTIONS_KEY] ?: "",
+            greatestHitsRaw = prefs[HOME_CACHE_GREATEST_HITS_KEY] ?: "",
+            moodSectionsRaw = prefs[HOME_CACHE_MOOD_SECTIONS_KEY] ?: ""
+        )
+    }
+
+    suspend fun saveHomeContentCache(
+        seedRaw: String,
+        radioRaw: String,
+        artistRaw: String,
+        greatestHitsRaw: String = "",
+        moodSectionsRaw: String = "",
+        timestamp: Long = System.currentTimeMillis()
+    ) {
+        context.dataStore.edit { prefs ->
+            prefs[HOME_CACHE_SEED_SECTIONS_KEY] = seedRaw
+            prefs[HOME_CACHE_RADIO_SECTIONS_KEY] = radioRaw
+            prefs[HOME_CACHE_ARTIST_SECTIONS_KEY] = artistRaw
+            prefs[HOME_CACHE_GREATEST_HITS_KEY] = greatestHitsRaw
+            prefs[HOME_CACHE_MOOD_SECTIONS_KEY] = moodSectionsRaw
+            prefs[HOME_CACHE_TIMESTAMP_KEY] = timestamp
+        }
+    }
+
+    val preferredArtists: Flow<Set<String>> = context.dataStore.data.map { prefs ->
+        val raw = prefs[PREFERRED_ARTISTS_KEY] ?: ""
+        if (raw.isBlank()) emptySet() else raw.split(",").toSet()
+    }
+
+    val preferredGenres: Flow<Set<String>> = context.dataStore.data.map { prefs ->
+        val raw = prefs[PREFERRED_GENRES_KEY] ?: ""
+        if (raw.isBlank()) emptySet() else raw.split(",").toSet()
+    }
+
+    val isProOnboardingCompleted: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        prefs[IS_PRO_ONBOARDING_COMPLETED_KEY] ?: false
+    }
+
+    val isOnlineHomeLayoutEnabled: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        val usage = prefs[USAGE_MODE_KEY] ?: AppUsageMode.PRO.name
+        val useBottomNav = prefs[USE_BOTTOM_NAV_BAR_KEY] ?: false
+        if (usage == AppUsageMode.KOLAY.name || !useBottomNav) {
+            false
+        } else {
+            prefs[IS_ONLINE_HOME_LAYOUT_ENABLED_KEY] ?: false
+        }
+    }
+
+    val proOnboardingTimestamp: Flow<Long> = context.dataStore.data.map { prefs ->
+        prefs[PRO_ONBOARDING_TIMESTAMP_KEY] ?: System.currentTimeMillis()
+    }
+
+    val onlineTrackPlayCount: Flow<Long> = context.dataStore.data.map { prefs ->
+        prefs[ONLINE_TRACK_PLAY_COUNT_KEY] ?: 0L
+    }
+
+    suspend fun incrementOnlineTrackPlayCount() {
+        context.dataStore.edit { prefs ->
+            val current = prefs[ONLINE_TRACK_PLAY_COUNT_KEY] ?: 0L
+            prefs[ONLINE_TRACK_PLAY_COUNT_KEY] = current + 1
+        }
+    }
+
+    suspend fun saveProPreferences(
+        artists: Set<String>,
+        genres: Set<String>,
+        isOnlineHomeLayoutEnabled: Boolean
+    ) {
+        context.dataStore.edit { prefs ->
+            prefs[PREFERRED_ARTISTS_KEY] = artists.joinToString(",")
+            prefs[PREFERRED_GENRES_KEY] = genres.joinToString(",")
+            prefs[IS_ONLINE_HOME_LAYOUT_ENABLED_KEY] = isOnlineHomeLayoutEnabled
+            prefs[USE_BOTTOM_NAV_BAR_KEY] = isOnlineHomeLayoutEnabled
+            prefs[IS_PRO_ONBOARDING_COMPLETED_KEY] = true
+            prefs[PRO_ONBOARDING_TIMESTAMP_KEY] = System.currentTimeMillis()
+            // Reset home content cache so home screen regenerates according to new onboarding selections!
+            prefs[HOME_CACHE_SEED_SECTIONS_KEY] = ""
+            prefs[HOME_CACHE_RADIO_SECTIONS_KEY] = ""
+            prefs[HOME_CACHE_ARTIST_SECTIONS_KEY] = ""
+            prefs[HOME_CACHE_GREATEST_HITS_KEY] = ""
+            prefs[HOME_CACHE_TIMESTAMP_KEY] = 0L
+        }
+    }
+
+    suspend fun setOnlineHomeLayoutEnabled(enabled: Boolean) {
+        context.dataStore.edit { prefs ->
+            val usage = prefs[USAGE_MODE_KEY] ?: AppUsageMode.PRO.name
+            if (usage != AppUsageMode.KOLAY.name) {
+                prefs[IS_ONLINE_HOME_LAYOUT_ENABLED_KEY] = enabled
+                prefs[USE_BOTTOM_NAV_BAR_KEY] = enabled
+                if (enabled) {
+                    val artists = prefs[PREFERRED_ARTISTS_KEY] ?: ""
+                    if (artists.isBlank()) {
+                        prefs[IS_PRO_ONBOARDING_COMPLETED_KEY] = false
+                    }
+                }
+            } else {
+                prefs[IS_ONLINE_HOME_LAYOUT_ENABLED_KEY] = false
+                prefs[USE_BOTTOM_NAV_BAR_KEY] = false
+            }
+        }
+    }
+
+    suspend fun setProOnboardingCompleted(completed: Boolean) {
+        context.dataStore.edit { prefs ->
+            prefs[IS_PRO_ONBOARDING_COMPLETED_KEY] = completed
         }
     }
 }

@@ -18,13 +18,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import com.nkapps.nkmuzik.ui.theme.DeepNightBlue
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PlayArrow
@@ -53,7 +56,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -84,12 +89,12 @@ fun OnlineSearchLiveCard(
     viewModel: SearchViewModel,
     enableDownloads: Boolean = true,
     onPlayStream: () -> Unit,
-    onDownload: () -> Unit
+    onDownload: () -> Unit,
+    viewMode: Int = 0
 ) {
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
-    var showMenu by remember { mutableStateOf(false) }
     var showAddToPlaylistDialog by remember { mutableStateOf(false) }
     var showInfoDialog by remember { mutableStateOf(false) }
 
@@ -116,6 +121,11 @@ fun OnlineSearchLiveCard(
         onPlayStream()
     }
 
+    val showTitleSheen by viewModel.showTitleSheen.collectAsState()
+    val usageMode by viewModel.usageMode.collectAsState()
+    val useBottomNavBar by viewModel.useBottomNavBar.collectAsState()
+    val miniPlayerFullStyle by viewModel.miniPlayerFullStyle.collectAsState()
+
     val cardBg = MaterialTheme.colorScheme.surfaceContainer
     val isDarkTheme = MaterialTheme.colorScheme.background == DeepNightBlue
     
@@ -125,7 +135,9 @@ fun OnlineSearchLiveCard(
         cardBg
     }
     
-    val sheenBrush = if (isCurrentlyPlayingTrack) {
+    val sheenBrush = if (!showTitleSheen) {
+        Brush.horizontalGradient(listOf(cardBg, cardBg))
+    } else if (isCurrentlyPlayingTrack) {
         Brush.horizontalGradient(
             listOf(
                 Color.Transparent,
@@ -141,10 +153,27 @@ fun OnlineSearchLiveCard(
         )
     }
 
-    Card(
-        modifier = Modifier
+    val isKolayView = viewMode == 2
+    val isProNoNavBarFullPlayer = (usageMode == com.nkapps.nkmuzik.data.preferences.AppUsageMode.PRO && !useBottomNavBar && miniPlayerFullStyle)
+    val isBottomNavBarSimplePlayer = (useBottomNavBar && !miniPlayerFullStyle)
+    val showDownloadButtonAction = isKolayView || isProNoNavBarFullPlayer || isBottomNavBarSimplePlayer
+
+    val coverSize = if (isKolayView) 82.dp else 64.dp
+    val contentPadding = if (isKolayView) 9.dp else 8.dp
+
+    val cardModifier = if (isKolayView) {
+        Modifier
             .fillMaxWidth()
-            .clickable(onClick = onCardBodyClick),
+            .height(100.dp)
+            .clickable(onClick = onCardBodyClick)
+    } else {
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onCardBodyClick)
+    }
+
+    Card(
+        modifier = cardModifier,
         colors = CardDefaults.cardColors(containerColor = containerColor)
     ) {
         Box(
@@ -155,15 +184,16 @@ fun OnlineSearchLiveCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(8.dp),
+                    .padding(contentPadding),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
-                        .size(64.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .size(coverSize)
+                        .aspectRatio(1f)
+                        .clip(MaterialTheme.shapes.medium)
                 ) {
-                    val artModel = ArtworkUtils.getArtworkModel(context, track.thumbnailUrl, track.title, track.videoId, track.durationString, track.uploaderName)
+                    val artModel = ArtworkUtils.getArtworkModel(context, track.thumbnailUrl, track.title, track.videoId, track.durationString, track.uploaderName, cropSquare = true)
                     if (artModel != null) {
                         AsyncImage(
                             model = artModel,
@@ -181,7 +211,7 @@ fun OnlineSearchLiveCard(
                                     imageVector = Icons.Default.MusicNote,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.size(24.dp)
+                                    modifier = Modifier.size(if (isKolayView) 36.dp else 24.dp)
                                 )
                             }
                         }
@@ -193,15 +223,15 @@ fun OnlineSearchLiveCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = track.title,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
+                        style = if (isKolayView) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
+                        fontWeight = if (isKolayView) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = if (isKolayView) 2 else 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Spacer(modifier = Modifier.height(2.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = "${track.uploaderName} • ${track.durationString}",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = if (isKolayView) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -212,95 +242,120 @@ fun OnlineSearchLiveCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.End
                 ) {
-                    if (enableDownloads) {
-                        androidx.compose.animation.AnimatedContent(
-                            targetState = downloadInfoStatus,
-                            label = "downloadStatusAnim"
-                        ) { status ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                when (status) {
-                                    DownloadStatus.DOWNLOADING -> {
-                                        Text(
-                                            text = "%$downloadProgress",
-                                            style = MaterialTheme.typography.labelMedium.copy(
-                                                fontWeight = FontWeight.Bold,
-                                                color = MysticGoldMat
-                                            ),
-                                            modifier = Modifier.padding(end = 4.dp)
-                                        )
-                                        IconButton(
-                                            onClick = { viewModel.cancelDownload(track.videoId) },
-                                            modifier = Modifier.size(36.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.Close,
-                                                contentDescription = "İptal",
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                    }
-                                    DownloadStatus.COMPLETED -> {
-                                        IconButton(
-                                            onClick = { },
-                                            modifier = Modifier.size(36.dp),
-                                            enabled = false
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.Check,
-                                                contentDescription = "İndirildi",
-                                                tint = Color(0xFF4CAF50)
-                                            )
-                                        }
-                                    }
-                                    else -> {
-                                        IconButton(
-                                            onClick = onDownloadClick,
-                                            modifier = Modifier.size(36.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.Download,
-                                                contentDescription = stringResource(R.string.action_download),
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                    }
+                    var menuExpanded by remember { mutableStateOf(false) }
+
+                    if (showDownloadButtonAction) {
+                        if (enableDownloads && downloadInfoStatus != DownloadStatus.COMPLETED && downloadInfoStatus != DownloadStatus.DOWNLOADING) {
+                            IconButton(
+                                onClick = onDownloadClick,
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Download,
+                                    contentDescription = "İndir",
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(32.dp)
+                                )
+                            }
+                        } else if (downloadInfoStatus == DownloadStatus.DOWNLOADING) {
+                            IconButton(
+                                onClick = { viewModel.cancelDownload(track.videoId) },
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    CircularProgressIndicator(
+                                        progress = { if (downloadProgress > 0) downloadProgress / 100f else 0.5f },
+                                        modifier = Modifier.size(32.dp),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        strokeWidth = 2.5.dp
+                                    )
+                                    Icon(
+                                        imageVector = Icons.Rounded.Close,
+                                        contentDescription = "İptal Et",
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.size(18.dp)
+                                    )
                                 }
                             }
+                        } else if (downloadInfoStatus == DownloadStatus.COMPLETED) {
+                            IconButton(
+                                onClick = {},
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = "İndirildi",
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(32.dp)
+                                )
+                            }
                         }
-                    }
+                    } else {
+                        IconButton(onClick = onCardBodyClick) {
+                            Icon(
+                                imageVector = Icons.Default.PlayArrow,
+                                contentDescription = "Oynat",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
 
-                    Box {
-                        IconButton(onClick = { showMenu = true }) {
-                            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.more))
-                        }
-                        DropdownMenu(
-                            expanded = showMenu,
-                            onDismissRequest = { showMenu = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.action_add_to_queue)) },
-                                leadingIcon = { Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = null) },
-                                onClick = {
-                                    showMenu = false
-                                    viewModel.addToQueue(track)
+                        Box {
+                            IconButton(onClick = { menuExpanded = true }) {
+                                Icon(
+                                    imageVector = Icons.Default.MoreVert,
+                                    contentDescription = stringResource(R.string.options)
+                                )
+                            }
+
+                            DropdownMenu(
+                                expanded = menuExpanded,
+                                onDismissRequest = { menuExpanded = false }
+                            ) {
+                                if (enableDownloads && downloadInfoStatus != DownloadStatus.COMPLETED && downloadInfoStatus != DownloadStatus.DOWNLOADING) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.action_download)) },
+                                        onClick = {
+                                            onDownloadClick()
+                                            menuExpanded = false
+                                        },
+                                        leadingIcon = { Icon(Icons.Rounded.Download, contentDescription = null) }
+                                    )
                                 }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.action_add_to_playlist)) },
-                                leadingIcon = { Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = null) },
-                                onClick = {
-                                    showMenu = false
-                                    showAddToPlaylistDialog = true
+                                if (downloadInfoStatus == DownloadStatus.DOWNLOADING) {
+                                    DropdownMenuItem(
+                                        text = { Text("İndirmeyi İptal Et (%$downloadProgress)") },
+                                        onClick = {
+                                            viewModel.cancelDownload(track.videoId)
+                                            menuExpanded = false
+                                        },
+                                        leadingIcon = { Icon(Icons.Rounded.Close, contentDescription = null) }
+                                    )
                                 }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.action_add_to_favorites)) },
-                                leadingIcon = { Icon(Icons.Default.Favorite, contentDescription = null) },
-                                onClick = {
-                                    showMenu = false
-                                    viewModel.toggleFavorite(track)
-                                }
-                            )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.action_add_to_queue)) },
+                                    onClick = {
+                                        viewModel.playNextTrack(track)
+                                        menuExpanded = false
+                                    },
+                                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = null) }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.action_add_to_playlist)) },
+                                    onClick = {
+                                        showAddToPlaylistDialog = true
+                                        menuExpanded = false
+                                    },
+                                    leadingIcon = { Icon(Icons.Default.Add, contentDescription = null) }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.action_info)) },
+                                    onClick = {
+                                        showInfoDialog = true
+                                        menuExpanded = false
+                                    },
+                                    leadingIcon = { Icon(Icons.Default.Info, contentDescription = null) }
+                                )
+                            }
                         }
                     }
                 }

@@ -49,6 +49,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -83,7 +84,8 @@ fun LocalTrackItemCard(
     isInPlaylist: Boolean = false,
     onRemoveFromPlaylist: (() -> Unit)? = null,
     isFavoritesTab: Boolean = false,
-    onRemoveFromFavorites: (() -> Unit)? = null
+    onRemoveFromFavorites: (() -> Unit)? = null,
+    viewMode: Int = 0
 ) {
     val context = LocalContext.current
     var showMenu by remember { mutableStateOf(false) }
@@ -99,8 +101,15 @@ fun LocalTrackItemCard(
         }
     }
 
+    val isKolayView = viewMode == 2
+    val coverSize = if (isKolayView) 82.dp else 64.dp
+    val contentPadding = if (isKolayView) 9.dp else 8.dp
+
+    val showTitleSheen by viewModel.showTitleSheen.collectAsState()
     val cardBg = MaterialTheme.colorScheme.surfaceContainer
-    val sheenBrush = if (isSelected) {
+    val sheenBrush = if (!showTitleSheen) {
+        Brush.horizontalGradient(listOf(cardBg, cardBg))
+    } else if (isSelected) {
         Brush.horizontalGradient(
             listOf(
                 Color.Transparent,
@@ -122,7 +131,7 @@ fun LocalTrackItemCard(
         cardBg
     }
 
-    val cardModifier = if (isSelectionMode) {
+    val baseModifier = if (isSelectionMode) {
         Modifier
             .fillMaxWidth()
             .clickable { onSelectToggle() }
@@ -134,6 +143,8 @@ fun LocalTrackItemCard(
                 onLongClick = onSelectToggle
             )
     }
+
+    val cardModifier = if (isKolayView) baseModifier.height(100.dp) else baseModifier
 
     Card(
         modifier = cardModifier,
@@ -147,7 +158,7 @@ fun LocalTrackItemCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(8.dp),
+                    .padding(contentPadding),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (isSelectionMode) {
@@ -161,10 +172,18 @@ fun LocalTrackItemCard(
                 }
 
                 Box(
-                    modifier = Modifier
-                        .size(64.dp)
-                        .aspectRatio(1f)
-                        .clip(MaterialTheme.shapes.medium)
+                    modifier = if (isKolayView) {
+                        Modifier
+                            .size(coverSize)
+                            .aspectRatio(1f)
+                            .clip(MaterialTheme.shapes.medium)
+                    } else {
+                        Modifier
+                            .size(coverSize)
+                            .aspectRatio(1f)
+                            .clip(MaterialTheme.shapes.medium)
+                    },
+                    contentAlignment = Alignment.Center
                 ) {
                     val artModel = ArtworkUtils.getArtworkModel(context, track.artworkUri, track.title, track.id.toString(), track.duration, track.artist)
                     if (artModel != null) {
@@ -183,7 +202,8 @@ fun LocalTrackItemCard(
                                 Icon(
                                     imageVector = Icons.Default.MusicNote,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.size(if (isKolayView) 36.dp else 24.dp)
                                 )
                             }
                         }
@@ -193,34 +213,21 @@ fun LocalTrackItemCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = track.title,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
+                        style = if (isKolayView) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
+                        fontWeight = if (isKolayView) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = if (isKolayView) 2 else 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Spacer(modifier = Modifier.height(2.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = "${track.artist} • ${track.duration}",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = if (isKolayView) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    val isOnline = track.isOnlineStream || track.uri.startsWith("http://") || track.uri.startsWith("https://")
-                    val isLocalFileOnDisk = !track.filePath.isNullOrBlank() && File(track.filePath).exists()
-                    val isDownloadedLocally = isLocalFileOnDisk || viewModel.isDownloaded(OnlineSearchResultDto(videoId = track.videoId ?: track.id.toString(), title = track.title, uploaderName = track.artist, durationString = track.duration, thumbnailUrl = track.artworkUri ?: "", url = track.uri))
-                    if (isOnline && !isDownloadedLocally) {
-                        Icon(
-                            imageVector = Icons.Rounded.CloudQueue,
-                            contentDescription = stringResource(R.string.section_online),
-                            tint = Color(0xFFD4AF37),
-                            modifier = Modifier
-                                .size(20.dp)
-                                .padding(end = 2.dp)
-                        )
-                    }
                     if (!isSelectionMode) {
                         Box {
                             IconButton(onClick = { showMenu = true }) {
@@ -252,7 +259,7 @@ fun LocalTrackItemCard(
                                             onRemoveFromPlaylist?.invoke()
                                         }
                                     )
-                                } else {
+                                } else if (!isKolayView) {
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.action_add_to_playlist)) },
                                         leadingIcon = { Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = null) },
@@ -276,7 +283,7 @@ fun LocalTrackItemCard(
                                             }
                                         }
                                     )
-                                } else {
+                                } else if (!isKolayView) {
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.action_add_to_favorites)) },
                                         leadingIcon = { Icon(Icons.Default.Favorite, contentDescription = null) },
@@ -381,7 +388,8 @@ fun TrackCard(
     isInPlaylist: Boolean = false,
     onRemoveFromPlaylist: (() -> Unit)? = null,
     isFavoritesTab: Boolean = false,
-    onRemoveFromFavorites: (() -> Unit)? = null
+    onRemoveFromFavorites: (() -> Unit)? = null,
+    viewMode: Int = 0
 ) {
     val context = LocalContext.current
     var showMenu by remember { mutableStateOf(false) }
@@ -392,8 +400,15 @@ fun TrackCard(
     var isSavingEdit by remember { mutableStateOf(false) }
     val dbPlaylists by viewModel.dbPlaylists.collectAsState()
 
+    val isKolayView = viewMode == 2
+    val coverSize = if (isKolayView) 90.dp else 64.dp
+    val contentPadding = if (isKolayView) 10.dp else 8.dp
+
+    val showTitleSheen by viewModel.showTitleSheen.collectAsState()
     val cardBg = MaterialTheme.colorScheme.surfaceContainer
-    val sheenBrush = if (isSelected) {
+    val sheenBrush = if (!showTitleSheen) {
+        Brush.horizontalGradient(listOf(cardBg, cardBg))
+    } else if (isSelected) {
         Brush.horizontalGradient(
             listOf(
                 Color.Transparent,
@@ -440,7 +455,7 @@ fun TrackCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(8.dp),
+                    .padding(contentPadding),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (isSelectionMode) {
@@ -454,12 +469,35 @@ fun TrackCard(
                 }
 
                 Box(
-                    modifier = Modifier
-                        .size(64.dp)
-                        .aspectRatio(1f)
-                        .clip(MaterialTheme.shapes.medium)
+                    modifier = if (isKolayView) {
+                        if (isFavoritesTab) {
+                            Modifier
+                                .size(coverSize)
+                                .aspectRatio(1f)
+                                .clip(MaterialTheme.shapes.medium)
+                        } else {
+                            Modifier
+                                .height(coverSize)
+                                .aspectRatio(16f / 9f)
+                                .clip(MaterialTheme.shapes.medium)
+                        }
+                    } else {
+                        Modifier
+                            .size(coverSize)
+                            .aspectRatio(1f)
+                            .clip(MaterialTheme.shapes.medium)
+                    },
+                    contentAlignment = Alignment.Center
                 ) {
-                    val artModel = ArtworkUtils.getArtworkModel(context, track.thumbnailUrl, track.title, track.videoId, track.durationString, track.uploaderName)
+                    val artModel = ArtworkUtils.getArtworkModel(
+                        context = context,
+                        uriOrUrl = track.thumbnailUrl,
+                        title = track.title,
+                        videoId = track.videoId,
+                        durationString = track.durationString,
+                        uploaderName = track.uploaderName,
+                        cropSquare = if (isFavoritesTab) true else !isKolayView
+                    )
                     if (artModel != null) {
                         AsyncImage(
                             model = artModel,
@@ -476,7 +514,8 @@ fun TrackCard(
                                 Icon(
                                     imageVector = Icons.Default.MusicNote,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.size(if (isKolayView) 36.dp else 24.dp)
                                 )
                             }
                         }
@@ -486,36 +525,22 @@ fun TrackCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = track.title,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
+                        style = if (isKolayView) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
+                        fontWeight = if (isKolayView) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = if (isKolayView) 2 else 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Spacer(modifier = Modifier.height(2.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = "${track.uploaderName} • ${track.durationString}",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = if (isKolayView) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    val isOnlineStream = track.url.startsWith("http://") || track.url.startsWith("https://") || track.videoId.isNotBlank()
-                    val localFilePath = if (track.url.startsWith("file://")) track.url.removePrefix("file://") else if (track.url.startsWith("/")) track.url else null
-                    val isLocalFileOnDisk = localFilePath != null && File(localFilePath).exists()
-                    val isDownloadedLocally = isLocalFileOnDisk || viewModel.isDownloaded(track)
-                    if (isOnlineStream && !isDownloadedLocally) {
-                        Icon(
-                            imageVector = Icons.Rounded.CloudQueue,
-                            contentDescription = stringResource(R.string.section_online),
-                            tint = Color(0xFFD4AF37),
-                            modifier = Modifier
-                                .size(20.dp)
-                                .padding(end = 2.dp)
-                        )
-                    }
-                    if (!isSelectionMode) {
+                    if (!isSelectionMode && !isKolayView) {
                         Box {
                             IconButton(onClick = { showMenu = true }) {
                                 Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.more))
@@ -698,8 +723,27 @@ fun LocalTrackGridCard(
     var showInfoDialog by remember { mutableStateOf(false) }
 
     val dbPlaylists by viewModel.dbPlaylists.collectAsState()
+    val showTitleSheen by viewModel.showTitleSheen.collectAsState()
 
     val cardBg = MaterialTheme.colorScheme.surfaceContainer
+    val sheenBrush = if (!showTitleSheen) {
+        Brush.horizontalGradient(listOf(cardBg, cardBg))
+    } else if (isSelected) {
+        Brush.horizontalGradient(
+            listOf(
+                Color.Transparent,
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
+            )
+        )
+    } else {
+        Brush.horizontalGradient(
+            listOf(
+                cardBg,
+                MysticGoldMat.copy(alpha = 0.10f)
+            )
+        )
+    }
+
     val containerColor = if (isSelected) {
         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
     } else {
@@ -723,11 +767,16 @@ fun LocalTrackGridCard(
         modifier = cardModifier,
         colors = CardDefaults.cardColors(containerColor = containerColor)
     ) {
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(8.dp)
+                .background(sheenBrush)
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(8.dp)
+            ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -942,8 +991,6 @@ fun LocalTrackGridCard(
             )
         }
     }
-
-
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -966,8 +1013,27 @@ fun TrackGridCard(
     var showInfoDialog by remember { mutableStateOf(false) }
 
     val dbPlaylists by viewModel.dbPlaylists.collectAsState()
+    val showTitleSheen by viewModel.showTitleSheen.collectAsState()
 
     val cardBg = MaterialTheme.colorScheme.surfaceContainer
+    val sheenBrush = if (!showTitleSheen) {
+        Brush.horizontalGradient(listOf(cardBg, cardBg))
+    } else if (isSelected) {
+        Brush.horizontalGradient(
+            listOf(
+                Color.Transparent,
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
+            )
+        )
+    } else {
+        Brush.horizontalGradient(
+            listOf(
+                cardBg,
+                MysticGoldMat.copy(alpha = 0.10f)
+            )
+        )
+    }
+
     val containerColor = if (isSelected) {
         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
     } else {
@@ -991,11 +1057,16 @@ fun TrackGridCard(
         modifier = cardModifier,
         colors = CardDefaults.cardColors(containerColor = containerColor)
     ) {
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(8.dp)
+                .background(sheenBrush)
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(8.dp)
+            ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1154,6 +1225,7 @@ fun TrackGridCard(
             }
         }
     }
+}
 
     if (showAddToPlaylistDialog) {
         AddToPlaylistDialog(
@@ -1178,6 +1250,5 @@ fun TrackGridCard(
             onDismiss = { showInfoDialog = false }
         )
     }
-
-
+}
 }

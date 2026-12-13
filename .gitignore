@@ -26,8 +26,10 @@ local.properties
 .externalNativeBuild
 .cxx
 
-# Release outputs & obfuscation mapping
+# Release & Debug outputs & obfuscation mapping
 app/release/
 /app/release/
+app/debug/
+/app/debug/
 release/
 mapping.txt

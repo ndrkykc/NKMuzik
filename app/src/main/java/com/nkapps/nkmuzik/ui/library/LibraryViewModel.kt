@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
 import javax.inject.Inject
@@ -88,60 +89,67 @@ class LibraryViewModel @Inject constructor(
 
     fun loadDownloadedFiles() {
         viewModelScope.launch {
-            val musicDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)
-            val appDirs = listOfNotNull(musicDir, File(musicDir, "NK Müzik"), File(musicDir, "NK Muzik"))
-            val list = mutableListOf<LocalTrack>()
-            for (appDir in appDirs) {
-                if (appDir.exists() && appDir.isDirectory) {
-                    val deletedIds = deletedTracksStore.getDeletedTrackIds()
-                    val deletedPaths = deletedTracksStore.getDeletedFilePaths()
+            val list = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val scanned = localMediaRepository.scanLocalMedia()
+                val trackPaths = scanned.mapNotNull { it.filePath }.toSet()
+                
+                val musicDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)
+                val appDirs = listOfNotNull(musicDir, File(musicDir, "NK Müzik"), File(musicDir, "NK Muzik"))
+                val localList = mutableListOf<LocalTrack>()
+                for (appDir in appDirs) {
+                    if (appDir.exists() && appDir.isDirectory) {
+                        val deletedIds = deletedTracksStore.getDeletedTrackIds()
+                        val deletedPaths = deletedTracksStore.getDeletedFilePaths()
 
-                    appDir.listFiles { file -> file.extension.equals("m4a", true) || file.extension.equals("webm", true) || file.extension.equals("mp3", true) }?.forEach { file ->
-                        if (file.exists() && !deletedTracksStore.isDeleted(
-                                trackId = file.hashCode().toLong().toString(),
-                                filePath = file.absolutePath,
-                                contentUri = Uri.fromFile(file).toString(),
-                                deletedIds = deletedIds,
-                                deletedPaths = deletedPaths
-                            )
-                        ) {
-                            var durationStr = "0:00"
-                            try {
-                                val retriever = MediaMetadataRetriever()
-                                retriever.setDataSource(file.absolutePath)
-                                val dur = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
-                                retriever.release()
-                                if (dur > 0) {
-                                    val totalSeconds = dur / 1000
-                                    val minutes = totalSeconds / 60
-                                    val seconds = totalSeconds % 60
-                                    durationStr = String.format(Locale.getDefault(), "%d:%02d", minutes, seconds)
-                                }
-                            } catch (_: Exception) {}
-
-                            val parsed = MediaTitleParser.parse(file.nameWithoutExtension, null)
-                            val artworkUriStr = ArtworkUtils.extractEmbeddedArtwork(context, file.absolutePath)?.toString()
-                                ?: ArtworkUtils.findArtworkForTrack(context, file.nameWithoutExtension)?.toString()
-                            val extractedVideoId = artworkUriStr?.let { art ->
-                                val regex = Regex("(?:art_|vi/)([a-zA-Z0-9_-]{11})")
-                                regex.find(art)?.groupValues?.get(1)
-                            }
-                            list.add(
-                                LocalTrack(
-                                    id = file.hashCode().toLong(),
-                                    title = parsed.title,
-                                    artist = parsed.artist,
-                                    album = "İndirilenler",
-                                    duration = durationStr,
-                                    uri = Uri.fromFile(file).toString(),
-                                    artworkUri = artworkUriStr,
+                        appDir.listFiles { file -> file.extension.equals("m4a", true) || file.extension.equals("webm", true) || file.extension.equals("mp3", true) }?.forEach { file ->
+                            if (trackPaths.contains(file.absolutePath)) return@forEach
+                            if (file.exists() && !deletedTracksStore.isDeleted(
+                                    trackId = file.hashCode().toLong().toString(),
                                     filePath = file.absolutePath,
-                                    videoId = extractedVideoId
+                                    contentUri = Uri.fromFile(file).toString(),
+                                    deletedIds = deletedIds,
+                                    deletedPaths = deletedPaths
                                 )
-                            )
+                            ) {
+                                var durationStr = "0:00"
+                                try {
+                                    val retriever = MediaMetadataRetriever()
+                                    retriever.setDataSource(file.absolutePath)
+                                    val dur = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+                                    retriever.release()
+                                    if (dur > 0) {
+                                        val totalSeconds = dur / 1000
+                                        val minutes = totalSeconds / 60
+                                        val seconds = totalSeconds % 60
+                                        durationStr = String.format(Locale.getDefault(), "%d:%02d", minutes, seconds)
+                                    }
+                                } catch (_: Exception) {}
+
+                                val parsed = MediaTitleParser.parse(file.nameWithoutExtension, null)
+                                val artworkUriStr = ArtworkUtils.extractEmbeddedArtwork(context, file.absolutePath)?.toString()
+                                    ?: ArtworkUtils.findArtworkForTrack(context, file.nameWithoutExtension)?.toString()
+                                val extractedVideoId = artworkUriStr?.let { art ->
+                                    val regex = Regex("(?:art_|vi/)([a-zA-Z0-9_-]{11})")
+                                    regex.find(art)?.groupValues?.get(1)
+                                }
+                                localList.add(
+                                    LocalTrack(
+                                        id = file.hashCode().toLong(),
+                                        title = parsed.title,
+                                        artist = parsed.artist,
+                                        album = "İndirilenler",
+                                        duration = durationStr,
+                                        uri = Uri.fromFile(file).toString(),
+                                        artworkUri = artworkUriStr,
+                                        filePath = file.absolutePath,
+                                        videoId = extractedVideoId
+                                    )
+                                )
+                            }
                         }
                     }
                 }
+                localList
             }
             _downloadedFiles.value = list
         }
@@ -156,7 +164,19 @@ class LibraryViewModel @Inject constructor(
                     WorkInfo.State.ENQUEUED
                 )
             ).asFlow().collect { workInfos ->
-                _activeDownloads.value = workInfos.filter { it.state == WorkInfo.State.RUNNING || it.state == WorkInfo.State.ENQUEUED }
+                val downloadStatesMap = downloadRepository.downloadStates.value
+                val hasActiveRepoDownload = downloadStatesMap.values.any { it.status == com.nkapps.nkmuzik.downloader.DownloadStatus.DOWNLOADING }
+
+                _activeDownloads.value = if (hasActiveRepoDownload) {
+                    workInfos.filter { work ->
+                        val isRunningOrEnqueued = work.state == WorkInfo.State.RUNNING || work.state == WorkInfo.State.ENQUEUED
+                        val hasDownloadTag = work.tags.any { it.startsWith("download_") || it.contains("DownloadAudioWorker") }
+                        val title = work.outputData.getString("title") ?: work.progress.getString("title")
+                        isRunningOrEnqueued && hasDownloadTag && !title.isNullOrBlank()
+                    }
+                } else {
+                    emptyList()
+                }
                 loadDownloadedFiles()
             }
         }

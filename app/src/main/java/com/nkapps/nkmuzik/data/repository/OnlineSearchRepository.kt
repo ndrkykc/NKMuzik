@@ -4,6 +4,7 @@ import android.util.Log
 import com.nkapps.nkmuzik.data.model.AudioStreamInfo
 import com.nkapps.nkmuzik.data.model.OnlineSearchResultDto
 import com.nkapps.nkmuzik.data.preferences.ThemePreferences
+import com.nkapps.nkmuzik.utils.ArtworkUtils
 import com.nkapps.nkmuzik.utils.MediaTitleParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -14,8 +15,12 @@ import kotlinx.coroutines.withContext
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import com.nkapps.nkmuzik.ui.search.YouTubeMixSection
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.withTimeoutOrNull
+import java.net.UnknownHostException
+import java.util.concurrent.TimeoutException
 
 interface OnlineSearchRepository {
     fun searchOnline(query: String): Flow<List<OnlineSearchResultDto>>
@@ -24,6 +29,9 @@ interface OnlineSearchRepository {
     suspend fun getAudioStreamUrl(videoId: String): Result<AudioStreamInfo> = getAudioStreamUrl(videoId, forceRefresh = false)
     suspend fun getSearchCompletions(query: String): List<String>
     fun getCachedStreamInfo(videoId: String): AudioStreamInfo?
+    suspend fun fetchPlaylistTracks(playlistUrlOrId: String): List<OnlineSearchResultDto>
+    suspend fun searchAndFetchOfficialPlaylist(query: String): List<OnlineSearchResultDto>
+    suspend fun fetchOfficialArtistAlbums(artistName: String): List<YouTubeMixSection>
 }
 
 @Singleton
@@ -58,54 +66,88 @@ class OnlineSearchRepositoryImpl @Inject constructor(
 
     private suspend fun performNewPipeSearch(query: String): List<OnlineSearchResultDto> = withContext(Dispatchers.IO) {
         try {
-            val searchExtractor = ServiceList.YouTube.getSearchExtractor(query)
-            searchExtractor.fetchPage()
+            val results = withTimeoutOrNull(12_000L) {
+                val searchExtractor = ServiceList.YouTube.getSearchExtractor(query)
+                searchExtractor.fetchPage()
 
-            val initialResults = searchExtractor.initialPage.items
-            val results = mutableListOf<OnlineSearchResultDto>()
+                val initialResults = searchExtractor.initialPage.items
+                val list = mutableListOf<OnlineSearchResultDto>()
 
-            for (item in initialResults) {
-                // Sadece video tipindeki sonuçları al
-                if (item is StreamInfoItem) {
-                    val videoId = item.url.substringAfter("v=").substringBefore("&")
-                    if (videoId.isNotBlank()) {
-                        val rawTitle = item.name ?: ""
-                        val rawArtist = item.uploaderName ?: ""
-                        val durationStr = formatDuration(item.duration)
-                        val thumbUrl = item.thumbnails.maxByOrNull { it.height * it.width }?.url
-                            ?: item.thumbnails.lastOrNull()?.url
-                            ?: if (videoId.isNotBlank()) "https://img.youtube.com/vi/$videoId/hqdefault.jpg" else ""
+                for (item in initialResults) {
+                    if (item is StreamInfoItem) {
+                        val videoId = item.url.substringAfter("v=").substringBefore("&")
+                        if (videoId.isNotBlank()) {
+                            val rawTitle = item.name ?: ""
+                            val rawArtist = item.uploaderName ?: ""
+                            val durationStr = formatDuration(item.duration)
+                            val rawThumb = item.thumbnails.maxByOrNull { it.height * it.width }?.url
+                                ?: item.thumbnails.lastOrNull()?.url
+                                ?: if (videoId.isNotBlank()) "https://i.ytimg.com/vi/$videoId/maxresdefault.jpg" else ""
+                            val thumbUrl = ArtworkUtils.upgradeToHighResThumbnail(rawThumb)
 
-                        if (rawTitle.isNotBlank()) {
-                            val cleanTitle = unescapeHtmlEntities(rawTitle)
-                            val cleanArtist = unescapeHtmlEntities(rawArtist)
-                            val parsed = MediaTitleParser.parse(cleanTitle, cleanArtist)
-                            results.add(
-                                OnlineSearchResultDto(
-                                    videoId = videoId,
-                                    title = parsed.title,
-                                    uploaderName = parsed.artist,
-                                    durationString = durationStr,
-                                    thumbnailUrl = thumbUrl,
-                                    url = item.url,
-                                    description = ""
-                                )
-                            )
+                            if (rawTitle.isNotBlank()) {
+                                val cleanTitle = unescapeHtmlEntities(rawTitle)
+                                val cleanArtist = unescapeHtmlEntities(rawArtist)
+                                val parsed = MediaTitleParser.parse(cleanTitle, cleanArtist)
+
+                                if (isOfficialStudioTrack(item, parsed.title, parsed.artist)) {
+                                    list.add(
+                                        OnlineSearchResultDto(
+                                            videoId = videoId,
+                                            title = parsed.title,
+                                            uploaderName = parsed.artist,
+                                            durationString = durationStr,
+                                            thumbnailUrl = thumbUrl,
+                                            url = item.url,
+                                            description = ""
+                                        )
+                                    )
+                                }
+                            }
                         }
                     }
                 }
-            }
+                list
+            } ?: emptyList()
 
             if (results.isNotEmpty()) {
                 logDebug("OnlineSearch", "NewPipe search success -> count: ${results.size}")
                 return@withContext results
             } else {
-                logError("OnlineSearch", "NewPipe search boş döndü.")
+                logError("OnlineSearch", "NewPipe search boş döndü veya zaman aşımına uğradı.")
             }
         } catch (e: Exception) {
             logError("OnlineSearch", "NewPipe search failed: ${e.message}", e)
         }
         return@withContext emptyList()
+    }
+
+    private fun isOfficialStudioTrack(item: StreamInfoItem, parsedTitle: String, parsedArtist: String): Boolean {
+        val duration = item.duration
+        // Strict Duration Filter: Official studio audio tracks are between 35 seconds and 600 seconds (10 minutes)
+        if (duration in 1..34 || duration > 600) {
+            return false
+        }
+
+        val titleLower = parsedTitle.lowercase(java.util.Locale.ROOT)
+        val artistLower = parsedArtist.lowercase(java.util.Locale.ROOT)
+        val channelLower = (item.uploaderName ?: "").lowercase(java.util.Locale.ROOT)
+
+        // Reject long compilations, fan-made 1-hour loops, DJ sets, non-stop mixes
+        val rejectedKeywords = listOf(
+            "1 saat", "1-saat", "1hour", "1-hour", "full album", "full-album",
+            "dj mix", "dj-mix", "nonstop", "non-stop", "kolaj", "compilation",
+            "10 saat", "10-hour", "30 dk", "45 dk", "saatlik", "2 saat", "3 saat",
+            "canlı performans", "reaksiyon", "reaction", "remix compilation", "potpuri 1 saat"
+        )
+
+        for (kw in rejectedKeywords) {
+            if (titleLower.contains(kw) || artistLower.contains(kw) || channelLower.contains(kw)) {
+                return false
+            }
+        }
+
+        return true
     }
 
     private fun formatDuration(seconds: Long): String {
@@ -135,6 +177,158 @@ class OnlineSearchRepositoryImpl @Inject constructor(
         return@withContext emptyList()
     }
 
+    override suspend fun fetchPlaylistTracks(playlistUrlOrId: String): List<OnlineSearchResultDto> = withContext(Dispatchers.IO) {
+        if (!isOnlineEnabled() || playlistUrlOrId.isBlank()) return@withContext emptyList()
+        try {
+            var cleanPlaylistId = playlistUrlOrId.substringAfter("list=").substringBefore("&").trim()
+            if (cleanPlaylistId.startsWith("OLAK5uy") && !cleanPlaylistId.startsWith("VL")) {
+                cleanPlaylistId = "VL$cleanPlaylistId"
+            }
+            val fullUrl = if (cleanPlaylistId.startsWith("http")) cleanPlaylistId else "https://www.youtube.com/playlist?list=$cleanPlaylistId"
+
+            logDebug("PlaylistExtract", "Fetching playlist via NewPipe: $fullUrl")
+            val playlistExtractor = ServiceList.YouTube.getPlaylistExtractor(fullUrl)
+            playlistExtractor.fetchPage()
+
+            val initialPage = playlistExtractor.initialPage
+            val items = initialPage?.items ?: emptyList()
+            val list = mutableListOf<OnlineSearchResultDto>()
+
+            for (item in items) {
+                if (item is StreamInfoItem) {
+                    val videoId = item.url.substringAfter("v=").substringBefore("&")
+                    if (videoId.isNotBlank()) {
+                        val rawTitle = item.name ?: ""
+                        val rawArtist = item.uploaderName ?: ""
+                        val durationStr = formatDuration(item.duration)
+                        val rawThumb = item.thumbnails.maxByOrNull { it.height * it.width }?.url
+                            ?: item.thumbnails.lastOrNull()?.url
+                            ?: if (videoId.isNotBlank()) "https://i.ytimg.com/vi/$videoId/maxresdefault.jpg" else ""
+                        val thumbUrl = ArtworkUtils.upgradeToHighResThumbnail(rawThumb)
+
+                        if (rawTitle.isNotBlank()) {
+                            val cleanTitle = unescapeHtmlEntities(rawTitle)
+                            val cleanArtist = unescapeHtmlEntities(rawArtist)
+                            val parsed = MediaTitleParser.parse(cleanTitle, cleanArtist)
+
+                            if (isOfficialStudioTrack(item, parsed.title, parsed.artist)) {
+                                list.add(
+                                    OnlineSearchResultDto(
+                                        videoId = videoId,
+                                        title = parsed.title,
+                                        uploaderName = parsed.artist,
+                                        durationString = durationStr,
+                                        thumbnailUrl = thumbUrl,
+                                        url = "https://www.youtube.com/watch?v=$videoId",
+                                        description = ""
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            if (list.isNotEmpty()) {
+                logDebug("PlaylistExtract", "Successfully extracted ${list.size} tracks from playlist $cleanPlaylistId")
+            }
+            return@withContext list
+        } catch (e: Exception) {
+            logError("PlaylistExtract", "Failed to extract playlist $playlistUrlOrId: ${e.message}")
+            return@withContext emptyList()
+        }
+    }
+
+    override suspend fun searchAndFetchOfficialPlaylist(query: String): List<OnlineSearchResultDto> = withContext(Dispatchers.IO) {
+        if (!isOnlineEnabled() || query.isBlank()) return@withContext emptyList()
+        try {
+            logDebug("OfficialPlaylist", "Searching for official playlist: $query")
+            val searchExtractor = ServiceList.YouTube.getSearchExtractor("$query playlist")
+            searchExtractor.fetchPage()
+
+            val items = searchExtractor.initialPage?.items ?: emptyList()
+            val playlistItem = items.firstOrNull { it is org.schabi.newpipe.extractor.playlist.PlaylistInfoItem }
+            if (playlistItem is org.schabi.newpipe.extractor.playlist.PlaylistInfoItem && playlistItem.url.isNotBlank()) {
+                logDebug("OfficialPlaylist", "Found official playlist item: ${playlistItem.name} -> ${playlistItem.url}")
+                val list = fetchPlaylistTracks(playlistItem.url)
+                if (list.isNotEmpty()) return@withContext list
+            }
+        } catch (e: Exception) {
+            logError("OfficialPlaylist", "Failed playlist search for $query: ${e.message}")
+        }
+        val directList = fetchPlaylistTracks(query)
+        if (directList.isNotEmpty()) return@withContext directList
+        return@withContext searchOnline(query).first()
+    }
+
+    override suspend fun fetchOfficialArtistAlbums(artistName: String): List<YouTubeMixSection> = withContext(Dispatchers.IO) {
+        if (!isOnlineEnabled() || artistName.isBlank()) return@withContext emptyList()
+        val albums = mutableListOf<YouTubeMixSection>()
+        try {
+            logDebug("OfficialAlbums", "Fetching official albums for artist: $artistName")
+
+            val searchQueries = listOf(
+                "$artistName official album",
+                "$artistName albümleri"
+            )
+
+            for (q in searchQueries) {
+                try {
+                    val searchExtractor = ServiceList.YouTube.getSearchExtractor("$q playlist")
+                    searchExtractor.fetchPage()
+
+                    val items = searchExtractor.initialPage?.items ?: emptyList()
+                    val playlistItems = items.filterIsInstance<org.schabi.newpipe.extractor.playlist.PlaylistInfoItem>()
+
+                    for (item in playlistItems) {
+                        if (item.url.isNotBlank() && item.name.isNotBlank()) {
+                            val albumTitle = item.name.trim()
+                            val uploader = item.uploaderName.trim()
+
+                            val isOfficialAlbum = item.url.contains("OLAK5uy", ignoreCase = true) ||
+                                                  item.url.contains("MPREb", ignoreCase = true) ||
+                                                  item.url.contains("list=", ignoreCase = true) ||
+                                                  uploader.contains("- Topic", ignoreCase = true) ||
+                                                  uploader.contains("Müzik", ignoreCase = true) ||
+                                                  uploader.contains("Muzik", ignoreCase = true) ||
+                                                  uploader.contains("Records", ignoreCase = true) ||
+                                                  uploader.contains("Label", ignoreCase = true) ||
+                                                  albumTitle.contains("Albüm", ignoreCase = true) ||
+                                                  albumTitle.contains("Album", ignoreCase = true)
+
+                            if (isOfficialAlbum) {
+                                val albumId = "album_${item.url.hashCode()}"
+                                val rawThumb = item.thumbnails.firstOrNull()?.url ?: ""
+                                val thumbnailUrl = ArtworkUtils.upgradeToHighResThumbnail(rawThumb)
+                                albums.add(
+                                    YouTubeMixSection(
+                                        id = albumId,
+                                        title = albumTitle,
+                                        subtitle = if (uploader.isNotBlank()) uploader else "$artistName • Albüm",
+                                        thumbnailUrl = thumbnailUrl,
+                                        seedTrack = OnlineSearchResultDto(
+                                            videoId = item.url,
+                                            title = albumTitle,
+                                            uploaderName = artistName,
+                                            durationString = "",
+                                            thumbnailUrl = thumbnailUrl,
+                                            url = item.url
+                                        ),
+                                        tracks = emptyList()
+                                    )
+                                )
+                            }
+                        }
+                    }
+                } catch (e: Exception) {
+                    logError("OfficialAlbums", "Failed sub-search $q: ${e.message}")
+                }
+            }
+        } catch (e: Exception) {
+            logError("OfficialAlbums", "Failed to fetch albums for $artistName: ${e.message}")
+        }
+        return@withContext albums.distinctBy { it.title.lowercase().trim() }.take(12)
+    }
+
     private data class CachedStreamEntry(
         val info: AudioStreamInfo,
         val cachedTimeMs: Long = System.currentTimeMillis()
@@ -153,10 +347,39 @@ class OnlineSearchRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getAudioStreamUrl(videoId: String, forceRefresh: Boolean): Result<AudioStreamInfo> = withContext(Dispatchers.IO) {
-        val cleanVideoId = videoId.substringAfterLast("v=").substringBefore("&").substringBefore("?").trim()
+        var cleanVideoId = videoId.substringAfterLast("v=").substringBefore("&").substringBefore("?").trim()
 
         if (!isOnlineEnabled()) {
             return@withContext Result.failure(Exception("Çevrimiçi özellikler şu an kapalı."))
+        }
+
+        if (!ArtworkUtils.isYouTubeVideoId(cleanVideoId)) {
+            val (artist, songTitle) = if (cleanVideoId.contains("===")) {
+                val parts = cleanVideoId.substringAfter("tr_").split("===")
+                Pair(parts.getOrNull(0) ?: "", parts.getOrNull(1) ?: "")
+            } else {
+                Pair("", cleanVideoId)
+            }
+
+            val queryToSearch = if (artist.isNotBlank() && songTitle.isNotBlank()) {
+                "$artist $songTitle official audio"
+            } else if (cleanVideoId.isNotBlank()) {
+                cleanVideoId.removePrefix("dz_tr_").removePrefix("mb_tr_").removePrefix("ytm_tr_").replace("_", " ") + " official audio"
+            } else ""
+
+            if (queryToSearch.isNotBlank()) {
+                try {
+                    val searchResults = searchOnline(queryToSearch).first()
+                    val matchingTrack = searchResults.firstOrNull { ArtworkUtils.isYouTubeVideoId(it.videoId) }
+                    if (matchingTrack != null) {
+                        cleanVideoId = matchingTrack.videoId
+                    } else {
+                        return@withContext Result.failure(Exception("YouTube üzerinde şarkı akışı bulunamadı."))
+                    }
+                } catch (e: Exception) {
+                    return@withContext Result.failure(e)
+                }
+            }
         }
 
         if (!forceRefresh) {
@@ -185,6 +408,30 @@ class OnlineSearchRepositoryImpl @Inject constructor(
                 val directUrl = bestStream.content
                 if (!directUrl.isNullOrBlank()) {
                     val isWebm = bestStream.format?.name?.lowercase()?.contains("webm") == true
+                    val muxedStreams = streamExtractor.videoStreams ?: emptyList()
+                    val videoOnlyStreams = streamExtractor.videoOnlyStreams ?: emptyList()
+                    val bestMuxedVideo = muxedStreams.maxByOrNull { it.height * it.width }
+                    val bestVideoOnly = videoOnlyStreams.maxByOrNull { it.height * it.width }
+                    
+                    val directVideoUrl = bestVideoOnly?.content ?: bestMuxedVideo?.content ?: ""
+                    val streamsToUse = (videoOnlyStreams + muxedStreams).sortedByDescending { it.height * it.width }
+
+                    val parsedQualities = mutableListOf<com.nkapps.nkmuzik.data.model.VideoStreamQualityDto>()
+                    streamsToUse.forEach { stream ->
+                        val resName = stream.resolution ?: if (stream.height > 0) "${stream.height}p" else ""
+                        val url = stream.content ?: ""
+                        if (resName.isNotBlank() && url.isNotBlank()) {
+                            if (parsedQualities.none { it.resolution == resName }) {
+                                parsedQualities.add(
+                                    com.nkapps.nkmuzik.data.model.VideoStreamQualityDto(
+                                        resolution = resName,
+                                        url = url,
+                                        format = stream.format?.name ?: "mp4"
+                                    )
+                                )
+                            }
+                        }
+                    }
 
                     val info = AudioStreamInfo(
                         audioUrl = directUrl,
@@ -194,11 +441,15 @@ class OnlineSearchRepositoryImpl @Inject constructor(
                         bitrate = bestStream.averageBitrate,
                         title = streamExtractor.name ?: "",
                         uploaderName = streamExtractor.uploaderName ?: "",
-                        thumbnailUrl = streamExtractor.thumbnails.maxByOrNull { it.height * it.width }?.url
+                        thumbnailUrl = (streamExtractor.thumbnails.maxByOrNull { it.height * it.width }?.url
                             ?: streamExtractor.thumbnails.lastOrNull()?.url
-                            ?: if (cleanVideoId.isNotBlank()) "https://img.youtube.com/vi/$cleanVideoId/hqdefault.jpg" else "",
-                        // Şifre artık NewPipe'ın downloader'ı tarafından çözüldüğü için özel başlığa gerek yok
-                        headers = emptyMap()
+                            ?: if (cleanVideoId.isNotBlank()) "https://img.youtube.com/vi/$cleanVideoId/mqdefault.jpg" else "")
+                            .replace("/hqdefault.", "/mqdefault.")
+                            .replace("/sddefault.", "/mqdefault."),
+                        headers = emptyMap(),
+                        videoUrl = directVideoUrl,
+                        availableVideoQualities = parsedQualities,
+                        availableSubtitles = emptyList()
                     )
 
                     streamCache[cleanVideoId] = CachedStreamEntry(info, System.currentTimeMillis())

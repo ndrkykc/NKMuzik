@@ -154,6 +154,7 @@ fun VisualSettingsScreen(
                                 style = settingTitleStyle
                             )
                             val themeLabel = when (themeMode) {
+                                ThemeMode.NIGHT_BLUE -> stringResource(R.string.theme_night_blue)
                                 ThemeMode.DARK -> stringResource(R.string.theme_dark)
                                 ThemeMode.LIGHT -> stringResource(R.string.theme_light)
                                 ThemeMode.SYSTEM -> stringResource(R.string.theme_system)
@@ -278,6 +279,7 @@ fun VisualSettingsScreen(
             text = {
                 Column {
                     val themes = listOf(
+                        ThemeMode.NIGHT_BLUE to stringResource(R.string.theme_night_blue),
                         ThemeMode.DARK to stringResource(R.string.theme_dark),
                         ThemeMode.LIGHT to stringResource(R.string.theme_light),
                         ThemeMode.SYSTEM to stringResource(R.string.theme_system)

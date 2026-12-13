@@ -4,10 +4,12 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
+import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material.icons.filled.Share
@@ -46,10 +48,10 @@ fun MediaActionBottomSheet(
     onRemoveFromPlaylist: (() -> Unit)? = null,
     onRemoveFromFavorites: (() -> Unit)? = null,
     onAddToQueue: (() -> Unit)? = null,
-
+    onNavigateToCategoryDetail: ((String) -> Unit)? = null
 ) {
     val context = LocalContext.current
-    val sheetState = rememberModalBottomSheetState()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var showInfoDialog by remember { mutableStateOf(false) }
 
     var showEditDialog by remember { mutableStateOf(false) }
@@ -94,24 +96,43 @@ fun MediaActionBottomSheet(
             Text(
                 text = track.uploaderName,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.secondary
+                color = MaterialTheme.colorScheme.onSurface
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
-            Surface(
-                color = MaterialTheme.colorScheme.primaryContainer,
-                shape = MaterialTheme.shapes.small
-            ) {
-                Text(
-                    text = stringResource(R.string.audio_quality),
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
+            if (viewModel != null) {
+                OutlinedButton(
+                    onClick = {
+                        onDismiss()
+                        val cleanArtist = track.uploaderName.trim()
+                            .replace("VEVO", "", ignoreCase = true)
+                            .replace("Official", "", ignoreCase = true)
+                            .trim()
+                        val artistName = if (cleanArtist.isNotBlank() && !cleanArtist.contains("Bilinmeyen", ignoreCase = true)) {
+                            cleanArtist
+                        } else if (track.title.contains("-")) {
+                            track.title.substringBefore("-").trim()
+                        } else {
+                            track.title.trim()
+                        }
+
+                        if (artistName.isNotBlank() && onNavigateToCategoryDetail != null) {
+                            viewModel.loadCategoryDetail(artistName)
+                            onNavigateToCategoryDetail.invoke(artistName)
+                        } else {
+                            viewModel.navigateToTrackArtist(track)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Default.Person, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.action_go_to_artist), maxLines = 1)
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
             }
-
-            Spacer(modifier = Modifier.height(24.dp))
 
             if (isLiveStreamResult) {
                 Button(
@@ -160,6 +181,22 @@ fun MediaActionBottomSheet(
                     Icon(Icons.Default.Share, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(stringResource(R.string.action_share), maxLines = 1)
+                }
+
+                if (viewModel != null) {
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    OutlinedButton(
+                        onClick = {
+                            onDismiss()
+                            viewModel.navigateToTrackAlbum(track)
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Album, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.action_go_to_album), maxLines = 1)
+                    }
                 }
             } else {
                 Row(
@@ -277,10 +314,7 @@ fun MediaActionBottomSheet(
                         onClick = {
                             showEditDialog = true
                         },
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = MaterialTheme.colorScheme.primary
-                        )
+                        modifier = Modifier.weight(1f)
                     ) {
                         Icon(Icons.Default.Edit, contentDescription = null)
                         Spacer(modifier = Modifier.width(4.dp))

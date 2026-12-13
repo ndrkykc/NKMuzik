@@ -1,0 +1,564 @@
+package com.nkapps.nkmuzik.data.repository
+
+import android.util.Log
+import com.nkapps.nkmuzik.data.model.OnlineSearchResultDto
+import com.nkapps.nkmuzik.ui.search.YouTubeMixSection
+import com.nkapps.nkmuzik.utils.ArtworkUtils
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.concurrent.TimeUnit
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class InnerTubeRepository @Inject constructor(
+    private val onlineSearchRepository: OnlineSearchRepository
+) {
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(8, TimeUnit.SECONDS)
+        .readTimeout(8, TimeUnit.SECONDS)
+        .build()
+
+    private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
+
+    private fun buildClientContext(): JSONObject {
+        val clientObj = JSONObject()
+        clientObj.put("clientName", "WEB_REMIX")
+        clientObj.put("clientVersion", "1.20241028.01.00")
+        clientObj.put("hl", "tr")
+        clientObj.put("gl", "TR")
+
+        val contextObj = JSONObject()
+        contextObj.put("client", clientObj)
+        return contextObj
+    }
+
+    private suspend fun postInnerTubeRequest(endpoint: String, payload: JSONObject): JSONObject? = withContext(Dispatchers.IO) {
+        try {
+            val url = "https://music.youtube.com/youtubei/v1/$endpoint?alt=json"
+            val body = payload.toString().toRequestBody(jsonMediaType)
+
+            val request = Request.Builder()
+                .url(url)
+                .post(body)
+                .addHeader("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36")
+                .addHeader("X-YouTube-Client-Name", "67")
+                .addHeader("X-YouTube-Client-Version", "1.20241028.01.00")
+                .addHeader("Referer", "https://music.youtube.com/")
+                .build()
+
+            val response = client.newCall(request).execute()
+            val responseBody = response.body?.string() ?: ""
+            if (response.isSuccessful && responseBody.isNotBlank()) {
+                return@withContext JSONObject(responseBody)
+            }
+        } catch (e: Exception) {
+            Log.e("InnerTube", "Request to $endpoint failed: ${e.message}")
+        }
+        return@withContext null
+    }
+
+    suspend fun fetchOfficialAlbumsViaInnerTube(categoryName: String): List<YouTubeMixSection> = withContext(Dispatchers.IO) {
+        if (categoryName.isBlank()) return@withContext emptyList()
+
+        // 1. Primary: Deezer Official API (100% official albums, EPs & singles - 0 user playlists)
+        try {
+            val deezerAlbums = fetchDeezerOfficialAlbums(categoryName)
+            if (deezerAlbums.isNotEmpty()) return@withContext deezerAlbums
+        } catch (e: Exception) {
+            Log.e("InnerTube", "Deezer album fetch failed: ${e.message}")
+        }
+
+        // 2. Secondary Fallback: YouTube Music InnerTube search (Strictly MPREb_ / OLAK5uy_ only)
+        val queries = listOf("$categoryName albümleri", "$categoryName official album", categoryName)
+        val albumSections = mutableListOf<YouTubeMixSection>()
+
+        for (query in queries) {
+            try {
+                val payload = JSONObject().apply {
+                    put("context", buildClientContext())
+                    put("query", query)
+                    put("params", "EgWKAQIYAWoKEAkQBRAKEAMQBA%3D%3D") // Music Albums Filter
+                }
+
+                val json = postInnerTubeRequest("search", payload) ?: continue
+                val contents = extractContentsArray(json) ?: continue
+
+                for (i in 0 until contents.length()) {
+                    val shelfObj = contents.optJSONObject(i) ?: continue
+                    val shelf = shelfObj.optJSONObject("musicShelfRenderer")
+                        ?: shelfObj.optJSONObject("musicCarouselShelfRenderer")
+                        ?: shelfObj.optJSONObject("gridRenderer")
+                        ?: shelfObj.optJSONObject("itemSectionRenderer")
+                    val items = shelf?.optJSONArray("contents") ?: shelf?.optJSONArray("items") ?: continue
+
+                    for (j in 0 until items.length()) {
+                        val rawItem = items.optJSONObject(j) ?: continue
+                        val itemObj = rawItem.optJSONObject("musicTwoRowItemRenderer")
+                            ?: rawItem.optJSONObject("musicResponsiveListItemRenderer")
+                            ?: rawItem
+
+                        val title = extractText(itemObj.optJSONObject("title"))
+                        val subtitle = extractText(itemObj.optJSONObject("subtitle"))
+                        val browseId = extractBrowseIdFromItem(itemObj)
+                        val thumbUrl = extractThumbnailFromItem(itemObj)
+
+                        // STRICTLY reject 3rd party user playlists (PL / VLPL)
+                        val isOfficialRelease = (browseId.startsWith("MPREb_") || 
+                                                browseId.startsWith("OLAK5uy_") ||
+                                                browseId.startsWith("VLOLAK5uy_")) &&
+                                                !browseId.startsWith("PL") && 
+                                                !browseId.startsWith("VLPL") &&
+                                                !subtitle.contains("Çalma Listesi", ignoreCase = true) &&
+                                                !subtitle.contains("Playlist", ignoreCase = true)
+
+                        if (title.isNotBlank() && browseId.isNotBlank() && isOfficialRelease) {
+                            val cleanBrowseId = if (browseId.startsWith("VLOLAK5uy_")) {
+                                browseId.removePrefix("VL")
+                            } else {
+                                browseId
+                            }
+
+                            albumSections.add(
+                                YouTubeMixSection(
+                                    id = "ytm_alb_$cleanBrowseId",
+                                    title = title,
+                                    subtitle = if (subtitle.isNotBlank() && !subtitle.contains("Çalma Listesi", ignoreCase = true)) subtitle else "Albüm • $categoryName",
+                                    thumbnailUrl = thumbUrl,
+                                    seedTrack = OnlineSearchResultDto(
+                                        videoId = cleanBrowseId,
+                                        title = title,
+                                        uploaderName = categoryName,
+                                        durationString = "",
+                                        thumbnailUrl = thumbUrl,
+                                        url = "https://www.youtube.com/playlist?list=$cleanBrowseId"
+                                    ),
+                                    tracks = emptyList()
+                                )
+                            )
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e("InnerTube", "fetchOfficialAlbumsViaInnerTube sub-query failed: ${e.message}")
+            }
+            if (albumSections.isNotEmpty()) break
+        }
+
+        if (albumSections.isNotEmpty()) {
+            return@withContext albumSections.distinctBy { it.title.lowercase().trim() }.take(20)
+        }
+
+        // 3. Final Fallback to NewPipe Extractor
+        try {
+            val fallbackAlbums = onlineSearchRepository.fetchOfficialArtistAlbums(categoryName)
+            if (fallbackAlbums.isNotEmpty()) return@withContext fallbackAlbums
+        } catch (e: Exception) {
+            Log.e("InnerTube", "fetchOfficialAlbumsViaInnerTube fallback failed: ${e.message}")
+        }
+
+        return@withContext emptyList()
+    }
+
+    private suspend fun fetchDeezerOfficialAlbums(artistName: String): List<YouTubeMixSection> = withContext(Dispatchers.IO) {
+        val albumSections = mutableListOf<YouTubeMixSection>()
+        try {
+            val searchUrl = "https://api.deezer.com/search/artist?q=${java.net.URLEncoder.encode(artistName, "UTF-8")}"
+            val request = Request.Builder().url(searchUrl).get().build()
+            val response = client.newCall(request).execute()
+            val responseBody = response.body?.string() ?: ""
+            if (!response.isSuccessful || responseBody.isBlank()) return@withContext emptyList()
+
+            val json = JSONObject(responseBody)
+            val dataArray = json.optJSONArray("data") ?: return@withContext emptyList()
+            if (dataArray.length() == 0) return@withContext emptyList()
+
+            val artistObj = dataArray.optJSONObject(0) ?: return@withContext emptyList()
+            val artistId = artistObj.optLong("id", 0L)
+            if (artistId == 0L) return@withContext emptyList()
+
+            val albumsUrl = "https://api.deezer.com/artist/$artistId/albums?limit=50"
+            val albumsReq = Request.Builder().url(albumsUrl).get().build()
+            val albumsResp = client.newCall(albumsReq).execute()
+            val albumsBody = albumsResp.body?.string() ?: ""
+            if (!albumsResp.isSuccessful || albumsBody.isBlank()) return@withContext emptyList()
+
+            val albumsJson = JSONObject(albumsBody)
+            val albumsArray = albumsJson.optJSONArray("data") ?: return@withContext emptyList()
+
+            for (i in 0 until albumsArray.length()) {
+                val albumObj = albumsArray.optJSONObject(i) ?: continue
+                val albumId = albumObj.optLong("id", 0L)
+                val title = albumObj.optString("title", "")
+                val coverUrl = albumObj.optString("cover_xl", "").ifBlank { albumObj.optString("cover_big", "") }
+                val releaseDate = albumObj.optString("release_date", "")
+                val recordType = albumObj.optString("record_type", "album").replaceFirstChar { it.uppercase() }
+
+                if (title.isNotBlank() && albumId != 0L) {
+                    val year = if (releaseDate.length >= 4) releaseDate.substring(0, 4) else ""
+                    val subtitle = if (year.isNotBlank()) "$recordType • $year" else "$recordType • $artistName"
+                    albumSections.add(
+                        YouTubeMixSection(
+                            id = "deezer_alb_$albumId",
+                            title = title,
+                            subtitle = subtitle,
+                            thumbnailUrl = coverUrl,
+                            seedTrack = OnlineSearchResultDto(
+                                videoId = "deezer_alb_$albumId",
+                                title = title,
+                                uploaderName = artistName,
+                                durationString = "",
+                                thumbnailUrl = coverUrl,
+                                url = "https://www.deezer.com/album/$albumId"
+                            ),
+                            tracks = emptyList()
+                        )
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            Log.e("InnerTube", "fetchDeezerOfficialAlbums failed: ${e.message}")
+        }
+        return@withContext albumSections.distinctBy { it.title.lowercase().trim() }.take(25)
+    }
+
+    private suspend fun fetchDeezerAlbumTracks(
+        albumIdStr: String,
+        artistName: String,
+        albumTitle: String,
+        coverUrl: String
+    ): List<OnlineSearchResultDto> = withContext(Dispatchers.IO) {
+        val tracks = mutableListOf<OnlineSearchResultDto>()
+        try {
+            val albumId = albumIdStr.removePrefix("deezer_alb_").trim()
+            val url = "https://api.deezer.com/album/$albumId/tracks"
+            val req = Request.Builder().url(url).get().build()
+            val resp = client.newCall(req).execute()
+            val body = resp.body?.string() ?: ""
+            if (resp.isSuccessful && body.isNotBlank()) {
+                val json = JSONObject(body)
+                val data = json.optJSONArray("data")
+                if (data != null) {
+                    for (i in 0 until data.length()) {
+                        val trackObj = data.optJSONObject(i) ?: continue
+                        val title = trackObj.optString("title", "")
+                        val durationSec = trackObj.optInt("duration", 0)
+                        val artistObj = trackObj.optJSONObject("artist")
+                        val trackArtist = artistObj?.optString("name", "") ?: artistName
+                        val durationStr = if (durationSec > 0) String.format(java.util.Locale.US, "%d:%02d", durationSec / 60, durationSec % 60) else ""
+
+                        if (title.isNotBlank()) {
+                            tracks.add(
+                                OnlineSearchResultDto(
+                                    videoId = "dz_tr_${albumId}_$i",
+                                    title = title,
+                                    uploaderName = if (trackArtist.isNotBlank()) trackArtist else artistName,
+                                    durationString = durationStr,
+                                    thumbnailUrl = coverUrl,
+                                    url = "",
+                                    description = albumTitle
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            Log.e("InnerTube", "fetchDeezerAlbumTracks failed: ${e.message}")
+        }
+        return@withContext tracks
+    }
+
+    private fun extractContentsArray(json: JSONObject): JSONArray? {
+        val contentsObj = json.optJSONObject("contents") ?: return null
+
+        val tabbed = contentsObj.optJSONObject("tabbedSearchResultsRenderer")
+            ?.optJSONArray("tabs")
+            ?.optJSONObject(0)
+            ?.optJSONObject("tabRenderer")
+            ?.optJSONObject("content")
+            ?.optJSONObject("sectionListRenderer")
+            ?.optJSONArray("contents")
+        if (tabbed != null && tabbed.length() > 0) return tabbed
+
+        val sectionList = contentsObj.optJSONObject("sectionListRenderer")?.optJSONArray("contents")
+        if (sectionList != null && sectionList.length() > 0) return sectionList
+
+        val itemSection = contentsObj.optJSONObject("itemSectionRenderer")?.optJSONArray("contents")
+        if (itemSection != null && itemSection.length() > 0) return itemSection
+
+        return null
+    }
+
+    private fun extractBrowseIdFromItem(itemObj: JSONObject): String {
+        // 1. Direct navigationEndpoint
+        val directBrowseId = itemObj.optJSONObject("navigationEndpoint")
+            ?.optJSONObject("browseEndpoint")
+            ?.optString("browseId", "")
+        if (!directBrowseId.isNullOrBlank()) return directBrowseId
+
+        // 2. Title runs[0] navigationEndpoint
+        val titleRuns = itemObj.optJSONObject("title")?.optJSONArray("runs")
+        if (titleRuns != null && titleRuns.length() > 0) {
+            val bId = titleRuns.optJSONObject(0)
+                ?.optJSONObject("navigationEndpoint")
+                ?.optJSONObject("browseEndpoint")
+                ?.optString("browseId", "")
+            if (!bId.isNullOrBlank()) return bId
+        }
+
+        // 3. Subtitle runs[0] navigationEndpoint
+        val subtitleRuns = itemObj.optJSONObject("subtitle")?.optJSONArray("runs")
+        if (subtitleRuns != null) {
+            for (k in 0 until subtitleRuns.length()) {
+                val bId = subtitleRuns.optJSONObject(k)
+                    ?.optJSONObject("navigationEndpoint")
+                    ?.optJSONObject("browseEndpoint")
+                    ?.optString("browseId", "")
+                if (!bId.isNullOrBlank()) return bId
+            }
+        }
+
+        // 4. Flex columns (for musicResponsiveListItemRenderer)
+        val flexColumns = itemObj.optJSONArray("flexColumns")
+        if (flexColumns != null) {
+            for (c in 0 until flexColumns.length()) {
+                val runs = flexColumns.optJSONObject(c)
+                    ?.optJSONObject("musicResponsiveListItemFlexColumnRenderer")
+                    ?.optJSONObject("text")
+                    ?.optJSONArray("runs") ?: continue
+                for (r in 0 until runs.length()) {
+                    val bId = runs.optJSONObject(r)
+                        ?.optJSONObject("navigationEndpoint")
+                        ?.optJSONObject("browseEndpoint")
+                        ?.optString("browseId", "")
+                    if (!bId.isNullOrBlank()) return bId
+                }
+            }
+        }
+
+        // 5. Menu items
+        val menuItems = itemObj.optJSONObject("menu")
+            ?.optJSONObject("menuRenderer")
+            ?.optJSONArray("items")
+        if (menuItems != null) {
+            for (k in 0 until menuItems.length()) {
+                val menuItem = menuItems.optJSONObject(k)?.optJSONObject("menuNavigationEndpointRenderer")
+                val bId = menuItem?.optJSONObject("navigationEndpoint")
+                    ?.optJSONObject("browseEndpoint")
+                    ?.optString("browseId", "")
+                if (!bId.isNullOrBlank()) return bId
+            }
+        }
+
+        return ""
+    }
+
+    private fun extractThumbnailFromItem(itemObj: JSONObject): String {
+        val thumbObj = itemObj.optJSONObject("thumbnailRenderer")
+            ?: itemObj.optJSONObject("thumbnail")
+        val url = extractThumbnail(thumbObj)
+        if (url.isNotBlank()) return ArtworkUtils.upgradeToMaxResThumbnail(url)
+
+        val stackThumbs = itemObj.optJSONObject("thumbnailStack")
+            ?.optJSONArray("thumbnails")
+        if (stackThumbs != null && stackThumbs.length() > 0) {
+            val lastUrl = stackThumbs.optJSONObject(stackThumbs.length() - 1)?.optString("url", "") ?: ""
+            if (lastUrl.isNotBlank()) return ArtworkUtils.upgradeToMaxResThumbnail(lastUrl)
+        }
+
+        return ""
+    }
+
+    suspend fun fetchAlbumTracksViaInnerTube(
+        browseId: String,
+        albumTitle: String,
+        artistName: String,
+        coverUrl: String
+    ): List<OnlineSearchResultDto> = withContext(Dispatchers.IO) {
+        if (browseId.startsWith("deezer_alb_")) {
+            val dzTracks = fetchDeezerAlbumTracks(browseId, artistName, albumTitle, coverUrl)
+            if (dzTracks.isNotEmpty()) return@withContext dzTracks
+        }
+
+        val tracks = mutableListOf<OnlineSearchResultDto>()
+        try {
+            var cleanBrowseId = browseId.substringAfter("list=").substringAfter("browseId=").removePrefix("ytm_album://").removePrefix("ytm_alb_").trim()
+            if (cleanBrowseId.startsWith("VL")) cleanBrowseId = cleanBrowseId.removePrefix("VL")
+
+            val payload = JSONObject().apply {
+                put("context", buildClientContext())
+                put("browseId", if (cleanBrowseId.startsWith("OLAK5uy") || cleanBrowseId.startsWith("MPREb")) cleanBrowseId else "VL$cleanBrowseId")
+            }
+
+            val json = postInnerTubeRequest("browse", payload)
+            if (json != null) {
+                val contentsObj = json.optJSONObject("contents")
+
+                // Check twoColumnBrowseResultsRenderer (Used for Albums OLAK5uy_...)
+                var contentsArray = contentsObj?.optJSONObject("twoColumnBrowseResultsRenderer")
+                    ?.optJSONObject("secondaryContents")
+                    ?.optJSONObject("sectionListRenderer")
+                    ?.optJSONArray("contents")
+
+                // Fallback to singleColumnBrowseResultsRenderer
+                if (contentsArray == null || contentsArray.length() == 0) {
+                    contentsArray = contentsObj?.optJSONObject("singleColumnBrowseResultsRenderer")
+                        ?.optJSONArray("tabs")
+                        ?.optJSONObject(0)
+                        ?.optJSONObject("tabRenderer")
+                        ?.optJSONObject("content")
+                        ?.optJSONObject("sectionListRenderer")
+                        ?.optJSONArray("contents")
+                }
+
+                if (contentsArray != null) {
+                    for (i in 0 until contentsArray.length()) {
+                        val shelf = contentsArray.optJSONObject(i)?.optJSONObject("musicShelfRenderer")
+                            ?: contentsArray.optJSONObject(i)?.optJSONObject("musicPlaylistShelfRenderer")
+                        val items = shelf?.optJSONArray("contents") ?: continue
+
+                        for (j in 0 until items.length()) {
+                            val itemObj = items.optJSONObject(j)?.optJSONObject("musicResponsiveListItemRenderer") ?: continue
+
+                            val videoId = extractVideoIdFromItem(itemObj)
+
+                            val flexColumns = itemObj.optJSONArray("flexColumns")
+                            val title = if (flexColumns != null && flexColumns.length() > 0) {
+                                val col0 = flexColumns.optJSONObject(0)?.optJSONObject("musicResponsiveListItemFlexColumnRenderer")
+                                extractText(col0?.optJSONObject("text"))
+                            } else ""
+
+                            val artistStr = if (flexColumns != null && flexColumns.length() > 1) {
+                                val col1 = flexColumns.optJSONObject(1)?.optJSONObject("musicResponsiveListItemFlexColumnRenderer")
+                                extractText(col1?.optJSONObject("text")).ifBlank { artistName }
+                            } else artistName
+
+                            val durationStr = extractText(itemObj.optJSONObject("fixedColumns")
+                                ?.optJSONArray("fixedColumns")
+                                ?.optJSONObject(0)
+                                ?.optJSONObject("musicResponsiveListItemFixedColumnRenderer")
+                                ?.optJSONObject("text"))
+
+                            val thumbUrl = ArtworkUtils.upgradeToMaxResThumbnail(extractThumbnail(itemObj.optJSONObject("thumbnail")))
+                                .ifBlank { coverUrl }
+
+                            if (title.isNotBlank()) {
+                                val finalVideoId = if (ArtworkUtils.isYouTubeVideoId(videoId)) videoId else "ytm_tr_${cleanBrowseId}_$j"
+                                tracks.add(
+                                    OnlineSearchResultDto(
+                                        videoId = finalVideoId,
+                                        title = title,
+                                        uploaderName = if (artistStr.isNotBlank()) artistStr else artistName,
+                                        durationString = durationStr,
+                                        thumbnailUrl = thumbUrl,
+                                        url = "https://www.youtube.com/watch?v=$finalVideoId",
+                                        description = albumTitle
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (tracks.isEmpty()) {
+                val playlistUrl = "https://www.youtube.com/playlist?list=${cleanBrowseId.replace("VL", "")}"
+                val fetched = onlineSearchRepository.fetchPlaylistTracks(playlistUrl)
+                if (fetched.isNotEmpty()) return@withContext fetched
+            }
+        } catch (e: Exception) {
+            Log.e("InnerTube", "fetchAlbumTracksViaInnerTube failed: ${e.message}")
+        }
+        return@withContext tracks
+    }
+
+    private fun extractVideoIdFromItem(itemObj: JSONObject): String {
+        val fromPlaylistItem = itemObj.optJSONObject("playlistItemData")?.optString("videoId", "")
+        if (!fromPlaylistItem.isNullOrBlank()) return fromPlaylistItem
+
+        val fromOverlay = itemObj.optJSONObject("overlay")
+            ?.optJSONObject("musicItemHoverOverlayRenderer")
+            ?.optJSONObject("content")
+            ?.optJSONObject("musicPlayButtonRenderer")
+            ?.optJSONObject("playNavigationEndpoint")
+            ?.optJSONObject("watchEndpoint")
+            ?.optString("videoId", "")
+        if (!fromOverlay.isNullOrBlank()) return fromOverlay
+
+        val menuItems = itemObj.optJSONObject("menu")
+            ?.optJSONObject("menuRenderer")
+            ?.optJSONArray("items")
+        if (menuItems != null) {
+            for (k in 0 until menuItems.length()) {
+                val menuItem = menuItems.optJSONObject(k)?.optJSONObject("menuNavigationEndpointRenderer")
+                    ?: menuItems.optJSONObject(k)?.optJSONObject("menuServiceItemRenderer")
+                val vId = menuItem?.optJSONObject("navigationEndpoint")?.optJSONObject("watchEndpoint")?.optString("videoId", "")
+                    ?: menuItem?.optJSONObject("serviceEndpoint")?.optJSONObject("queueAddEndpoint")?.optJSONObject("queueTarget")?.optString("videoId", "")
+                if (!vId.isNullOrBlank()) return vId
+            }
+        }
+
+        val flexColumns = itemObj.optJSONArray("flexColumns")
+        if (flexColumns != null) {
+            for (c in 0 until flexColumns.length()) {
+                val runs = flexColumns.optJSONObject(c)
+                    ?.optJSONObject("musicResponsiveListItemFlexColumnRenderer")
+                    ?.optJSONObject("text")
+                    ?.optJSONArray("runs") ?: continue
+                for (r in 0 until runs.length()) {
+                    val vId = runs.optJSONObject(r)
+                        ?.optJSONObject("navigationEndpoint")
+                        ?.optJSONObject("watchEndpoint")
+                        ?.optString("videoId", "")
+                    if (!vId.isNullOrBlank()) return vId
+                }
+            }
+        }
+
+        return ""
+    }
+
+    private fun extractText(jsonObj: JSONObject?): String {
+        if (jsonObj == null) return ""
+        val runs = jsonObj.optJSONArray("runs")
+        if (runs != null && runs.length() > 0) {
+            val sb = StringBuilder()
+            for (i in 0 until runs.length()) {
+                sb.append(runs.optJSONObject(i)?.optString("text") ?: "")
+            }
+            return sb.toString()
+        }
+        return jsonObj.optString("simpleText", "")
+    }
+
+    private fun extractThumbnail(thumbObj: JSONObject?): String {
+        if (thumbObj == null) return ""
+        val thumbnails = thumbObj.optJSONObject("musicThumbnailRenderer")
+            ?.optJSONObject("thumbnail")
+            ?.optJSONArray("thumbnails")
+            ?: thumbObj.optJSONObject("thumbnail")?.optJSONArray("thumbnails")
+
+        if (thumbnails != null && thumbnails.length() > 0) {
+            var bestUrl = ""
+            var maxSize = 0
+            for (i in 0 until thumbnails.length()) {
+                val t = thumbnails.optJSONObject(i) ?: continue
+                val url = t.optString("url", "")
+                val w = t.optInt("width", 0)
+                if (w > maxSize) {
+                    maxSize = w
+                    bestUrl = url
+                }
+            }
+            if (bestUrl.isNotBlank()) return bestUrl
+        }
+        return ""
+    }
+}

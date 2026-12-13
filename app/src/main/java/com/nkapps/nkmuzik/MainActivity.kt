@@ -7,7 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,10 +57,10 @@ class MainActivity : AppCompatActivity() {
         WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = false
 
         setContent {
-            val themeMode by settingsViewModel.themeMode.collectAsState()
-            val dynamicColor by settingsViewModel.dynamicColor.collectAsState()
-            val language by settingsViewModel.language.collectAsState()
-            val updateState by gitHubUpdateManager.updateState.collectAsState()
+            val themeMode by settingsViewModel.themeMode.collectAsStateWithLifecycle()
+            val dynamicColor by settingsViewModel.dynamicColor.collectAsStateWithLifecycle()
+            val language by settingsViewModel.language.collectAsStateWithLifecycle()
+            val updateState by gitHubUpdateManager.updateState.collectAsStateWithLifecycle()
             val scope = rememberCoroutineScope()
 
             LaunchedEffect(Unit) {

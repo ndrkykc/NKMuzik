@@ -1,20 +1,38 @@
 package com.nkapps.nkmuzik.ui.navigation
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Equalizer
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.LibraryMusic
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.ui.graphics.vector.ImageVector
+import kotlinx.serialization.Serializable
 
-sealed class Screen(val route: String, val title: String, val icon: ImageVector) {
-    object Home : Screen("home", "Ana Sayfa", Icons.Filled.Home)
-    object Search : Screen("search", "YT Online", Icons.Filled.Search)
-    object Library : Screen("library", "Kütüphane", Icons.Filled.LibraryMusic)
-    object Settings : Screen("settings", "Ayarlar", Icons.Filled.Settings)
-    object Equalizer : Screen("equalizer", "Ekolayzer", Icons.Filled.Equalizer)
-    object VisualSettings : Screen("visual_settings", "Görsel Ayarlar", Icons.Filled.Settings)
-    object AdvancedSettings : Screen("advanced_settings", "Gelişmiş Ayarlar", Icons.Filled.Settings)
-    object About : Screen("about", "Hakkında", Icons.Filled.Settings)
+sealed class Screen {
+    @Serializable
+    data object Home : Screen()
+
+    @Serializable
+    data object ExploreCategories : Screen()
+
+    @Serializable
+    data class CategoryDetail(val categoryName: String) : Screen()
+
+    @Serializable
+    data object Search : Screen()
+
+    @Serializable
+    data object Library : Screen()
+
+    @Serializable
+    data object Settings : Screen()
+
+    @Serializable
+    data object Equalizer : Screen()
+
+    @Serializable
+    data object VisualSettings : Screen()
+
+    @Serializable
+    data object ProSettings : Screen()
+
+    @Serializable
+    data object AdvancedSettings : Screen()
+
+    @Serializable
+    data object About : Screen()
 }

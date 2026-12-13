@@ -6,7 +6,6 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ServiceInfo
 import android.net.Uri
 import android.os.Build
 import androidx.annotation.OptIn
@@ -21,6 +20,10 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.source.MergingMediaSource
+import androidx.media3.exoplayer.drm.DrmSessionManagerProvider
+import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.nkapps.nkmuzik.MainActivity
@@ -78,10 +81,50 @@ class PlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
 
-        val mediaSourceFactory = DefaultMediaSourceFactory(appMediaCache.cacheDataSourceFactory)
+        val defaultFactory = DefaultMediaSourceFactory(appMediaCache.cacheDataSourceFactory)
+        val customMediaSourceFactory = object : MediaSource.Factory {
+            override fun setDrmSessionManagerProvider(drmSessionManagerProvider: DrmSessionManagerProvider): MediaSource.Factory {
+                defaultFactory.setDrmSessionManagerProvider(drmSessionManagerProvider)
+                return this
+            }
+
+            override fun setLoadErrorHandlingPolicy(loadErrorHandlingPolicy: LoadErrorHandlingPolicy): MediaSource.Factory {
+                defaultFactory.setLoadErrorHandlingPolicy(loadErrorHandlingPolicy)
+                return this
+            }
+
+            override fun getSupportedTypes(): IntArray = defaultFactory.supportedTypes
+
+            override fun createMediaSource(mediaItem: MediaItem): MediaSource {
+                val uri = mediaItem.localConfiguration?.uri
+                val audioUrlParam = uri?.getQueryParameter("nk_audio_url")
+
+                if (!audioUrlParam.isNullOrBlank() && uri != null) {
+                    val queryNames = uri.queryParameterNames
+                    val cleanVideoUriBuilder = uri.buildUpon().clearQuery()
+                    for (name in queryNames) {
+                        if (name != "nk_audio_url") {
+                            for (value in uri.getQueryParameters(name)) {
+                                cleanVideoUriBuilder.appendQueryParameter(name, value)
+                            }
+                        }
+                    }
+                    val cleanVideoUri = cleanVideoUriBuilder.build()
+                    val cleanVideoItem = mediaItem.buildUpon().setUri(cleanVideoUri).build()
+
+                    val videoSource = defaultFactory.createMediaSource(cleanVideoItem)
+                    val audioItem = MediaItem.fromUri(audioUrlParam)
+                    val audioSource = defaultFactory.createMediaSource(audioItem)
+
+                    return MergingMediaSource(true, true, videoSource, audioSource)
+                }
+
+                return defaultFactory.createMediaSource(mediaItem)
+            }
+        }
 
         player = ExoPlayer.Builder(this)
-            .setMediaSourceFactory(mediaSourceFactory)
+            .setMediaSourceFactory(customMediaSourceFactory)
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
@@ -129,6 +172,8 @@ class PlaybackService : MediaSessionService() {
             }
         }
 
+        player.playWhenReady = false
+
         val sessionId = player.audioSessionId
         if (sessionId != C.AUDIO_SESSION_ID_UNSET) {
             audioFxManager.init(sessionId)
@@ -151,20 +196,6 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                startForeground(
-                    NOTIFICATION_ID,
-                    createNotification(),
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
-                )
-            } else {
-                startForeground(NOTIFICATION_ID, createNotification())
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-
         if (::player.isInitialized) {
             when (intent?.action) {
                 ACTION_PLAY_PAUSE -> {
@@ -312,6 +343,7 @@ class PlaybackService : MediaSessionService() {
                             startPosition = 0L
                         }
                         player.setMediaItems(items, startIndex, startPosition)
+                        player.playWhenReady = autoPlay
                         player.prepare()
                         if (autoPlay) {
                             player.play()
@@ -431,40 +463,6 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
-    private fun createNotification(): Notification {
-        val channelId = "playback_channel"
-        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                channelId,
-                "NK Müzik Playback",
-                NotificationManager.IMPORTANCE_LOW
-            ).apply {
-                setSound(null, null)
-                setShowBadge(false)
-            }
-            notificationManager.createNotificationChannel(channel)
-        }
-
-        val intent = Intent(this, MainActivity::class.java)
-        val pendingIntent = PendingIntent.getActivity(
-            this,
-            0,
-            intent,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
-
-        return NotificationCompat.Builder(this, channelId)
-            .setContentTitle("NK Müzik")
-            .setContentText("Müzik Çalıyor")
-            .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentIntent(pendingIntent)
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
-            .setSilent(true)
-            .build()
-    }
-
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
 
     override fun onDestroy() {
@@ -481,7 +479,6 @@ class PlaybackService : MediaSessionService() {
     private class MediaSessionCallback : MediaSession.Callback
 
     companion object {
-        private const val NOTIFICATION_ID = 1001
         const val ACTION_PLAY_PAUSE = "com.nkapps.nkmuzik.ACTION_PLAY_PAUSE"
         const val ACTION_NEXT = "com.nkapps.nkmuzik.ACTION_NEXT"
         const val ACTION_PREVIOUS = "com.nkapps.nkmuzik.ACTION_PREVIOUS"

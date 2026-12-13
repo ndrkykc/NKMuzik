@@ -5,12 +5,16 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
 import com.nkapps.nkmuzik.ui.equalizer.EqualizerScreen
 import com.nkapps.nkmuzik.ui.home.HomeScreen
 import com.nkapps.nkmuzik.ui.library.LibraryScreen
 import com.nkapps.nkmuzik.ui.search.OnlineSearchScreen
 import com.nkapps.nkmuzik.ui.search.SearchViewModel
 import com.nkapps.nkmuzik.ui.settings.SettingsScreen
+
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 
 @Composable
 fun AppNavHost(
@@ -20,53 +24,93 @@ fun AppNavHost(
 ) {
     NavHost(
         navController = navController,
-        startDestination = Screen.Home.route,
+        startDestination = Screen.Home,
         modifier = modifier
     ) {
-        composable(Screen.Home.route) {
-            HomeScreen(
-                viewModel = viewModel,
-                onNavigateToSettings = {
-                    navController.navigate(Screen.Settings.route)
+        composable<Screen.Home> {
+            val useBottomNavBar by viewModel.useBottomNavBar.collectAsState()
+            if (useBottomNavBar) {
+                HomeScreen(
+                    viewModel = viewModel,
+                    onNavigateToCategoryDetail = { categoryName ->
+                        navController.navigate(Screen.CategoryDetail(categoryName))
+                    },
+                    onNavigateToExploreCategories = {
+                        navController.navigate(Screen.ExploreCategories)
+                    },
+                    onNavigateToSettings = {
+                        navController.navigate(Screen.Settings)
+                    }
+                )
+            } else {
+                LibraryScreen(
+                    searchViewModel = viewModel,
+                    onPlayTrack = { localTrack ->
+                        viewModel.playLocalTrack(localTrack)
+                    },
+                    onNavigateToSettings = {
+                        navController.navigate(Screen.Settings)
+                    }
+                )
+            }
+        }
+        composable<Screen.ExploreCategories> {
+            com.nkapps.nkmuzik.ui.home.ExploreCategoriesScreen(
+                onBack = { navController.popBackStack() },
+                onSelectCategory = { categoryName ->
+                    navController.navigate(Screen.CategoryDetail(categoryName))
                 }
             )
         }
-        composable(Screen.Search.route) {
-            OnlineSearchScreen(viewModel = viewModel)
+        composable<Screen.CategoryDetail> { backStackEntry ->
+            val route: Screen.CategoryDetail = backStackEntry.toRoute()
+            com.nkapps.nkmuzik.ui.home.CategoryDetailScreen(
+                categoryName = route.categoryName,
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() }
+            )
         }
-        composable(Screen.Settings.route) {
+        composable<Screen.Search> {
+            OnlineSearchScreen(
+                viewModel = viewModel,
+                onNavigateToCategoryDetail = { artistName ->
+                    navController.navigate(Screen.CategoryDetail(artistName))
+                }
+            )
+        }
+        composable<Screen.Settings> {
             SettingsScreen(
                 onBack = { navController.popBackStack() },
-                onNavigateToEqualizer = {
-                    navController.navigate(Screen.Equalizer.route)
+                onNavigateToProSettings = {
+                    navController.navigate(Screen.ProSettings)
                 },
-                onNavigateToVisualSettings = {
-                    navController.navigate(Screen.VisualSettings.route)
+                onNavigateToEqualizer = {
+                    navController.navigate(Screen.Equalizer)
                 },
                 onNavigateToAdvancedSettings = {
-                    navController.navigate(Screen.AdvancedSettings.route)
+                    navController.navigate(Screen.AdvancedSettings)
                 },
                 onNavigateToAbout = {
-                    navController.navigate(Screen.About.route)
+                    navController.navigate(Screen.About)
                 }
             )
         }
-        composable(Screen.Equalizer.route) {
+        composable<Screen.Equalizer> {
             EqualizerScreen(
                 onBack = { navController.popBackStack() }
             )
         }
-        composable(Screen.VisualSettings.route) {
-            com.nkapps.nkmuzik.ui.settings.VisualSettingsScreen(
+        composable<Screen.ProSettings> {
+            com.nkapps.nkmuzik.ui.settings.ProSettingsScreen(
                 onBack = { navController.popBackStack() }
             )
         }
-        composable(Screen.AdvancedSettings.route) {
+        composable<Screen.AdvancedSettings> {
             com.nkapps.nkmuzik.ui.settings.AdvancedSettingsScreen(
                 onBack = { navController.popBackStack() }
             )
         }
-        composable(Screen.About.route) {
+        composable<Screen.About> {
             com.nkapps.nkmuzik.ui.settings.AboutScreen(
                 onBack = { navController.popBackStack() },
                 onCheckForUpdates = {
@@ -75,10 +119,13 @@ fun AppNavHost(
                 }
             )
         }
-        composable(Screen.Library.route) {
-            LibraryScreen(onPlayTrack = { localTrack ->
-                viewModel.playLocalTrack(localTrack)
-            })
+        composable<Screen.Library> {
+            LibraryScreen(
+                searchViewModel = viewModel,
+                onPlayTrack = { localTrack ->
+                    viewModel.playLocalTrack(localTrack)
+                }
+            )
         }
     }
 }

@@ -34,6 +34,72 @@ class SettingsViewModel @Inject constructor(
         initialValue = themePreferences.initialThemeMode
     )
 
+    val usageMode: StateFlow<com.nkapps.nkmuzik.data.preferences.AppUsageMode> = themePreferences.usageMode.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = com.nkapps.nkmuzik.data.preferences.AppUsageMode.PRO
+    )
+
+    val isFirstLaunchModeSelected: StateFlow<Boolean?> = themePreferences.isFirstLaunchModeSelected.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = null
+    )
+
+    val isProOnboardingCompleted: StateFlow<Boolean> = themePreferences.isProOnboardingCompleted.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = false
+    )
+
+    val isOnlineHomeLayoutEnabled: StateFlow<Boolean> = themePreferences.isOnlineHomeLayoutEnabled.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = true
+    )
+
+    fun saveProPreferences(
+        artists: Set<String>,
+        genres: Set<String>,
+        isOnlineLayoutEnabled: Boolean
+    ) {
+        viewModelScope.launch {
+            themePreferences.saveProPreferences(artists, genres, isOnlineLayoutEnabled)
+        }
+    }
+
+    fun setOnlineHomeLayoutEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            themePreferences.setOnlineHomeLayoutEnabled(enabled)
+        }
+    }
+
+    fun setFirstLaunchModeSelected(mode: com.nkapps.nkmuzik.data.preferences.AppUsageMode) {
+        viewModelScope.launch {
+            themePreferences.setFirstLaunchModeSelected(mode)
+        }
+    }
+
+    val useBottomNavBar: StateFlow<Boolean> = themePreferences.useBottomNavBar.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = false
+    )
+
+    val showTitleIcons: StateFlow<Boolean> = themePreferences.showTitleIcons.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = false
+    )
+
+    val showTitleSheen: StateFlow<Boolean> = themePreferences.showTitleSheen.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = false
+    )
+
+
+
     val dynamicColor: StateFlow<Boolean> = themePreferences.dynamicColor.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
@@ -65,11 +131,49 @@ class SettingsViewModel @Inject constructor(
     val sleepTimerMode: StateFlow<SleepTimerMode> = sleepTimerController.timerMode
     val sleepTimerFormatted: StateFlow<String?> = sleepTimerController.formattedRemainingTime
 
+    val homeRefreshInterval: StateFlow<com.nkapps.nkmuzik.data.preferences.HomeRefreshInterval> = themePreferences.homeRefreshInterval.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = com.nkapps.nkmuzik.data.preferences.HomeRefreshInterval.HOURS_6
+    )
+
+    fun setHomeRefreshInterval(interval: com.nkapps.nkmuzik.data.preferences.HomeRefreshInterval) {
+        viewModelScope.launch {
+            themePreferences.setHomeRefreshInterval(interval)
+        }
+    }
+
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch {
             themePreferences.setThemeMode(mode)
         }
     }
+
+    fun setUsageMode(mode: com.nkapps.nkmuzik.data.preferences.AppUsageMode) {
+        viewModelScope.launch {
+            themePreferences.setUsageMode(mode)
+        }
+    }
+
+    fun setShowTitleIcons(enabled: Boolean) {
+        viewModelScope.launch {
+            themePreferences.setShowTitleIcons(enabled)
+        }
+    }
+
+    fun setUseBottomNavBar(enabled: Boolean) {
+        viewModelScope.launch {
+            themePreferences.setUseBottomNavBar(enabled)
+        }
+    }
+
+    fun setShowTitleSheen(enabled: Boolean) {
+        viewModelScope.launch {
+            themePreferences.setShowTitleSheen(enabled)
+        }
+    }
+
+
 
     fun setDynamicColor(enabled: Boolean) {
         viewModelScope.launch {
@@ -80,6 +184,18 @@ class SettingsViewModel @Inject constructor(
     fun setIsCoverDynamicColorEnabled(enabled: Boolean) {
         viewModelScope.launch {
             themePreferences.setCoverDynamicColorEnabled(enabled)
+        }
+    }
+
+    val miniPlayerFullStyle: StateFlow<Boolean> = themePreferences.miniPlayerFullStyle.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = false
+    )
+
+    fun setMiniPlayerFullStyle(enabled: Boolean) {
+        viewModelScope.launch {
+            themePreferences.setMiniPlayerFullStyle(enabled)
         }
     }
 

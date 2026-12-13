@@ -48,8 +48,8 @@ import androidx.compose.material.icons.rounded.Info
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
+    onNavigateToProSettings: () -> Unit,
     onNavigateToEqualizer: () -> Unit,
-    onNavigateToVisualSettings: () -> Unit,
     onNavigateToAdvancedSettings: () -> Unit,
     onNavigateToAbout: () -> Unit
 ) {
@@ -57,10 +57,13 @@ fun SettingsScreen(
     val context = LocalContext.current
 
     val themeMode by viewModel.themeMode.collectAsState()
+    val usageMode by viewModel.usageMode.collectAsState()
     val language by viewModel.language.collectAsState()
     val isCoverDynamicColorEnabled by viewModel.isCoverDynamicColorEnabled.collectAsState()
     val dynamicColor by viewModel.dynamicColor.collectAsState()
 
+    var showUsageModeDialog by remember { mutableStateOf(false) }
+    var showSwitchToKolayConfirmDialog by remember { mutableStateOf(false) }
     var showVisualSettingsDialog by remember { mutableStateOf(false) }
     var showThemeDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
@@ -121,6 +124,57 @@ fun SettingsScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            // 0. KULLANIM ŞEKLİ VE PRO AYARLAR (TAM EKRAN)
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = cardBackgroundColor,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onNavigateToProSettings() }
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.PhonelinkSetup,
+                            contentDescription = null,
+                            tint = cardIconTint,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(modifier = Modifier.width(16.dp))
+                        Column {
+                            Text(
+                                text = stringResource(R.string.usage_mode_settings_title),
+                                style = settingTitleStyle
+                            )
+                            val modeLabel = if (usageMode == com.nkapps.nkmuzik.data.preferences.AppUsageMode.KOLAY) {
+                                stringResource(R.string.usage_mode_kolay_label)
+                            } else {
+                                stringResource(R.string.usage_mode_pro_label)
+                            }
+                            Text(
+                                text = modeLabel,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Icon(
+                        imageVector = Icons.Rounded.ChevronRight,
+                        contentDescription = stringResource(R.string.usage_mode_settings_title),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
             // 1. GELİŞMİŞ AYARLAR (ADVANCED SETTINGS)
             Surface(
                 shape = MaterialTheme.shapes.medium,
@@ -162,57 +216,6 @@ fun SettingsScreen(
                     Icon(
                         imageVector = Icons.Rounded.ChevronRight,
                         contentDescription = stringResource(R.string.advanced_settings_title),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            // 2. GÖRSEL AYARLAR / VISUAL SETTINGS
-            Surface(
-                shape = MaterialTheme.shapes.medium,
-                color = cardBackgroundColor,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onNavigateToVisualSettings() }
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Palette,
-                            contentDescription = null,
-                            tint = cardIconTint,
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Spacer(modifier = Modifier.width(16.dp))
-                        Column {
-                            Text(
-                                text = stringResource(R.string.visual_settings_title),
-                                style = settingTitleStyle
-                            )
-                            val themeLabel = when (themeMode) {
-                                ThemeMode.DARK -> stringResource(R.string.theme_dark)
-                                ThemeMode.LIGHT -> stringResource(R.string.theme_light)
-                                ThemeMode.SYSTEM -> stringResource(R.string.theme_system)
-                            }
-                            Text(
-                                text = stringResource(R.string.visual_settings_desc, themeLabel),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                    Icon(
-                        imageVector = Icons.Rounded.ChevronRight,
-                        contentDescription = stringResource(R.string.visual_settings_title),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -385,7 +388,7 @@ fun SettingsScreen(
                 }
 
                 Text(
-                    text = stringResource(R.string.app_version, "v1.2.0"),
+                    text = stringResource(R.string.app_version, "v${com.nkapps.nkmuzik.BuildConfig.VERSION_NAME}"),
                     color = infoColor,
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                     textAlign = TextAlign.Center,
@@ -451,6 +454,7 @@ fun SettingsScreen(
                                     style = settingTitleStyle
                                 )
                                 val themeLabel = when (themeMode) {
+                                    ThemeMode.NIGHT_BLUE -> stringResource(R.string.theme_night_blue)
                                     ThemeMode.DARK -> stringResource(R.string.theme_dark)
                                     ThemeMode.LIGHT -> stringResource(R.string.theme_light)
                                     ThemeMode.SYSTEM -> stringResource(R.string.theme_system)
@@ -568,6 +572,8 @@ fun SettingsScreen(
         )
     }
 
+
+
     if (showThemeDialog) {
         AlertDialog(
             onDismissRequest = { showThemeDialog = false },
@@ -575,6 +581,7 @@ fun SettingsScreen(
             text = {
                 Column {
                     val themes = listOf(
+                        ThemeMode.NIGHT_BLUE to stringResource(R.string.theme_night_blue),
                         ThemeMode.DARK to stringResource(R.string.theme_dark),
                         ThemeMode.LIGHT to stringResource(R.string.theme_light),
                         ThemeMode.SYSTEM to stringResource(R.string.theme_system)

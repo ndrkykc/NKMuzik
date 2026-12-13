@@ -13,13 +13,20 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
+import com.nkapps.nkmuzik.data.preferences.AppUsageMode
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import android.app.Activity
 import android.content.Intent
 import android.speech.RecognizerIntent
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.rounded.History
@@ -63,13 +70,17 @@ import com.nkapps.nkmuzik.utils.ArtworkUtils
 import kotlinx.coroutines.launch
 
 @Composable
-fun OnlineSearchScreen(viewModel: SearchViewModel) {
+fun OnlineSearchScreen(
+    viewModel: SearchViewModel,
+    onNavigateToCategoryDetail: ((String) -> Unit)? = null
+) {
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val searchQuery by viewModel.searchQuery.collectAsState()
     val uiState by viewModel.uiState.collectAsState()
     val selectedTrack by viewModel.selectedTrack.collectAsState()
+    val selectedMixDetail by viewModel.selectedMixDetail.collectAsState()
     val dbPlaylists by viewModel.dbPlaylists.collectAsState()
     val toastMessage by viewModel.toastMessage.collectAsState()
     val downloadStates by viewModel.downloadStates.collectAsState()
@@ -134,20 +145,34 @@ fun OnlineSearchScreen(viewModel: SearchViewModel) {
     val searchInteractionSource = remember { MutableInteractionSource() }
     val isSearchFocused by searchInteractionSource.collectIsFocusedAsState()
 
-    LaunchedEffect(isSearchFocused) {
-        if (isSearchFocused) {
-            viewModel.openSuggestions()
-        }
+    BackHandler(enabled = selectedMixDetail != null) {
+        viewModel.closeMixDetail()
     }
 
-    Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        contentWindowInsets = WindowInsets(0, 0, 0, 0)
-    ) { paddingValues ->
+    if (selectedMixDetail != null) {
+        com.nkapps.nkmuzik.ui.home.components.MixDetailScreen(
+            mixData = selectedMixDetail!!,
+            viewModel = viewModel,
+            onBack = { viewModel.closeMixDetail() },
+            onNavigateToCategoryDetail = onNavigateToCategoryDetail
+        )
+    } else {
+        Scaffold(
+            snackbarHost = { SnackbarHost(snackbarHostState) },
+            contentWindowInsets = WindowInsets(0, 0, 0, 0)
+        ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
+                .statusBarsPadding()
+                .pointerInput(Unit) {
+                    detectTapGestures(onTap = {
+                        viewModel.dismissSuggestions()
+                        focusManager.clearFocus()
+                        keyboardController?.hide()
+                    })
+                }
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             Box(
@@ -159,13 +184,11 @@ fun OnlineSearchScreen(viewModel: SearchViewModel) {
                     var searchBarWidth by remember { mutableIntStateOf(0) }
                     var searchBarHeight by remember { mutableIntStateOf(0) }
 
-                    val onlinePhrases = remember {
-                        listOf("Online ara...", "Şarkı ara...", "Sanatçı ara...", "Albüm ara...")
-                    }
-
                     OutlinedTextField(
                         value = searchQuery,
-                        onValueChange = { viewModel.onQueryChanged(it) },
+                        onValueChange = { 
+                            viewModel.onQueryChanged(it) 
+                        },
                         interactionSource = searchInteractionSource,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -174,13 +197,10 @@ fun OnlineSearchScreen(viewModel: SearchViewModel) {
                                 searchBarHeight = it.height
                             },
                         textStyle = LocalTextStyle.current.copy(fontSize = 15.sp),
-                        placeholder = {
-                            com.nkapps.nkmuzik.ui.common.TypewriterPlaceholder(
-                                phrases = onlinePhrases,
-                                isSearching = searchQuery.isNotEmpty(),
-                                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                            )
+                        placeholder = if (isSearchFocused) null else {
+                            {
+                                Text(stringResource(R.string.search_hint_all))
+                            }
                         },
                         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                         trailingIcon = {
@@ -221,10 +241,9 @@ fun OnlineSearchScreen(viewModel: SearchViewModel) {
                     )
 
                     val searchCompletions by viewModel.searchCompletions.collectAsState()
-                    val displayHistory = rememberSearchHistory && searchHistory.isNotEmpty() && searchQuery.isBlank()
                     val displayCompletions = searchQuery.isNotBlank() && searchCompletions.isNotEmpty()
 
-                    if (showSuggestions && (displayHistory || displayCompletions)) {
+                    if (showSuggestions && displayCompletions) {
                         val searchBarWidthDp = with(LocalDensity.current) { searchBarWidth.toDp() }
                         Popup(
                             alignment = Alignment.TopStart,
@@ -254,103 +273,30 @@ fun OnlineSearchScreen(viewModel: SearchViewModel) {
                                         .fillMaxWidth()
                                         .padding(vertical = 4.dp)
                                 ) {
-                                    if (displayHistory) {
+                                    searchCompletions.forEach { suggestion ->
                                         Row(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .padding(horizontal = 16.dp, vertical = 6.dp),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                                .clickable {
+                                                    viewModel.selectCompletion(suggestion)
+                                                    focusManager.clearFocus()
+                                                    keyboardController?.hide()
+                                                }
+                                                .padding(horizontal = 16.dp, vertical = 10.dp),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Text(
-                                                text = stringResource(R.string.search_history),
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = MaterialTheme.colorScheme.primary,
-                                                fontWeight = FontWeight.Bold
+                                            Icon(
+                                                Icons.Default.Search,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(16.dp),
+                                                tint = MaterialTheme.colorScheme.outline
                                             )
+                                            Spacer(modifier = Modifier.width(12.dp))
                                             Text(
-                                                text = stringResource(R.string.clear_history),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.error,
-                                                modifier = Modifier.clickable {
-                                                    viewModel.clearSearchHistory()
-                                                }
+                                                text = suggestion,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurface
                                             )
-                                        }
-                                        searchHistory.take(10).forEach { historyQuery ->
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .clickable {
-                                                        viewModel.onQueryChanged(historyQuery)
-                                                        viewModel.performSearch(historyQuery)
-                                                        focusManager.clearFocus()
-                                                        keyboardController?.hide()
-                                                    }
-                                                    .padding(horizontal = 16.dp, vertical = 6.dp),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Row(
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    modifier = Modifier.weight(1f)
-                                                ) {
-                                                    Icon(
-                                                        Icons.Rounded.History,
-                                                        contentDescription = null,
-                                                        modifier = Modifier.size(18.dp),
-                                                        tint = MaterialTheme.colorScheme.outline
-                                                    )
-                                                    Spacer(modifier = Modifier.width(12.dp))
-                                                    Text(
-                                                        text = historyQuery,
-                                                        style = MaterialTheme.typography.bodyMedium,
-                                                        color = MaterialTheme.colorScheme.onSurface,
-                                                        maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis
-                                                    )
-                                                }
-                                                IconButton(
-                                                    onClick = {
-                                                        viewModel.removeSearchHistoryQuery(historyQuery)
-                                                    },
-                                                    modifier = Modifier.size(24.dp)
-                                                ) {
-                                                    Icon(
-                                                        Icons.Default.Clear,
-                                                        contentDescription = "Sil",
-                                                        modifier = Modifier.size(16.dp),
-                                                        tint = MaterialTheme.colorScheme.outline
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    } else if (displayCompletions) {
-                                        searchCompletions.forEach { suggestion ->
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .clickable {
-                                                        viewModel.selectCompletion(suggestion)
-                                                        focusManager.clearFocus()
-                                                        keyboardController?.hide()
-                                                    }
-                                                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Icon(
-                                                    Icons.Default.Search,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(16.dp),
-                                                    tint = MaterialTheme.colorScheme.outline
-                                                )
-                                                Spacer(modifier = Modifier.width(12.dp))
-                                                Text(
-                                                    text = suggestion,
-                                                    style = MaterialTheme.typography.bodyMedium,
-                                                    color = MaterialTheme.colorScheme.onSurface
-                                                )
-                                            }
                                         }
                                     }
                                 }
@@ -503,47 +449,107 @@ fun OnlineSearchScreen(viewModel: SearchViewModel) {
                             }
                         }
                         is SearchUiState.Success -> {
-                            LazyColumn(
-                                modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(bottom = 80.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                itemsIndexed(
-                                    items = state.results,
-                                    key = { index, track -> if (track.videoId.isNotBlank()) "${track.videoId}_$index" else "idx_$index" }
-                                ) { _, track ->
-                                    val downloadStatus = remember(downloadStates, localTracks, track) {
-                                        val info = downloadStates[track.videoId]
-                                        if (info?.status == DownloadStatus.DOWNLOADING) {
-                                            DownloadStatus.DOWNLOADING
-                                        } else if (info?.status == DownloadStatus.COMPLETED || localTracks.any { (it.videoId != null && it.videoId == track.videoId) || it.id.toString() == track.videoId || (track.videoId.isNotBlank() && it.uri.contains(track.videoId)) }) {
-                                            DownloadStatus.COMPLETED
-                                        } else {
-                                            viewModel.getDownloadStatus(track)
+                            val usageMode by viewModel.usageMode.collectAsState()
+                            val homeViewMode by viewModel.homeViewMode.collectAsState()
+                            val showTitleSheen by viewModel.showTitleSheen.collectAsState()
+                            val isKolayAppMode = usageMode == AppUsageMode.KOLAY
+                            val currentViewMode = if (isKolayAppMode) 2 else homeViewMode
+
+                            if (currentViewMode == 1) {
+                                androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                                    columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(2),
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentPadding = PaddingValues(bottom = 80.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    items(
+                                        count = state.results.size,
+                                        key = { index -> 
+                                            val track = state.results[index]
+                                            if (track.videoId.isNotBlank()) "${track.videoId}_$index" else "idx_$index" 
                                         }
+                                    ) { index ->
+                                        val track = state.results[index]
+                                        val downloadStatus = remember(downloadStates, localTracks, track) {
+                                            val info = downloadStates[track.videoId]
+                                            if (info?.status == DownloadStatus.DOWNLOADING) {
+                                                DownloadStatus.DOWNLOADING
+                                            } else if (info?.status == DownloadStatus.COMPLETED || localTracks.any { (it.videoId != null && it.videoId == track.videoId) || it.id.toString() == track.videoId || (track.videoId.isNotBlank() && it.uri.contains(track.videoId)) }) {
+                                                DownloadStatus.COMPLETED
+                                            } else {
+                                                viewModel.getDownloadStatus(track)
+                                            }
+                                        }
+                                        val downloadInfo = downloadStates[track.videoId]
+                                        OnlineSearchResultCard(
+                                            track = track,
+                                            downloadInfoStatus = downloadStatus,
+                                            downloadProgress = downloadInfo?.progress ?: 0,
+                                            enableDownloads = enableOnlineFeatures,
+                                            viewMode = currentViewMode,
+                                            showTitleSheen = showTitleSheen,
+                                            onPlayStream = {
+                                                viewModel.dismissSuggestions()
+                                                viewModel.playStreamQueue(state.results, state.results.indexOf(track))
+                                            },
+                                            onDownload = {
+                                                viewModel.dismissSuggestions()
+                                                viewModel.onDownloadClicked(track)
+                                            },
+                                            onCancelDownload = {
+                                                viewModel.cancelDownload(track.videoId)
+                                            },
+                                            onTrackOptions = {
+                                                viewModel.selectTrack(track)
+                                            }
+                                        )
                                     }
-                                    val downloadInfo = downloadStates[track.videoId]
-                                    OnlineSearchResultCard(
-                                        track = track,
-                                        downloadInfoStatus = downloadStatus,
-                                        downloadProgress = downloadInfo?.progress ?: 0,
-                                        enableDownloads = enableOnlineFeatures,
-                                        onClick = {
-                                            viewModel.dismissSuggestions()
-                                            viewModel.selectTrack(track)
-                                        },
-                                        onPlayStream = {
-                                            viewModel.dismissSuggestions()
-                                            viewModel.playStreamQueue(state.results, state.results.indexOf(track))
-                                        },
-                                        onDownload = {
-                                            viewModel.dismissSuggestions()
-                                            viewModel.onDownloadClicked(track)
-                                        },
-                                        onCancelDownload = {
-                                            viewModel.cancelDownload(track.videoId)
+                                }
+                            } else {
+                                LazyColumn(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentPadding = PaddingValues(bottom = 80.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    itemsIndexed(
+                                        items = state.results,
+                                        key = { index, track -> if (track.videoId.isNotBlank()) "${track.videoId}_$index" else "idx_$index" }
+                                    ) { _, track ->
+                                        val downloadStatus = remember(downloadStates, localTracks, track) {
+                                            val info = downloadStates[track.videoId]
+                                            if (info?.status == DownloadStatus.DOWNLOADING) {
+                                                DownloadStatus.DOWNLOADING
+                                            } else if (info?.status == DownloadStatus.COMPLETED || localTracks.any { (it.videoId != null && it.videoId == track.videoId) || it.id.toString() == track.videoId || (track.videoId.isNotBlank() && it.uri.contains(track.videoId)) }) {
+                                                DownloadStatus.COMPLETED
+                                            } else {
+                                                viewModel.getDownloadStatus(track)
+                                            }
                                         }
-                                    )
+                                        val downloadInfo = downloadStates[track.videoId]
+                                        OnlineSearchResultCard(
+                                            track = track,
+                                            downloadInfoStatus = downloadStatus,
+                                            downloadProgress = downloadInfo?.progress ?: 0,
+                                            enableDownloads = enableOnlineFeatures,
+                                            viewMode = currentViewMode,
+                                            showTitleSheen = showTitleSheen,
+                                            onPlayStream = {
+                                                viewModel.dismissSuggestions()
+                                                viewModel.playStreamQueue(state.results, state.results.indexOf(track))
+                                            },
+                                            onDownload = {
+                                                viewModel.dismissSuggestions()
+                                                viewModel.onDownloadClicked(track)
+                                            },
+                                            onCancelDownload = {
+                                                viewModel.cancelDownload(track.videoId)
+                                            },
+                                            onTrackOptions = {
+                                                viewModel.selectTrack(track)
+                                            }
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -553,15 +559,18 @@ fun OnlineSearchScreen(viewModel: SearchViewModel) {
 
             }
         }
+    }
 
         selectedTrack?.let { track ->
             MediaActionBottomSheet(
                 track = track,
+                viewModel = viewModel,
                 enableDownloads = enableOnlineFeatures,
                 onDismiss = { viewModel.selectTrack(null) },
                 onPlayStream = { viewModel.onPlayStreamClicked(track) },
                 onDownload = { viewModel.onDownloadClicked(track) },
-                onAddToPlaylist = { trackToAddToPlaylist = track }
+                onAddToPlaylist = { trackToAddToPlaylist = track },
+                onNavigateToCategoryDetail = onNavigateToCategoryDetail
             )
         }
 
@@ -586,19 +595,17 @@ fun OnlineSearchResultCard(
     downloadInfoStatus: DownloadStatus?,
     downloadProgress: Int,
     enableDownloads: Boolean = true,
-    onClick: () -> Unit,
+    viewMode: Int = 0,
+    showTitleSheen: Boolean = true,
     onPlayStream: () -> Unit,
     onDownload: () -> Unit,
-    onCancelDownload: () -> Unit
+    onCancelDownload: () -> Unit,
+    onTrackOptions: (() -> Unit)? = null
 ) {
+    val currentContext = LocalContext.current
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val onCardClick: () -> Unit = {
-        focusManager.clearFocus()
-        keyboardController?.hide()
-        onClick()
-    }
-    val onPlayStreamClick: () -> Unit = {
         focusManager.clearFocus()
         keyboardController?.hide()
         onPlayStream()
@@ -609,13 +616,18 @@ fun OnlineSearchResultCard(
         onDownload()
     }
 
+    val isKolayView = viewMode == 2
     val cardBg = MaterialTheme.colorScheme.surfaceContainer
-    val sheenBrush = Brush.horizontalGradient(
-        listOf(
-            cardBg,
-            MysticGoldMat.copy(alpha = 0.10f)
+    val sheenBrush = if (!showTitleSheen) {
+        Brush.horizontalGradient(listOf(cardBg, cardBg))
+    } else {
+        Brush.horizontalGradient(
+            listOf(
+                cardBg,
+                MysticGoldMat.copy(alpha = 0.10f)
+            )
         )
-    )
+    }
 
     Card(
         modifier = Modifier
@@ -623,90 +635,250 @@ fun OnlineSearchResultCard(
             .clickable(onClick = onCardClick),
         colors = CardDefaults.cardColors(containerColor = cardBg)
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(sheenBrush)
-        ) {
-            Row(
+        if (viewMode == 1) {
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .background(sheenBrush)
+                    .padding(8.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(64.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .fillMaxWidth()
+                        .aspectRatio(1f)
+                        .clip(MaterialTheme.shapes.medium)
                 ) {
+                    val artModel = ArtworkUtils.getArtworkModel(
+                        currentContext,
+                        track.thumbnailUrl,
+                        track.title,
+                        track.videoId,
+                        track.durationString,
+                        track.uploaderName,
+                        cropSquare = true
+                    )
                     AsyncImage(
-                        model = ArtworkUtils.getArtworkModel(LocalContext.current, track.thumbnailUrl, track.title, track.videoId, track.durationString, track.uploaderName),
+                        model = artModel,
                         contentDescription = null,
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
                     )
                 }
 
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = track.title,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = track.title,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                Spacer(modifier = Modifier.height(2.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
                     Text(
                         text = "${track.uploaderName} • ${track.durationString}",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
-                }
 
-                IconButton(onClick = onPlayStreamClick) {
-                    Icon(
-                        Icons.Default.PlayArrow,
-                        contentDescription = stringResource(R.string.action_listen),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
+                    if (enableDownloads) {
+                        when (downloadInfoStatus) {
+                            DownloadStatus.DOWNLOADING -> {
+                                IconButton(
+                                    onClick = onCancelDownload,
+                                    modifier = Modifier.size(28.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        CircularProgressIndicator(
+                                            progress = { (if (downloadProgress > 0) downloadProgress / 100f else 0.1f).coerceIn(0f, 1f) },
+                                            modifier = Modifier.size(20.dp),
+                                            strokeWidth = 2.dp,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Icon(
+                                            imageVector = Icons.Rounded.Close,
+                                            contentDescription = "İptal Et",
+                                            tint = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.size(12.dp)
+                                        )
+                                    }
+                                }
+                            }
+                            DownloadStatus.COMPLETED -> {
+                                IconButton(
+                                    onClick = {},
+                                    modifier = Modifier.size(28.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.Check,
+                                        contentDescription = stringResource(R.string.downloaded),
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                            else -> {
+                                IconButton(
+                                    onClick = onDownloadClick,
+                                    modifier = Modifier.size(28.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.Download,
+                                        contentDescription = stringResource(R.string.action_download),
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
+            }
+        } else {
+            val coverSize = if (isKolayView) 90.dp else 64.dp
+            val contentPadding = if (isKolayView) 10.dp else 8.dp
 
-                if (enableDownloads) {
-                    when (downloadInfoStatus) {
-                        DownloadStatus.DOWNLOADING -> {
-                            TextButton(
-                                onClick = onCancelDownload,
-                                contentPadding = PaddingValues(horizontal = 8.dp)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(sheenBrush)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(contentPadding),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = if (isKolayView) {
+                            Modifier
+                                .height(coverSize)
+                                .aspectRatio(16f / 9f)
+                                .clip(MaterialTheme.shapes.medium)
+                        } else {
+                            Modifier
+                                .size(coverSize)
+                                .aspectRatio(1f)
+                                .clip(RoundedCornerShape(12.dp))
+                        }
+                    ) {
+                        val artModel = ArtworkUtils.getArtworkModel(
+                            currentContext,
+                            track.thumbnailUrl,
+                            track.title,
+                            track.videoId,
+                            track.durationString,
+                            track.uploaderName,
+                            cropSquare = !isKolayView
+                        )
+                        AsyncImage(
+                            model = artModel,
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = if (isKolayView) ContentScale.Fit else ContentScale.Crop
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = track.title,
+                            style = if (isKolayView) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
+                            fontWeight = if (isKolayView) FontWeight.Bold else FontWeight.Medium,
+                            maxLines = if (isKolayView) 2 else 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(modifier = Modifier.height(if (isKolayView) 4.dp else 2.dp))
+                        Text(
+                            text = "${track.uploaderName} • ${track.durationString}",
+                            style = if (isKolayView) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        if (enableDownloads) {
+                            when (downloadInfoStatus) {
+                                DownloadStatus.DOWNLOADING -> {
+                                    IconButton(
+                                        onClick = onCancelDownload,
+                                        modifier = Modifier.size(48.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            CircularProgressIndicator(
+                                                progress = { (if (downloadProgress > 0) downloadProgress / 100f else 0.1f).coerceIn(0f, 1f) },
+                                                modifier = Modifier.size(32.dp),
+                                                strokeWidth = 2.5.dp,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Icon(
+                                                imageVector = Icons.Rounded.Close,
+                                                contentDescription = "İptal Et",
+                                                tint = MaterialTheme.colorScheme.onSurface,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                                DownloadStatus.COMPLETED -> {
+                                    IconButton(
+                                        onClick = {},
+                                        modifier = Modifier.size(48.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.Check,
+                                            contentDescription = stringResource(R.string.downloaded),
+                                            tint = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.size(32.dp)
+                                        )
+                                    }
+                                }
+                                else -> {
+                                    IconButton(
+                                        onClick = onDownloadClick,
+                                        modifier = Modifier.size(48.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.Download,
+                                            contentDescription = stringResource(R.string.action_download),
+                                            tint = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.size(32.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        if (onTrackOptions != null) {
+                            IconButton(
+                                onClick = {
+                                    focusManager.clearFocus()
+                                    keyboardController?.hide()
+                                    onTrackOptions()
+                                },
+                                modifier = Modifier.size(if (isKolayView) 48.dp else 36.dp)
                             ) {
-                                CircularProgressIndicator(
-                                    progress = { (if (downloadProgress > 0) downloadProgress / 100f else 0.1f).coerceIn(0f, 1f) },
-                                    modifier = Modifier.size(16.dp),
-                                    strokeWidth = 2.dp,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text("İptal", style = MaterialTheme.typography.labelSmall)
-                            }
-                        }
-                        DownloadStatus.COMPLETED -> {
-                            IconButton(onClick = {}) {
                                 Icon(
-                                    Icons.Default.CheckCircle,
-                                    contentDescription = stringResource(R.string.downloaded),
-                                    tint = Color(0xFF4CAF50)
-                                )
-                            }
-                        }
-                        else -> {
-                            IconButton(onClick = onDownloadClick) {
-                                Icon(
-                                    Icons.Default.Download,
-                                    contentDescription = stringResource(R.string.action_download),
-                                    tint = MaterialTheme.colorScheme.secondary
+                                    imageVector = Icons.Default.MoreVert,
+                                    contentDescription = stringResource(R.string.options),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(if (isKolayView) 24.dp else 20.dp)
                                 )
                             }
                         }

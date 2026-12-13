@@ -1,5 +1,10 @@
 package com.nkapps.nkmuzik.ui.home.components
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.material3.Surface
+
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -7,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -52,6 +58,7 @@ import coil.compose.SubcomposeAsyncImage
 import com.nkapps.nkmuzik.R
 import com.nkapps.nkmuzik.data.db.entity.PlaylistEntity
 import com.nkapps.nkmuzik.ui.search.SearchViewModel
+import com.nkapps.nkmuzik.ui.theme.DeepNightBlue
 import com.nkapps.nkmuzik.ui.theme.MysticGoldMat
 import com.nkapps.nkmuzik.utils.ArtworkUtils
 import java.text.SimpleDateFormat
@@ -73,13 +80,18 @@ fun PlaylistSummaryCard(
     var showDeleteDialog by remember { mutableStateOf(false) }
     var renameText by remember(playlist.name) { mutableStateOf(playlist.name) }
 
+    val showTitleSheen by viewModel.showTitleSheen.collectAsState()
     val cardBg = MaterialTheme.colorScheme.surfaceContainer
-    val sheenBrush = Brush.horizontalGradient(
-        listOf(
-            cardBg,
-            MysticGoldMat.copy(alpha = 0.10f)
+    val sheenBrush = if (!showTitleSheen) {
+        Brush.horizontalGradient(listOf(cardBg, cardBg))
+    } else {
+        Brush.horizontalGradient(
+            listOf(
+                cardBg,
+                MysticGoldMat.copy(alpha = 0.10f)
+            )
         )
-    )
+    }
 
     Card(
         modifier = Modifier
@@ -98,7 +110,11 @@ fun PlaylistSummaryCard(
                     .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                val firstTrackArtwork = playlistTracks.firstOrNull { !it.artworkUri.isNullOrBlank() }?.artworkUri
+                val firstTrack = playlistTracks.firstOrNull()
+                val firstTrackArtwork = firstTrack?.artworkUri?.ifBlank { null }
+                    ?: firstTrack?.mediaUri?.ifBlank { null }
+                    ?: firstTrack?.trackId?.ifBlank { null }
+
                 Box(
                     modifier = Modifier
                         .size(56.dp)
@@ -107,7 +123,12 @@ fun PlaylistSummaryCard(
                     contentAlignment = Alignment.Center
                 ) {
                     if (!firstTrackArtwork.isNullOrBlank()) {
-                        val artModel = ArtworkUtils.getArtworkModel(context, firstTrackArtwork, playlist.name, playlist.id.toString())
+                        val artModel = ArtworkUtils.getArtworkModel(
+                            context = context,
+                            uriOrUrl = firstTrackArtwork,
+                            title = firstTrack?.title ?: playlist.name,
+                            videoId = firstTrack?.trackId ?: playlist.id.toString()
+                        )
                         if (artModel != null) {
                             SubcomposeAsyncImage(
                                 model = artModel,
@@ -282,64 +303,73 @@ fun HomeCard(
     icon: ImageVector,
     modifier: Modifier = Modifier,
     isSelected: Boolean = false,
+    showIcon: Boolean = true,
+    showSheen: Boolean = true,
     onClick: () -> Unit
 ) {
-    val cardBg = MaterialTheme.colorScheme.surfaceContainer
+    // Karanlık Temada (Dark) iç dolgu beyaz, Gece Mavisi veya Beyaz temalarda standart (primary)
+    val isStrictlyDarkTheme = MaterialTheme.colorScheme.background.value == androidx.compose.ui.graphics.Color.Black.value || MaterialTheme.colorScheme.background.value == androidx.compose.ui.graphics.Color(0xFF000000).value
+    // Pro Mod için (Night Blue / Gece Mavisi) iç dolgunun altın sarısı OLMAMASI istendiği için,
+    // eğer Gece Mavisi ise onu da beyaz/siyah olarak ayarlayalım. (Kullanıcı altın sarısı görmek istemiyor)
+    val isNightBlue = MaterialTheme.colorScheme.background == com.nkapps.nkmuzik.ui.theme.DeepNightBlue
+    val shouldUseHighContrast = isStrictlyDarkTheme || isNightBlue
+    
     val containerColor = if (isSelected) {
-        MaterialTheme.colorScheme.primaryContainer
+        if (shouldUseHighContrast) androidx.compose.ui.graphics.Color.White else MaterialTheme.colorScheme.primary
     } else {
-        cardBg
+        MaterialTheme.colorScheme.surfaceContainerHigh
     }
 
-    val sheenBrush = if (isSelected) {
-        Brush.horizontalGradient(
-            listOf(
-                Color.Transparent,
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
-            )
-        )
+    val contentColor = if (isSelected) {
+        if (shouldUseHighContrast) androidx.compose.ui.graphics.Color.Black else MaterialTheme.colorScheme.onPrimary
     } else {
-        Brush.horizontalGradient(
-            listOf(
-                cardBg,
-                MysticGoldMat.copy(alpha = 0.10f)
-            )
-        )
+        MaterialTheme.colorScheme.onSurface
     }
 
-    Card(
+    val borderStroke = if (isSelected) {
+        BorderStroke(1.5.dp, if (shouldUseHighContrast) androidx.compose.ui.graphics.Color.White else MaterialTheme.colorScheme.primary)
+    } else {
+        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+    }
+
+    Surface(
+        onClick = onClick,
         modifier = modifier
-            .height(75.dp)
-            .clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = containerColor)
+            .height(if (showIcon) 64.dp else 36.dp)
+            .semantics { contentDescription = title },
+        shape = MaterialTheme.shapes.medium,
+        color = containerColor,
+        contentColor = contentColor,
+        border = borderStroke,
+        tonalElevation = if (isSelected) 6.dp else 2.dp,
+        shadowElevation = if (isSelected) 4.dp else 1.dp
     ) {
-        Box(
+        Column(
             modifier = Modifier
-                .fillMaxSize()
-                .background(sheenBrush)
+                .fillMaxHeight()
+                .padding(horizontal = 12.dp, vertical = if (showIcon) 6.dp else 2.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 4.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
+            if (showIcon) {
                 Icon(
-                    icon,
+                    imageVector = icon,
                     contentDescription = null,
-                    tint = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(25.dp)
+                    tint = contentColor,
+                    modifier = Modifier.size(22.dp)
                 )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    title,
-                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 14.sp),
-                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Spacer(modifier = Modifier.height(3.dp))
             }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontSize = 13.sp,
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold
+                ),
+                color = contentColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

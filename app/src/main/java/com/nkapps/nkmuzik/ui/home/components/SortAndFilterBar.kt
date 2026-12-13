@@ -4,15 +4,19 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.ViewList
+import androidx.compose.material.icons.rounded.ViewStream
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -52,6 +56,8 @@ fun SortAndFilterBar(
     onFilterSelected: (TrackFilterOption) -> Unit,
     viewMode: Int = 0,
     onViewModeChanged: ((Int) -> Unit)? = null,
+    showSortButton: Boolean = true,
+    showFilterButton: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     var showSortMenu by remember { mutableStateOf(false) }
@@ -60,72 +66,32 @@ fun SortAndFilterBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 2.dp),
+            .padding(horizontal = 0.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box {
-            IconButton(onClick = { showSortMenu = true }) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.Sort,
-                    contentDescription = stringResource(R.string.sort_title),
-                    tint = MaterialTheme.colorScheme.onSurface
-                )
-            }
-            DropdownMenu(
-                expanded = showSortMenu,
-                onDismissRequest = { showSortMenu = false }
-            ) {
-                TrackSortOption.entries.forEach { option ->
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = stringResource(option.labelRes),
-                                fontWeight = if (selectedSort == option) FontWeight.Bold else FontWeight.Normal
-                            )
-                        },
-                        leadingIcon = {
-                            Box(
-                                modifier = Modifier.size(24.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (selectedSort == option) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Check,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                            }
-                        },
-                        onClick = {
-                            onSortSelected(option)
-                            showSortMenu = false
-                        }
-                    )
-                }
-            }
-        }
-
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        if (showSortButton) {
             Box {
-                IconButton(onClick = { showFilterMenu = true }) {
+                IconButton(
+                    onClick = { showSortMenu = true },
+                    modifier = Modifier.offset(x = (-8).dp)
+                ) {
                     Icon(
-                        imageVector = Icons.Rounded.FilterList,
-                        contentDescription = stringResource(R.string.filter_title),
+                        imageVector = Icons.AutoMirrored.Rounded.Sort,
+                        contentDescription = stringResource(R.string.sort_title),
                         tint = MaterialTheme.colorScheme.onSurface
                     )
                 }
                 DropdownMenu(
-                    expanded = showFilterMenu,
-                    onDismissRequest = { showFilterMenu = false }
+                    expanded = showSortMenu,
+                    onDismissRequest = { showSortMenu = false }
                 ) {
-                    TrackFilterOption.entries.forEach { option ->
+                    TrackSortOption.entries.forEach { option ->
                         DropdownMenuItem(
                             text = {
                                 Text(
                                     text = stringResource(option.labelRes),
-                                    fontWeight = if (selectedFilter == option) FontWeight.Bold else FontWeight.Normal
+                                    fontWeight = if (selectedSort == option) FontWeight.Bold else FontWeight.Normal
                                 )
                             },
                             leadingIcon = {
@@ -133,7 +99,7 @@ fun SortAndFilterBar(
                                     modifier = Modifier.size(24.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    if (selectedFilter == option) {
+                                    if (selectedSort == option) {
                                         Icon(
                                             imageVector = Icons.Rounded.Check,
                                             contentDescription = null,
@@ -143,27 +109,81 @@ fun SortAndFilterBar(
                                 }
                             },
                             onClick = {
-                                onFilterSelected(option)
-                                showFilterMenu = false
+                                onSortSelected(option)
+                                showSortMenu = false
                             }
                         )
+                    }
+                }
+            }
+        } else {
+            Spacer(modifier = Modifier.width(1.dp))
+        }
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.offset(x = 8.dp)
+        ) {
+            if (showFilterButton) {
+                Box {
+                    IconButton(onClick = { showFilterMenu = true }) {
+                        Icon(
+                            imageVector = Icons.Rounded.FilterList,
+                            contentDescription = stringResource(R.string.filter_title),
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = showFilterMenu,
+                        onDismissRequest = { showFilterMenu = false }
+                    ) {
+                        TrackFilterOption.entries.forEach { option ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = stringResource(option.labelRes),
+                                        fontWeight = if (selectedFilter == option) FontWeight.Bold else FontWeight.Normal
+                                    )
+                                },
+                                leadingIcon = {
+                                    Box(
+                                        modifier = Modifier.size(24.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        if (selectedFilter == option) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Check,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
+                                },
+                                onClick = {
+                                    onFilterSelected(option)
+                                    showFilterMenu = false
+                                }
+                            )
+                        }
                     }
                 }
             }
 
             if (onViewModeChanged != null) {
                 IconButton(onClick = {
-                    val nextMode = if (viewMode == 0) 1 else 0
+                    val nextMode = (viewMode + 1) % 3
                     onViewModeChanged(nextMode)
                 }) {
                     Icon(
                         imageVector = when (viewMode) {
                             0 -> Icons.Rounded.ViewList
-                            else -> Icons.Rounded.GridView
+                            1 -> Icons.Rounded.GridView
+                            else -> Icons.Rounded.ViewStream
                         },
                         contentDescription = when (viewMode) {
-                            0 -> stringResource(R.string.list_view)
-                            else -> stringResource(R.string.grid_view)
+                            0 -> stringResource(R.string.view_mode_list)
+                            1 -> stringResource(R.string.view_mode_grid)
+                            else -> stringResource(R.string.view_mode_kolay)
                         },
                         tint = MaterialTheme.colorScheme.onSurface
                     )

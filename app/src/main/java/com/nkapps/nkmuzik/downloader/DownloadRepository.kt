@@ -32,6 +32,8 @@ enum class DownloadStatus {
 data class DownloadProgressInfo(
     val videoId: String,
     val title: String,
+    val artist: String = "",
+    val thumbnailUrl: String = "",
     val status: DownloadStatus,
     val progress: Int = 0
 )
@@ -82,6 +84,8 @@ class DownloadRepository @Inject constructor(
             _downloadStates.value = _downloadStates.value + (item.videoId to DownloadProgressInfo(
                 videoId = item.videoId,
                 title = item.title,
+                artist = item.uploaderName,
+                thumbnailUrl = item.thumbnailUrl,
                 status = DownloadStatus.COMPLETED,
                 progress = 100
             ))
@@ -105,6 +109,8 @@ class DownloadRepository @Inject constructor(
         _downloadStates.value = _downloadStates.value + (item.videoId to DownloadProgressInfo(
             videoId = item.videoId,
             title = item.title,
+            artist = item.uploaderName,
+            thumbnailUrl = item.thumbnailUrl,
             status = DownloadStatus.DOWNLOADING,
             progress = 0
         ))
@@ -126,6 +132,8 @@ class DownloadRepository @Inject constructor(
                 _downloadStates.value = _downloadStates.value + (item.videoId to DownloadProgressInfo(
                     videoId = item.videoId,
                     title = item.title,
+                    artist = item.uploaderName,
+                    thumbnailUrl = item.thumbnailUrl,
                     status = status,
                     progress = if (status == DownloadStatus.COMPLETED) 100 else progress
                 ))

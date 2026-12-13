@@ -28,6 +28,14 @@ typealias OnlineSquareCropTransformation = SquareCropTransformation
 object ArtworkUtils {
 
     /**
+     * Helper to verify whether a string is a valid 11-character YouTube video ID.
+     */
+    fun isYouTubeVideoId(id: String?): Boolean {
+        if (id.isNullOrBlank()) return false
+        return id.length == 11 && id.matches(Regex("^[a-zA-Z0-9_-]{11}$"))
+    }
+
+    /**
      * Crops a bitmap to a 1:1 center square using the smallest dimension.
      */
     fun cropCenterSquare(bitmap: Bitmap): Bitmap {
@@ -58,7 +66,62 @@ object ArtworkUtils {
         }
     }
 
-    fun isMusicTrack(title: String?, uploaderName: String?, durationString: String?): Boolean {
+    fun isOnlineMusicTrack(
+        title: String?,
+        uploaderName: String?,
+        durationString: String?,
+        url: String? = null
+    ): Boolean {
+        val rawTitle = (title ?: "").lowercase()
+        val rawUploader = (uploaderName ?: "").lowercase()
+        val rawUrl = (url ?: "").lowercase()
+
+        // 1. Direct Video Extension Check
+        if (rawUrl.endsWith(".mp4") || rawUrl.endsWith(".mkv") || rawUrl.endsWith(".webm") ||
+            rawUrl.endsWith(".avi") || rawUrl.endsWith(".3gp") || rawUrl.endsWith(".mov") || rawUrl.endsWith(".flv")) {
+            return false
+        }
+
+        // 2. Direct Audio Extension Check
+        if (rawUrl.endsWith(".mp3") || rawUrl.endsWith(".m4a") || rawUrl.endsWith(".flac") ||
+            rawUrl.endsWith(".wav") || rawUrl.endsWith(".aac") || rawUrl.endsWith(".ogg") ||
+            rawUrl.endsWith(".opus") || rawUrl.endsWith(".wma")) {
+            return true
+        }
+
+        // 3. Uploader / Channel Name Check (Highest Confidence for Music)
+        if (rawUploader.contains("- topic") || rawUploader.contains("vevo") ||
+            rawUploader.contains("records") || rawUploader.contains("müzik") ||
+            rawUploader.contains("muzik") || rawUploader.contains("music") ||
+            rawUploader.contains("label")) {
+            return true
+        }
+
+        // 4. Strong Video Keywords in Title or Uploader
+        if (rawTitle.contains("vlog") || rawTitle.contains("gameplay") || rawTitle.contains("podcast") ||
+            rawTitle.contains("inceleme") || rawTitle.contains("bölüm") || rawTitle.contains("yayın kaydı") ||
+            rawTitle.contains("tutorial") || rawTitle.contains("rehber") || rawTitle.contains("canlı yayın") ||
+            rawTitle.contains("fragman") || rawTitle.contains("trailer")) {
+            return false
+        }
+
+        // 5. Strong Music Keywords in Title
+        if (rawTitle.contains("official audio") || rawTitle.contains("official video") ||
+            rawTitle.contains("lyric video") || rawTitle.contains("sözleri") ||
+            rawTitle.contains("remix") || rawTitle.contains("cover") ||
+            rawTitle.contains("ft.") || rawTitle.contains("feat") ||
+            rawTitle.contains("acoustic") || rawTitle.contains("akustik") ||
+            rawTitle.contains(" - ")) {
+            return true
+        }
+
+        // 6. Duration Check
+        val durationSec = parseDurationSeconds(durationString)
+        if (durationSec > 0) {
+            if (durationSec > 720) return false // > 12 minutes is likely a vlog/podcast/video
+            if (durationSec in 40..600) return true // 40s to 10m is standard music duration
+        }
+
         return true
     }
 
@@ -78,14 +141,61 @@ object ArtworkUtils {
         return if (success) stream.toByteArray() else null
     }
 
+    fun upgradeToHighResThumbnail(url: String): String = upgradeToMaxResThumbnail(url)
+
+    fun upgradeToMaxResThumbnail(url: String): String {
+        if (url.isBlank()) return url
+        
+        var cleanUrl = url
+
+        // YouTube URLs -> maxresdefault (1280x720 Full HD priority)
+        if (cleanUrl.contains("ytimg.com") || cleanUrl.contains("youtube.com")) {
+            cleanUrl = cleanUrl
+                .replace("/hqdefault.", "/maxresdefault.")
+                .replace("/mqdefault.", "/maxresdefault.")
+                .replace("/sddefault.", "/maxresdefault.")
+                .replace("/default.", "/maxresdefault.")
+        }
+
+        // Google User Content / YouTube Music Artwork URLs -> w720-h720
+        if (cleanUrl.contains("googleusercontent.com") || cleanUrl.contains("ggpht.com")) {
+            cleanUrl = cleanUrl
+                .replace(Regex("=w\\d+-h\\d+[^\\s]*"), "=w720-h720-l90-rj")
+                .replace(Regex("=s\\d+[^\\s]*"), "=s720-c-l90-rj")
+                .replace(Regex("=w\\d+[^\\s]*"), "=w720-h720-l90-rj")
+        }
+
+        return cleanUrl
+    }
+
+    fun getSecondaryFallbackThumbnailUrl(url: String, videoId: String? = null): String? {
+        val cleanVid = when {
+            isYouTubeVideoId(videoId) -> videoId
+            else -> {
+                val extracted = url.substringAfter("vi/", "").substringBefore("/", "").substringAfter("v=").substringBefore("&")
+                if (isYouTubeVideoId(extracted)) extracted else null
+            }
+        }
+        if (!cleanVid.isNullOrBlank()) {
+            return "https://i.ytimg.com/vi/$cleanVid/hqdefault.jpg"
+        }
+        if (url.contains("googleusercontent.com") || url.contains("ggpht.com")) {
+            return url
+                .replace(Regex("=w\\d+-h\\d+[^\\s]*"), "=w512-h512-l90-rj")
+                .replace(Regex("=s\\d+[^\\s]*"), "=s512-c-l90-rj")
+                .replace(Regex("=w\\d+[^\\s]*"), "=w512-h512-l90-rj")
+        }
+        return null
+    }
+
     fun getDirectOnlineThumbnailUrl(videoId: String): String {
-        if (videoId.isBlank()) return ""
-        return "https://img.youtube.com/vi/$videoId/hqdefault.jpg"
+        if (!isYouTubeVideoId(videoId)) return ""
+        return "https://i.ytimg.com/vi/$videoId/maxresdefault.jpg"
     }
 
     fun getDirectStreamThumbnailUrl(videoId: String): String {
-        if (videoId.isBlank()) return ""
-        return "https://img.youtube.com/vi/$videoId/hqdefault.jpg"
+        if (!isYouTubeVideoId(videoId)) return ""
+        return "https://i.ytimg.com/vi/$videoId/maxresdefault.jpg"
     }
 
     /**
@@ -97,13 +207,24 @@ object ArtworkUtils {
         return try {
             val retriever = MediaMetadataRetriever()
             try {
-                if (!filePath.isNullOrBlank() && File(filePath).exists()) {
-                    retriever.setDataSource(filePath)
-                } else if (contentUri != null) {
-                    retriever.setDataSource(context, contentUri)
-                } else {
-                    return null
+                var setSuccess = false
+                if (contentUri != null) {
+                    try {
+                        retriever.setDataSource(context, contentUri)
+                        setSuccess = true
+                    } catch (_: Exception) {}
                 }
+                if (!setSuccess && !filePath.isNullOrBlank()) {
+                    val file = File(filePath)
+                    if (file.exists() && file.canRead()) {
+                        try {
+                            retriever.setDataSource(filePath)
+                            setSuccess = true
+                        } catch (_: Exception) {}
+                    }
+                }
+                if (!setSuccess) return null
+
                 val pictureBytes = retriever.embeddedPicture
                 if (pictureBytes != null && pictureBytes.isNotEmpty()) {
                     val key = (filePath ?: contentUri.toString()).hashCode()
@@ -116,7 +237,7 @@ object ArtworkUtils {
                     null
                 }
             } finally {
-                retriever.release()
+                try { retriever.release() } catch (_: Exception) {}
             }
         } catch (_: Exception) {
             null
@@ -146,17 +267,17 @@ object ArtworkUtils {
             if (rawPath != null) {
                 val file = File(rawPath)
                 if (file.exists() && file.length() > 0) {
-                    if (file.extension.equals("jpg", true) || file.extension.equals("jpeg", true) || file.extension.equals("png", true)) {
+                    val ext = file.extension.lowercase()
+                    if (ext == "jpg" || ext == "jpeg" || ext == "png" || ext == "webp") {
                         return Uri.fromFile(file)
                     }
                     val embedded = extractEmbeddedArtwork(context, rawPath)
                     if (embedded != null) {
                         return embedded
                     }
+                    // Audio files without embedded artwork must not fall through to pass .mp3 path to Coil
                 }
-            }
-
-            if (uriOrUrl.startsWith("content://")) {
+            } else if (uriOrUrl.startsWith("content://")) {
                 val parsed = try { Uri.parse(uriOrUrl) } catch (_: Exception) { null }
                 if (parsed != null) {
                     val embedded = extractEmbeddedArtwork(context, null, parsed)
@@ -167,10 +288,8 @@ object ArtworkUtils {
                         return parsed
                     }
                 }
-            }
-
-            if (uriOrUrl.startsWith("http://") || uriOrUrl.startsWith("https://")) {
-                return uriOrUrl
+            } else if (uriOrUrl.startsWith("http://") || uriOrUrl.startsWith("https://")) {
+                return upgradeToMaxResThumbnail(uriOrUrl)
             }
         }
 
@@ -180,12 +299,12 @@ object ArtworkUtils {
             return localArtUri
         }
 
-        // Fallback to direct online thumbnail if videoId exists
-        if (!videoId.isNullOrBlank()) {
-            return getDirectOnlineThumbnailUrl(videoId)
+        // Fallback to direct online thumbnail if valid videoId exists
+        if (isYouTubeVideoId(videoId)) {
+            return getDirectOnlineThumbnailUrl(videoId!!)
         }
 
-        return uriOrUrl.takeIf { !it.isNullOrBlank() }
+        return null
     }
 
     /**
@@ -200,17 +319,23 @@ object ArtworkUtils {
         videoId: String? = null,
         durationString: String? = null,
         uploaderName: String? = null,
-        fallbackDrawableRes: Int = com.nkapps.nkmuzik.ui.player.DefaultArtworkConfig.getFallbackDrawableRes(title, videoId)
+        fallbackDrawableRes: Int = com.nkapps.nkmuzik.ui.player.DefaultArtworkConfig.getFallbackDrawableRes(title, videoId),
+        cropSquare: Boolean = true
     ): ImageRequest {
         val rawModel = getRawArtworkModel(context, uriOrUrl, title, videoId, durationString, uploaderName) ?: fallbackDrawableRes
-        return ImageRequest.Builder(context)
-            .data(rawModel)
-            .placeholder(fallbackDrawableRes)
+
+        val primaryModel: Any = if (rawModel is String) upgradeToMaxResThumbnail(rawModel) else rawModel
+
+        val builder = ImageRequest.Builder(context)
+            .data(primaryModel)
             .error(fallbackDrawableRes)
-            .fallback(fallbackDrawableRes)
-            .transformations(SquareCropTransformation())
             .crossfade(true)
-            .build()
+
+        if (cropSquare) {
+            builder.transformations(SquareCropTransformation())
+        }
+
+        return builder.build()
     }
 
     fun parseArtworkModel(uriOrUrl: String?): Any? {
@@ -247,7 +372,7 @@ object ArtworkUtils {
 
     fun findArtworkForTrack(context: Context, title: String?, videoId: String? = null): Uri? {
         val candidates = mutableListOf<String>()
-        if (!videoId.isNullOrBlank()) {
+        if (isYouTubeVideoId(videoId)) {
             candidates.add("art_$videoId.jpg")
             candidates.add("art_$videoId.png")
             candidates.add("$videoId.jpg")

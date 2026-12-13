@@ -59,7 +59,8 @@ data class AlbumGroup(
 
 data class FolderGroup(
     val folderName: String,
-    val trackCount: Int
+    val trackCount: Int,
+    val artworkUri: String? = null
 )
 
 fun getFolderName(filePath: String?, uri: String): String {
@@ -145,16 +146,21 @@ fun ArtistCard(
     artistName: String,
     trackCount: Int,
     artworkUri: String? = null,
+    showTitleSheen: Boolean = true,
     onClick: () -> Unit
 ) {
     val context = LocalContext.current
     val cardBg = MaterialTheme.colorScheme.surfaceContainer
-    val sheenBrush = Brush.horizontalGradient(
-        listOf(
-            cardBg,
-            MysticGoldMat.copy(alpha = 0.10f)
+    val sheenBrush = if (!showTitleSheen) {
+        Brush.horizontalGradient(listOf(cardBg, cardBg))
+    } else {
+        Brush.horizontalGradient(
+            listOf(
+                cardBg,
+                MysticGoldMat.copy(alpha = 0.10f)
+            )
         )
-    )
+    }
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -228,16 +234,21 @@ fun AlbumCard(
     artistName: String,
     trackCount: Int,
     artworkUri: String? = null,
+    showTitleSheen: Boolean = true,
     onClick: () -> Unit
 ) {
     val context = LocalContext.current
     val cardBg = MaterialTheme.colorScheme.surfaceContainer
-    val sheenBrush = Brush.horizontalGradient(
-        listOf(
-            cardBg,
-            MysticGoldMat.copy(alpha = 0.10f)
+    val sheenBrush = if (!showTitleSheen) {
+        Brush.horizontalGradient(listOf(cardBg, cardBg))
+    } else {
+        Brush.horizontalGradient(
+            listOf(
+                cardBg,
+                MysticGoldMat.copy(alpha = 0.10f)
+            )
         )
-    )
+    }
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -311,15 +322,22 @@ fun AlbumCard(
 fun FolderCard(
     folderName: String,
     trackCount: Int,
+    artworkUri: String? = null,
+    showTitleSheen: Boolean = true,
     onClick: () -> Unit
 ) {
+    val context = LocalContext.current
     val cardBg = MaterialTheme.colorScheme.surfaceContainer
-    val sheenBrush = Brush.horizontalGradient(
-        listOf(
-            cardBg,
-            MysticGoldMat.copy(alpha = 0.10f)
+    val sheenBrush = if (!showTitleSheen) {
+        Brush.horizontalGradient(listOf(cardBg, cardBg))
+    } else {
+        Brush.horizontalGradient(
+            listOf(
+                cardBg,
+                MysticGoldMat.copy(alpha = 0.10f)
+            )
         )
-    )
+    }
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -344,12 +362,22 @@ fun FolderCard(
                         .background(MaterialTheme.colorScheme.primaryContainer),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Folder,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(32.dp)
-                    )
+                    val artModel = ArtworkUtils.getArtworkModel(context, artworkUri, folderName, folderName)
+                    if (!artworkUri.isNullOrBlank() && artModel != null) {
+                        AsyncImage(
+                            model = artModel,
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Default.Folder,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(32.dp)
+                        )
+                    }
                 }
                 Spacer(modifier = Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {

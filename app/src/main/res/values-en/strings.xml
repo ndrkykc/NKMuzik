@@ -96,7 +96,8 @@
     <string name="settings_title">Settings</string>
     <string name="theme_setting">Theme Selection</string>
     <string name="select_theme">Select Theme</string>
-    <string name="theme_dark">Dark Theme</string>
+    <string name="theme_night_blue">Night Blue</string>
+    <string name="theme_dark">Dark (Black)</string>
     <string name="theme_light">Light Theme (White)</string>
     <string name="theme_system">System Default</string>
     <string name="language_setting">Dil / Language</string>
@@ -218,4 +219,103 @@
     <string name="edit_track_change_cover">Change Cover</string>
     <string name="edit_track_saving">Saving...</string>
     <string name="edit_track_save">Save</string>
+
+    <!-- Usage Mode -->
+    <string name="usage_mode_title">Usage Mode</string>
+    <string name="usage_mode_pro">Professional Mode</string>
+    <string name="usage_mode_pro_desc">All advanced features and full interface</string>
+    <string name="usage_mode_kolay">Easy Mode</string>
+    <string name="usage_mode_kolay_desc">Simplified interface with larger cards</string>
+    <string name="view_mode_list">List View</string>
+    <string name="view_mode_grid">Grid View</string>
+    <string name="view_mode_kolay">Easy View</string>
+
+    <!-- Title View -->
+    <string name="title_view_setting">Title View</string>
+    <string name="title_view_icons_enabled">Icons and title text active</string>
+    <string name="title_view_icons_disabled">Only title text active</string>
+    <string name="title_sheen_setting">Header &amp; Card Gradient Sheen</string>
+    <string name="title_sheen_enabled">Soft gradient sheen overlay active on headers and media cards</string>
+    <string name="title_sheen_disabled">Solid tone surface active on headers and cards</string>
+
+    <!-- Pro Settings & Extra Settings -->
+    <string name="bottom_nav_setting">Bottom Navigation Bar</string>
+    <string name="bottom_nav_enabled_desc">Bottom navigation bar active (Home, Search, Library, Settings)</string>
+    <string name="bottom_nav_disabled_desc">Standard navigation style</string>
+    <string name="online_home_setting">Online Home Layout</string>
+    <string name="online_home_enabled_desc">Dynamic smart mixes, radios, and discovery feeds active</string>
+    <string name="online_home_disabled_desc">Only local media library view</string>
+    <string name="online_home_nav_disabled_desc">Disabled because bottom navigation bar is inactive</string>
+    <string name="pro_settings_title">Pro Mode Settings</string>
+
+    <!-- Home Sections -->
+    <string name="quick_start">Quick Start</string>
+    <string name="seed_mixes_title">Personalized Track Mixes</string>
+    <string name="artist_mixes_title">Artist Mixes</string>
+    <string name="radio_mixes_title">Radios For You</string>
+    <string name="greatest_hits_title">All Time Greatest Hits</string>
+    <string name="recently_played_title">Recently Played</string>
+    <string name="most_played_title">Most Played</string>
+
+    <!-- Actions -->
+    <string name="action_go_to_artist">Go to Artist</string>
+    <string name="action_go_to_album">Go to Album (Beta)</string>
+    <string name="action_shuffle_play">Shuffle Play</string>
+    <string name="action_shuffle">Shuffle</string>
+
+    <!-- Album / Mix Detail -->
+    <string name="album_notice_title">Album Information (Beta)</string>
+    <string name="album_notice_desc">Album contents are in beta stage and may not produce exact results.</string>
+    <string name="mix_subtitle_format">NK Music • Mix • %1$d Tracks</string>
+    <string name="artist_radio_subtitle">%1$s &amp; Similar Styles</string>
+    <string name="artist_radio_title">%1$s Radio &amp; Similar</string>
+
+    <!-- Extra Localizations -->
+    <string name="usage_mode_settings_title">Usage Mode &amp; Settings</string>
+    <string name="pro_mode_custom_settings">Professional Mode Settings</string>
+    <string name="usage_mode_kolay_label">Easy Mode</string>
+    <string name="usage_mode_pro_label">Professional Mode</string>
+    <string name="explore_moods_and_genres">Moods &amp; Genres</string>
+    <string name="explore_moods_and_moments">Moods &amp; Moments</string>
+    <string name="explore_genres">Genres</string>
+    <string name="favorite_songs_tab">Favorite Songs</string>
+    <string name="no_internet_connection">No Internet Connection</string>
+
+    <!-- Moods -->
+    <string name="mood_energetic">Energetic</string>
+    <string name="mood_upbeat">Upbeat</string>
+    <string name="mood_relaxing">Relaxing</string>
+    <string name="mood_party">Party</string>
+    <string name="mood_sad">Sad</string>
+    <string name="mood_workout">Workout</string>
+
+    <!-- Keşfet Section -->
+    <string name="explore_title">Explore</string>
+    <string name="explore_new_releases">New Releases</string>
+    <string name="explore_charts">Charts &amp; Playlists</string>
+
+    <!-- Pro Settings & Extra Strings -->
+    <string name="usage_mode_label">Usage Mode</string>
+    <string name="usage_mode_kolay_default">Easy Mode (Default)</string>
+    <string name="usage_mode_kolay_desc_full">Clean interface, practical use, and easily accessible controls.</string>
+    <string name="usage_mode_pro_label_full">Professional Mode</string>
+    <string name="usage_mode_pro_desc_full">Dynamic smart mixes, advanced audio and theme customization options.</string>
+
+    <string name="mini_player_style_setting">Advanced Mini Player View</string>
+    <string name="mini_player_style_enabled_desc">Detailed Card &amp; Controls</string>
+    <string name="mini_player_style_disabled_desc">Clean View (Cover, Title, Play/Pause)</string>
+
+    <string name="home_refresh_interval_setting">Home Feed Refresh Interval</string>
+    <string name="select_home_refresh_interval">Select Refresh Interval</string>
+
+    <!-- Equalizer Strings -->
+    <string name="graphic_equalizer">Graphic Equalizer</string>
+    <string name="presets_label">Presets</string>
+    <string name="frequency_bands">Frequency Bands</string>
+    <string name="bass_boost_full">Bass Boost</string>
+    <string name="equalizer_level_percent">Level: %1$d%%</string>
+    <string name="local_most_played">Local Most Played</string>
+    <string name="video_mode_online_only_warning">Video mode is only available for online media.</string>
+    <string name="video_settings_title">Video Settings</string>
+
 </resources>
