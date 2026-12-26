@@ -601,6 +601,11 @@ fun HomeScreen(
                     }
 
                     // Top Mood Filter Chips
+                    val isDarkThemeForPills = MaterialTheme.colorScheme.background.luminance() < 0.5f
+                    val pillContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+                    val activePillBgColor = if (isDarkThemeForPills) Color.White else Color.Black
+                    val activePillContentColor = if (isDarkThemeForPills) Color.Black else Color.White
+
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -633,12 +638,12 @@ fun HomeScreen(
                                     )
                                 },
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = MaterialTheme.colorScheme.onBackground,
-                                    selectedLabelColor = MaterialTheme.colorScheme.background,
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    selectedContainerColor = activePillBgColor,
+                                    selectedLabelColor = activePillContentColor,
+                                    containerColor = pillContainerColor,
                                     labelColor = MaterialTheme.colorScheme.onSurface
                                 ),
-                                shape = RoundedCornerShape(20.dp),
+                                shape = CircleShape,
                                 border = null
                             )
                         }

@@ -558,6 +558,10 @@ fun CategoryDetailScreen(
                                 Spacer(modifier = Modifier.height(12.dp))
 
                                 val filterOptions = remember { listOf("Şarkılar", "Albümler", "Single & EP'ler", "Oynatma Listeleri") }
+                                val isDarkThemeForPills = MaterialTheme.colorScheme.background.luminance() < 0.5f
+                                val pillContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+                                val activePillBgColor = if (isDarkThemeForPills) Color.White else Color.Black
+                                val activePillContentColor = if (isDarkThemeForPills) Color.Black else Color.White
 
                                 LazyRow(
                                     contentPadding = PaddingValues(horizontal = 16.dp),
@@ -569,16 +573,12 @@ fun CategoryDetailScreen(
                                     itemsIndexed(filterOptions, key = { _, item -> "chip_$item" }) { _, chipName ->
                                         val isSelected = selectedChips.contains(chipName)
                                         Surface(
-                                            shape = RoundedCornerShape(20.dp),
-                                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
-                                            contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                                            border = BorderStroke(
-                                                width = 1.dp,
-                                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                                            ),
-                                            modifier = Modifier.clickable {
+                                            onClick = {
                                                 selectedChips = if (isSelected) selectedChips - chipName else selectedChips + chipName
-                                            }
+                                            },
+                                            shape = CircleShape,
+                                            color = if (isSelected) activePillBgColor else pillContainerColor,
+                                            contentColor = if (isSelected) activePillContentColor else MaterialTheme.colorScheme.onSurface
                                         ) {
                                             Text(
                                                 text = chipName,
