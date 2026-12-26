@@ -20,8 +20,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Backup
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.ColorLens
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.Equalizer
+import androidx.compose.material.icons.rounded.FilterAlt
 import androidx.compose.material.icons.rounded.OndemandVideo
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PhonelinkSetup
@@ -168,9 +173,34 @@ fun AboutScreen(
                 val changelogItems = if (isEnglish) {
                     listOf(
                         ChangelogItemData(
+                            icon = Icons.Rounded.Backup,
+                            title = "💾 Playlist & Favorites Backup",
+                            description = "Back up and restore your playlists, favorite tracks, and favorite artists with a single tap."
+                        ),
+                        ChangelogItemData(
                             icon = Icons.Rounded.Tune,
-                            title = "🎶 Lyrics Support",
-                            description = "Live and synced lyrics viewing feature added from various sources (LRCLIB, Genius, Musixmatch)."
+                            title = "🎶 Enhanced Lyrics Support",
+                            description = "Added automatic multi-source lyrics (LRCLIB, Lyrics.ovh, YouTube Captions), local .lrc file support, and offline caching."
+                        ),
+                        ChangelogItemData(
+                            icon = Icons.Rounded.FilterAlt,
+                            title = "📂 Library Filters",
+                            description = "Added options to hide short audio clips and exclude unwanted folders from your music library."
+                        ),
+                        ChangelogItemData(
+                            icon = Icons.Rounded.BarChart,
+                            title = "📊 Listening Statistics (My Summary)",
+                            description = "Added an on-device summary screen showing your most played tracks and top artists."
+                        ),
+                        ChangelogItemData(
+                            icon = Icons.Rounded.Equalizer,
+                            title = "🎚️ Persistent Equalizer Settings",
+                            description = "Your equalizer and bass boost preferences are now automatically saved across app restarts."
+                        ),
+                        ChangelogItemData(
+                            icon = Icons.Rounded.Bolt,
+                            title = "⚡ Speed, Security & Size Improvements",
+                            description = "Faster app startup, smaller app size, stronger connection security, and smoother local library scanning."
                         ),
                         ChangelogItemData(
                             icon = Icons.Rounded.Person,
@@ -178,22 +208,47 @@ fun AboutScreen(
                             description = "Artist profile pages completely redesigned with a more modern and comprehensive layout."
                         ),
                         ChangelogItemData(
-                            icon = Icons.Rounded.AutoAwesome,
-                            title = "✨ Visual Improvements Made",
-                            description = "General visual improvements applied throughout the app."
-                        ),
-                        ChangelogItemData(
                             icon = Icons.Rounded.ViewAgenda,
                             title = "🔍 Artists Added to Search Suggestions",
                             description = "Artist profiles are now included along with songs in search results."
+                        ),
+                        ChangelogItemData(
+                            icon = Icons.Rounded.AutoAwesome,
+                            title = "✨ Visual Improvements Made",
+                            description = "General visual improvements applied throughout the app."
                         )
                     )
                 } else {
                     listOf(
                         ChangelogItemData(
+                            icon = Icons.Rounded.Backup,
+                            title = "💾 Liste ve Favori Yedekleme",
+                            description = "Çalma listelerinizi, favori şarkılarınızı ve favori sanatçılarınızı tek dokunuşla yedekleyip geri yükleyebilirsiniz."
+                        ),
+                        ChangelogItemData(
                             icon = Icons.Rounded.Tune,
-                            title = "🎶 Şarkı Sözü Desteği",
-                            description = "Farklı kaynaklardan (LRCLIB, Genius, Musixmatch) canlı ve senkronize şarkı sözü okuma özelliği eklendi."
+                            title = "🎶 Gelişmiş Şarkı Sözleri",
+                            description = "Otomatik çoklu kaynak (LRCLIB, Lyrics.ovh, YouTube Altyazıları), yerel .lrc dosyaları ve çevrimdışı önbellek desteği eklendi."
+                        ),
+                        ChangelogItemData(
+                            icon = Icons.Rounded.FilterAlt,
+                            title = "📂 Kütüphane Filtreleri",
+                            description = "Kısa ses kliplerini gizleme ve istenmeyen klasörleri müzik kütüphanesinden hariç tutma seçenekleri eklendi."
+                        ),
+                        ChangelogItemData(
+                            icon = Icons.Rounded.BarChart,
+                            title = "📊 Dinleme İstatistikleri (Özetim)",
+                            description = "En çok dinlediğiniz şarkıları ve sanatçıları tamamen cihaz içinde gösteren Özetim ekranı eklendi."
+                        ),
+                        ChangelogItemData(
+                            icon = Icons.Rounded.Equalizer,
+                            title = "🎚️ Kalıcı Ekolayzer Ayarları",
+                            description = "Ekolayzer ve bas güçlendirme tercihleriniz artık uygulama kapatılıp açıldığında otomatik korunur."
+                        ),
+                        ChangelogItemData(
+                            icon = Icons.Rounded.Bolt,
+                            title = "⚡ Hız, Güvenlik ve Boyut İyileştirmeleri",
+                            description = "Daha hızlı uygulama açılışı, daha hafif kurulum dosyası, güçlendirilmiş bağlantı güvenliği ve daha akıcı kütüphane taraması sağlandı."
                         ),
                         ChangelogItemData(
                             icon = Icons.Rounded.Person,
@@ -201,14 +256,14 @@ fun AboutScreen(
                             description = "Sanatçı profil sayfaları daha modern ve kapsamlı bir tasarımla baştan aşağı yenilendi."
                         ),
                         ChangelogItemData(
-                            icon = Icons.Rounded.AutoAwesome,
-                            title = "✨ Görsel İyileştirmeler Yapıldı",
-                            description = "Uygulama genelinde görsel iyileştirmeler yapıldı."
-                        ),
-                        ChangelogItemData(
                             icon = Icons.Rounded.ViewAgenda,
                             title = "🔍 Arama Önerilerine Sanatçılar Eklendi",
                             description = "Arama sonuçlarında şarkılarla birlikte sanatçı profilleri de eklendi."
+                        ),
+                        ChangelogItemData(
+                            icon = Icons.Rounded.AutoAwesome,
+                            title = "✨ Görsel İyileştirmeler Yapıldı",
+                            description = "Uygulama genelinde görsel iyileştirmeler yapıldı."
                         )
                     )
                 }

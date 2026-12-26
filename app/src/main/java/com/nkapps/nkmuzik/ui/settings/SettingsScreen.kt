@@ -34,6 +34,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -742,38 +744,45 @@ fun SettingsScreen(
             }
         }
 
-        AlertDialog(
+        Dialog(
             onDismissRequest = { showAboutDialog = false },
-            confirmButton = {},
-            dismissButton = null,
             properties = DialogProperties(
                 dismissOnBackPress = true,
                 dismissOnClickOutside = true
-            ),
-            containerColor = cardBackgroundColor,
-            title = null,
-            text = {
+            )
+        ) {
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                tonalElevation = 6.dp,
+                shadowElevation = 10.dp,
+                border = BorderStroke(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 8.dp),
+                        .padding(horizontal = 20.dp, vertical = 20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
                         text = "Diğer Uygulamalar",
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
                     Surface(
                         onClick = openPlayStoreDeveloperPage,
-                        shape = MaterialTheme.shapes.medium,
+                        shape = RoundedCornerShape(14.dp),
                         color = Color(0xFF000000),
-                        border = BorderStroke(1.dp, Color(0xFFCCCCCC)),
+                        border = BorderStroke(1.dp, Color(0xFF444444)),
                         modifier = Modifier
-                            .fillMaxWidth(0.85f)
-                            .height(52.dp)
+                            .fillMaxWidth()
+                            .height(54.dp)
                     ) {
                         Row(
                             modifier = Modifier
@@ -809,12 +818,12 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.height(10.dp))
                     Surface(
                         onClick = openGitHubDeveloperPage,
-                        shape = MaterialTheme.shapes.medium,
+                        shape = RoundedCornerShape(14.dp),
                         color = Color(0xFF000000),
-                        border = BorderStroke(1.dp, Color(0xFFCCCCCC)),
+                        border = BorderStroke(1.dp, Color(0xFF444444)),
                         modifier = Modifier
-                            .fillMaxWidth(0.85f)
-                            .height(52.dp)
+                            .fillMaxWidth()
+                            .height(54.dp)
                     ) {
                         Row(
                             modifier = Modifier
@@ -847,8 +856,12 @@ fun SettingsScreen(
                             }
                         }
                     }
+                    Spacer(modifier = Modifier.height(12.dp))
+                    TextButton(onClick = { showAboutDialog = false }) {
+                        Text(stringResource(R.string.close))
+                    }
                 }
             }
-        )
+        }
     }
 }
