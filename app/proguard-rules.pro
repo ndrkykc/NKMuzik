@@ -1,59 +1,26 @@
-# Suppress warnings
--dontwarn io.ktor.**
+# Suppress warnings for optional/desktop JVM references in third-party libraries
 -dontwarn org.jaudiotagger.**
+-dontwarn java.beans.**
+-dontwarn org.slf4j.**
+-dontwarn org.schabi.newpipe.extractor.**
 -dontwarn okhttp3.**
 -dontwarn androidx.media3.**
--dontwarn org.slf4j.**
--dontwarn java.beans.**
--dontwarn org.schabi.newpipe.extractor.**
 
-# Hilt & Dagger Dependency Injection
--keep class dagger.hilt.** { *; }
--keep class com.nkapps.nkmuzik.Hilt_* { *; }
--keep class com.nkapps.nkmuzik.NKApplication { *; }
--keep class com.nkapps.nkmuzik.MainActivity { *; }
--keep class * extends androidx.lifecycle.ViewModel
--keepclassmembers class * extends androidx.lifecycle.ViewModel {
-    public <init>(...);
-}
--keep class com.nkapps.nkmuzik.ui.** { *; }
--keep class com.nkapps.nkmuzik.di.** { *; }
--keep class com.nkapps.nkmuzik.update.** { *; }
--keep class com.nkapps.nkmuzik.downloader.** { *; }
--keep class com.nkapps.nkmuzik.player.** { *; }
-
-# NewPipe Extractor
+# NewPipe Extractor (reflection / JS extractor bridge)
 -keep class org.schabi.newpipe.extractor.** { *; }
 -keepclassmembers class org.schabi.newpipe.extractor.** { *; }
 
-# Room Database Entities & DAOs
--keep class com.nkapps.nkmuzik.data.db.entity.** { *; }
--keep class com.nkapps.nkmuzik.data.db.dao.** { *; }
--keep class * extends androidx.room.RoomDatabase
+# Glance AppWidget ActionCallback (instantiated via reflection by Glance)
+-keep class * implements androidx.glance.appwidget.action.ActionCallback {
+    public <init>();
+}
 
-# Data Models, Repositories & Preferences
--keep class com.nkapps.nkmuzik.data.model.** { *; }
--keepclassmembers class com.nkapps.nkmuzik.data.model.** { *; }
--keep class com.nkapps.nkmuzik.data.repository.** { *; }
--keep class com.nkapps.nkmuzik.data.preferences.** { *; }
+# WorkManager Worker (extra safety alongside WorkManager consumer rules)
+-keep class com.nkapps.nkmuzik.downloader.DownloadAudioWorker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters);
+}
 
-# Moshi & Retrofit
--keep class com.squareup.moshi.** { *; }
--keepclassmembers class com.squareup.moshi.** { *; }
--keep class retrofit2.** { *; }
--keepclassmembers class retrofit2.** { *; }
-
-# Media3 & ExoPlayer
--keep class androidx.media3.** { *; }
--keepclassmembers class androidx.media3.** { *; }
-
-# WorkManager & Glance AppWidget
--keep class androidx.work.** { *; }
--keep class androidx.glance.** { *; }
--keep class * implements androidx.glance.appwidget.action.ActionCallback { public <init>(); }
--keep class com.nkapps.nkmuzik.widget.** { *; }
-
-# Keep annotated classes/fields
+# Keep explicitly annotated classes/members
 -keep @androidx.annotation.Keep class * { *; }
 -keepclassmembers class * {
     @androidx.annotation.Keep *;

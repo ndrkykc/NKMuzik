@@ -13,6 +13,7 @@ secrets.properties
 # Gradle & IDE / Agent files
 *.iml
 .gradle
+.kotlin/
 .agent/
 /.agent/
 .artifacts/
@@ -36,3 +37,4 @@ mapping.txt
 
 # AI Rules
 RULES.md
+rules.md
