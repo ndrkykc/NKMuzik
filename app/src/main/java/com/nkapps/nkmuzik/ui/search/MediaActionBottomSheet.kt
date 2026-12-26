@@ -150,6 +150,57 @@ fun MediaActionBottomSheet(
                     Text(stringResource(R.string.action_listen), maxLines = 1)
                 }
 
+                Spacer(modifier = Modifier.height(8.dp))
+
+                OutlinedButton(
+                    onClick = {
+                        if (onAddToQueue != null) {
+                            onAddToQueue()
+                        } else {
+                            viewModel?.addToQueue(track)
+                        }
+                        onDismiss()
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.action_add_to_queue), maxLines = 1)
+                }
+
+                if (onAddToPlaylist != null || isInPlaylist || onRemoveFromPlaylist != null) {
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    if (isInPlaylist || onRemoveFromPlaylist != null) {
+                        OutlinedButton(
+                            onClick = {
+                                onRemoveFromPlaylist?.invoke()
+                                onDismiss()
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = MaterialTheme.colorScheme.error
+                            )
+                        ) {
+                            Icon(Icons.Default.RemoveCircleOutline, contentDescription = null)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(stringResource(R.string.action_remove_from_playlist), maxLines = 1)
+                        }
+                    } else {
+                        OutlinedButton(
+                            onClick = {
+                                onAddToPlaylist?.invoke()
+                                onDismiss()
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = null)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(stringResource(R.string.action_add_to_playlist), maxLines = 1)
+                        }
+                    }
+                }
+
                 if (enableDownloads) {
                     Spacer(modifier = Modifier.height(8.dp))
 
@@ -172,7 +223,7 @@ fun MediaActionBottomSheet(
                     onClick = {
                         ShareUtils.shareText(
                             context = context,
-                            text = track.url.ifBlank { track.title }
+                            text = if (track.url.startsWith("http")) track.url else "https://music.youtube.com/watch?v=${track.videoId}"
                         )
                         onDismiss()
                     },

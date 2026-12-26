@@ -23,8 +23,8 @@ import java.net.UnknownHostException
 import java.util.concurrent.TimeoutException
 
 interface OnlineSearchRepository {
-    fun searchOnline(query: String): Flow<List<OnlineSearchResultDto>>
-    fun searchTracks(query: String): Flow<List<OnlineSearchResultDto>> = searchOnline(query)
+    fun searchOnline(query: String, enableFilter: Boolean = false): Flow<List<OnlineSearchResultDto>>
+    fun searchTracks(query: String, enableFilter: Boolean = false): Flow<List<OnlineSearchResultDto>> = searchOnline(query, enableFilter)
     suspend fun getAudioStreamUrl(videoId: String, forceRefresh: Boolean = false): Result<AudioStreamInfo>
     suspend fun getAudioStreamUrl(videoId: String): Result<AudioStreamInfo> = getAudioStreamUrl(videoId, forceRefresh = false)
     suspend fun getSearchCompletions(query: String): List<String>
@@ -51,20 +51,20 @@ class OnlineSearchRepositoryImpl @Inject constructor(
 
     private suspend fun isOnlineEnabled(): Boolean = true
 
-    override fun searchTracks(query: String): Flow<List<OnlineSearchResultDto>> = searchOnline(query)
+    override fun searchTracks(query: String, enableFilter: Boolean): Flow<List<OnlineSearchResultDto>> = searchOnline(query, enableFilter)
 
-    override fun searchOnline(query: String): Flow<List<OnlineSearchResultDto>> = flow {
+    override fun searchOnline(query: String, enableFilter: Boolean): Flow<List<OnlineSearchResultDto>> = flow {
         if (!isOnlineEnabled() || query.isBlank()) {
             emit(emptyList())
             return@flow
         }
 
-        logDebug("OnlineSearch", "Starting NewPipe search -> query: '$query'")
-        val results = performNewPipeSearch(query)
+        logDebug("OnlineSearch", "Starting NewPipe search -> query: '$query', filter: $enableFilter")
+        val results = performNewPipeSearch(query, enableFilter)
         emit(results)
     }.flowOn(Dispatchers.IO)
 
-    private suspend fun performNewPipeSearch(query: String): List<OnlineSearchResultDto> = withContext(Dispatchers.IO) {
+    private suspend fun performNewPipeSearch(query: String, enableFilter: Boolean): List<OnlineSearchResultDto> = withContext(Dispatchers.IO) {
         try {
             val results = withTimeoutOrNull(12_000L) {
                 val searchExtractor = ServiceList.YouTube.getSearchExtractor(query)
@@ -90,7 +90,7 @@ class OnlineSearchRepositoryImpl @Inject constructor(
                                 val cleanArtist = unescapeHtmlEntities(rawArtist)
                                 val parsed = MediaTitleParser.parse(cleanTitle, cleanArtist)
 
-                                if (isOfficialStudioTrack(item, parsed.title, parsed.artist)) {
+                                if (isOfficialStudioTrack(item, parsed.title, parsed.artist, enableFilter)) {
                                     list.add(
                                         OnlineSearchResultDto(
                                             videoId = videoId,
@@ -122,7 +122,11 @@ class OnlineSearchRepositoryImpl @Inject constructor(
         return@withContext emptyList()
     }
 
-    private fun isOfficialStudioTrack(item: StreamInfoItem, parsedTitle: String, parsedArtist: String): Boolean {
+    private fun isOfficialStudioTrack(item: StreamInfoItem, parsedTitle: String, parsedArtist: String, enableFilter: Boolean = false): Boolean {
+        if (!enableFilter) {
+            return true // Filter is OFF by default -> All items allowed!
+        }
+
         val duration = item.duration
         // Strict Duration Filter: Official studio audio tracks are between 35 seconds and 600 seconds (10 minutes)
         if (duration in 1..34 || duration > 600) {
@@ -255,8 +259,11 @@ class OnlineSearchRepositoryImpl @Inject constructor(
         } catch (e: Exception) {
             logError("OfficialPlaylist", "Failed playlist search for $query: ${e.message}")
         }
-        val directList = fetchPlaylistTracks(query)
-        if (directList.isNotEmpty()) return@withContext directList
+        val isPlaylistUrl = query.contains("list=") || query.contains("playlist?") || query.startsWith("VL") || query.startsWith("PL")
+        if (isPlaylistUrl) {
+            val directList = fetchPlaylistTracks(query)
+            if (directList.isNotEmpty()) return@withContext directList
+        }
         return@withContext searchOnline(query).first()
     }
 
@@ -326,7 +333,7 @@ class OnlineSearchRepositoryImpl @Inject constructor(
         } catch (e: Exception) {
             logError("OfficialAlbums", "Failed to fetch albums for $artistName: ${e.message}")
         }
-        return@withContext albums.distinctBy { it.title.lowercase().trim() }.take(12)
+        return@withContext albums.distinctBy { it.title.lowercase().trim() }
     }
 
     private data class CachedStreamEntry(
@@ -355,8 +362,8 @@ class OnlineSearchRepositoryImpl @Inject constructor(
 
         if (!ArtworkUtils.isYouTubeVideoId(cleanVideoId)) {
             val (artist, songTitle) = if (cleanVideoId.contains("===")) {
-                val parts = cleanVideoId.substringAfter("tr_").split("===")
-                Pair(parts.getOrNull(0) ?: "", parts.getOrNull(1) ?: "")
+                val parts = cleanVideoId.split("===")
+                Pair(parts.getOrNull(1)?.trim() ?: "", parts.getOrNull(2)?.trim() ?: "")
             } else {
                 Pair("", cleanVideoId)
             }

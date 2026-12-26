@@ -126,9 +126,10 @@ fun OnlineSearchLiveCard(
     val useBottomNavBar by viewModel.useBottomNavBar.collectAsState()
     val miniPlayerFullStyle by viewModel.miniPlayerFullStyle.collectAsState()
 
-    val cardBg = MaterialTheme.colorScheme.surfaceContainer
     val isDarkTheme = MaterialTheme.colorScheme.background == DeepNightBlue
     
+    val cardBg = if (showTitleSheen) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent
+
     val containerColor = if (isCurrentlyPlayingTrack) {
         if (isDarkTheme) MysticGoldMat.copy(alpha = 0.20f) else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
     } else {
@@ -136,7 +137,7 @@ fun OnlineSearchLiveCard(
     }
     
     val sheenBrush = if (!showTitleSheen) {
-        Brush.horizontalGradient(listOf(cardBg, cardBg))
+        Brush.horizontalGradient(listOf(containerColor, containerColor))
     } else if (isCurrentlyPlayingTrack) {
         Brush.horizontalGradient(
             listOf(
@@ -154,9 +155,9 @@ fun OnlineSearchLiveCard(
     }
 
     val isKolayView = viewMode == 2
-    val isProNoNavBarFullPlayer = (usageMode == com.nkapps.nkmuzik.data.preferences.AppUsageMode.PRO && !useBottomNavBar && miniPlayerFullStyle)
+    val isProNoNavBar = (usageMode == com.nkapps.nkmuzik.data.preferences.AppUsageMode.PRO && !useBottomNavBar)
     val isBottomNavBarSimplePlayer = (useBottomNavBar && !miniPlayerFullStyle)
-    val showDownloadButtonAction = isKolayView || isProNoNavBarFullPlayer || isBottomNavBarSimplePlayer
+    val showDownloadButtonAction = isKolayView || isProNoNavBar || isBottomNavBarSimplePlayer
 
     val coverSize = if (isKolayView) 82.dp else 64.dp
     val contentPadding = if (isKolayView) 9.dp else 8.dp

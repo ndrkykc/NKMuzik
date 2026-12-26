@@ -7,17 +7,33 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import android.graphics.drawable.BitmapDrawable
+import androidx.palette.graphics.Palette
+import coil.imageLoader
+import coil.request.ImageRequest
+import coil.request.SuccessResult
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.luminance
+import androidx.core.view.WindowInsetsControllerCompat
+import com.nkapps.nkmuzik.ui.theme.DeepNightBlue
+import com.nkapps.nkmuzik.ui.theme.PureBlackBackground
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.horizontalScroll
@@ -66,8 +82,11 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Search
 import com.nkapps.nkmuzik.ui.common.ShortHandleSearchIcon
@@ -158,6 +177,7 @@ import com.nkapps.nkmuzik.ui.home.components.getFolderName
 import com.nkapps.nkmuzik.ui.home.components.getFolderNameForDto
 import com.nkapps.nkmuzik.ui.library.AddToPlaylistDialog
 import com.nkapps.nkmuzik.ui.search.MediaActionBottomSheet
+import com.nkapps.nkmuzik.ui.search.MixDetailData
 import com.nkapps.nkmuzik.ui.search.SearchUiState
 import com.nkapps.nkmuzik.ui.search.SearchViewModel
 import com.nkapps.nkmuzik.ui.search.matchesSearchQuery
@@ -173,7 +193,8 @@ fun MostPlayedCard(
     onArtistClick: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
-    val cardBg = MaterialTheme.colorScheme.surfaceContainer
+    val showTitleSheen by viewModel.showTitleSheen.collectAsState()
+    val cardBg = if (showTitleSheen) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent
 
     Column(
         modifier = Modifier.width(110.dp)
@@ -466,19 +487,8 @@ fun HomeScreen(
     val isProOnboardingCompleted by viewModel.isProOnboardingCompleted.collectAsState()
     val usageMode by viewModel.usageMode.collectAsState()
     val themeMode by viewModel.themeMode.collectAsState()
-
-    if (usageMode == com.nkapps.nkmuzik.data.preferences.AppUsageMode.PRO && !isProOnboardingCompleted) {
-        com.nkapps.nkmuzik.ui.home.components.ProOnboardingDialog(
-            currentTheme = themeMode,
-            onThemeChanged = { mode ->
-                viewModel.setThemeMode(mode)
-            },
-            initialStep = 3,
-            onComplete = { artists, genres, isOnlineLayoutEnabled ->
-                viewModel.saveProPreferences(artists, genres, isOnlineLayoutEnabled)
-            }
-        )
-    }
+    val showTitleSheen by viewModel.showTitleSheen.collectAsState()
+    var showComingSoonDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(toastMessage) {
         toastMessage?.let { msg ->
@@ -514,9 +524,111 @@ fun HomeScreen(
 
     val recentTracks by viewModel.recentTracks.collectAsState()
 
+    val isCoverDynamicColorEnabled by viewModel.isCoverDynamicColorEnabled.collectAsState()
+    val currentPlayingTrack by viewModel.currentPlayingTrack.collectAsState()
+    var homeCoverPaletteColor by remember { mutableStateOf<Color?>(null) }
+
+    val activeHomeCoverTrack = remember(currentPlayingTrack, recentTracks) {
+        currentPlayingTrack ?: recentTracks.firstOrNull()
+    }
+
+    LaunchedEffect(activeHomeCoverTrack, isCoverDynamicColorEnabled) {
+        if (isCoverDynamicColorEnabled && activeHomeCoverTrack != null) {
+            val thumbUrl = activeHomeCoverTrack.thumbnailUrl
+            val rawModel = ArtworkUtils.getRawArtworkModel(
+                context,
+                thumbUrl,
+                activeHomeCoverTrack.title,
+                activeHomeCoverTrack.videoId,
+                activeHomeCoverTrack.durationString,
+                activeHomeCoverTrack.uploaderName
+            )
+            if (rawModel != null) {
+                withContext(Dispatchers.IO) {
+                    try {
+                        val request = ImageRequest.Builder(context)
+                            .data(rawModel)
+                            .allowHardware(false)
+                            .build()
+                        val result = context.imageLoader.execute(request)
+                        if (result is SuccessResult) {
+                            val bitmap = (result.drawable as? BitmapDrawable)?.bitmap
+                            if (bitmap != null) {
+                                val palette = Palette.from(bitmap).generate()
+                                val swatch = palette.darkVibrantSwatch ?: palette.dominantSwatch ?: palette.mutedSwatch
+                                val intColor = swatch?.rgb ?: palette.getDarkVibrantColor(palette.getDominantColor(0))
+                                if (intColor != 0) {
+                                    homeCoverPaletteColor = Color(intColor)
+                                } else {
+                                    homeCoverPaletteColor = null
+                                }
+                            } else {
+                                homeCoverPaletteColor = null
+                            }
+                        } else {
+                            homeCoverPaletteColor = null
+                        }
+                    } catch (_: Exception) {
+                        homeCoverPaletteColor = null
+                    }
+                }
+            } else {
+                homeCoverPaletteColor = null
+            }
+        } else {
+            homeCoverPaletteColor = null
+        }
+    }
+
+    val defaultBg = MaterialTheme.colorScheme.background
+    val animatedHomeCoverColor by animateColorAsState(
+        targetValue = if (isCoverDynamicColorEnabled && homeCoverPaletteColor != null) {
+            homeCoverPaletteColor!!
+        } else {
+            defaultBg
+        },
+        animationSpec = androidx.compose.animation.core.tween(400)
+    )
+
+    val dynamicHomeHeaderBrush = remember(isCoverDynamicColorEnabled, homeCoverPaletteColor, animatedHomeCoverColor, defaultBg) {
+        if (isCoverDynamicColorEnabled && homeCoverPaletteColor != null) {
+            Brush.verticalGradient(
+                colors = listOf(
+                    animatedHomeCoverColor.copy(alpha = 0.45f),
+                    animatedHomeCoverColor.copy(alpha = 0.15f),
+                    defaultBg
+                )
+            )
+        } else {
+            Brush.verticalGradient(
+                colors = listOf(
+                    defaultBg,
+                    defaultBg
+                )
+            )
+        }
+    }
+
+    val isDefaultDark = MaterialTheme.colorScheme.background == DeepNightBlue || MaterialTheme.colorScheme.background == PureBlackBackground
+
+    SideEffect {
+        val window = (context as? Activity)?.window
+        if (window != null) {
+            val insetsController = WindowInsetsControllerCompat(window, window.decorView)
+            if (isCoverDynamicColorEnabled && homeCoverPaletteColor != null) {
+                val isLightCover = homeCoverPaletteColor!!.luminance() > 0.45f
+                insetsController.isAppearanceLightStatusBars = isLightCover
+            } else {
+                insetsController.isAppearanceLightStatusBars = !isDefaultDark
+            }
+        }
+    }
+
     val selectedMood by viewModel.selectedMood.collectAsState()
     val moodContentSections by viewModel.moodContentSections.collectAsState()
+    val moodAlbums by viewModel.moodAlbums.collectAsState()
     val isLoadingMoodContent by viewModel.isLoadingMoodContent.collectAsState()
+    var expandedMoodSections by remember { mutableStateOf(setOf<String>()) }
 
     val moodList = listOf("Tümü", "Enerjik", "Keyifli", "Rahatlama", "Parti", "Hüzünlü", "Antrenman")
 
@@ -693,9 +805,12 @@ fun HomeScreen(
                 }
             }
 
+            var expandedHomeSections by remember { mutableStateOf(setOf("Hızlı Başlat", "Yerel En Çok Dinlenenler", "Tüm Zamanların En Büyük Hitleri", "Sanatçı Mix'leri", "Şarkı Mix'leri", "Sanatçı Radyoları", "Keşfet")) }
+
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .background(dynamicHomeHeaderBrush)
                     .statusBarsPadding()
                     .verticalScroll(rememberScrollState())
                     .padding(bottom = 24.dp)
@@ -809,130 +924,146 @@ fun HomeScreen(
                     val isAllMood = selectedMood == "Tümü" || selectedMood.isBlank()
 
                     if (isAllMood) {
-                        // 1. Section: Hızlı Başlat (2-row Carousel)
+                        // 1. Section: Hızlı Başlat (3-row Carousel)
                         if (quickPicks.isNotEmpty()) {
-                            Text(
-                                text = stringResource(R.string.quick_start),
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 18.sp
-                                ),
-                                color = MaterialTheme.colorScheme.onBackground,
-                                modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 10.dp)
-                            )
-
-                            val quickPickChunks = remember(quickPicks) { quickPicks.chunked(2) }
-
-                            LazyRow(
-                                contentPadding = PaddingValues(horizontal = 16.dp),
-                                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                                modifier = Modifier.fillMaxWidth()
+                            val isQuickStartExpanded = expandedHomeSections.contains("Hızlı Başlat")
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 16.dp, end = 12.dp, top = 4.dp, bottom = 6.dp)
+                                    .clickable {
+                                        expandedHomeSections = if (isQuickStartExpanded) expandedHomeSections - "Hızlı Başlat" else expandedHomeSections + "Hızlı Başlat"
+                                    },
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                itemsIndexed(quickPickChunks, key = { chunkIdx, _ -> "qp_chunk_$chunkIdx" }) { _, chunk ->
-                                    Column(
-                                        modifier = Modifier.width(270.dp),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        chunk.forEach { track ->
-                                            Surface(
-                                                onClick = {
-                                                    playTrackOrShowOfflineNotice {
-                                                        val trackIdx = quickPicks.indexOf(track)
-                                                        if (trackIdx >= 0) {
-                                                            viewModel.playMixTrackAndOpenFullPlayer(quickPicks, trackIdx)
-                                                        }
-                                                    }
-                                                },
-                                                shape = RoundedCornerShape(10.dp),
-                                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .height(58.dp)
-                                            ) {
-                                                Row(
-                                                    modifier = Modifier
-                                                        .fillMaxSize()
-                                                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                                                    verticalAlignment = Alignment.CenterVertically
-                                                ) {
-                                                    Box(
-                                                        modifier = Modifier
-                                                            .size(46.dp)
-                                                            .clip(RoundedCornerShape(8.dp))
-                                                            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                                                    ) {
-                                                        val artModel = ArtworkUtils.getArtworkModel(
-                                                            context,
-                                                            track.thumbnailUrl,
-                                                            track.title,
-                                                            track.videoId,
-                                                            track.durationString,
-                                                            track.uploaderName,
-                                                            cropSquare = true
-                                                        )
-                                                        if (artModel != null) {
-                                                            AsyncImage(
-                                                                model = artModel,
-                                                                contentDescription = track.title,
-                                                                modifier = Modifier.fillMaxSize(),
-                                                                contentScale = ContentScale.Crop
-                                                            )
-                                                        } else {
-                                                            Icon(
-                                                                imageVector = Icons.Default.MusicNote,
-                                                                contentDescription = null,
-                                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                                modifier = Modifier
-                                                                    .size(24.dp)
-                                                                    .align(Alignment.Center)
-                                                            )
-                                                        }
-                                                    }
+                                Text(
+                                    text = stringResource(R.string.quick_start),
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 18.sp
+                                    ),
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
+                                Icon(
+                                    imageVector = if (isQuickStartExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                                    contentDescription = if (isQuickStartExpanded) "Daralt" else "Genişlet",
+                                    tint = MaterialTheme.colorScheme.onBackground,
+                                    modifier = Modifier.size(26.dp)
+                                )
+                            }
 
-                                                    Spacer(modifier = Modifier.width(10.dp))
+                            AnimatedVisibility(
+                                visible = isQuickStartExpanded,
+                                enter = fadeIn() + expandVertically(),
+                                exit = fadeOut() + shrinkVertically()
+                            ) {
+                                val quickPickChunks = remember(quickPicks) { quickPicks.chunked(3) }
 
-                                                    Column(
-                                                        modifier = Modifier.weight(1f)
-                                                    ) {
-                                                        Text(
-                                                            text = track.title,
-                                                            style = MaterialTheme.typography.bodyMedium.copy(
-                                                                fontWeight = FontWeight.Bold,
-                                                                fontSize = 13.5.sp
-                                                            ),
-                                                            color = MaterialTheme.colorScheme.onSurface,
-                                                            maxLines = 1,
-                                                            overflow = TextOverflow.Ellipsis
-                                                        )
-
-                                                        Text(
-                                                            text = track.uploaderName,
-                                                            style = MaterialTheme.typography.bodySmall.copy(
-                                                                fontSize = 11.5.sp,
-                                                                textDecoration = TextDecoration.Underline
-                                                            ),
-                                                            color = MaterialTheme.colorScheme.primary,
-                                                            maxLines = 1,
-                                                            overflow = TextOverflow.Ellipsis,
-                                                            modifier = Modifier.clickable {
-                                                                if (track.uploaderName.isNotBlank()) {
-                                                                    viewModel.loadCategoryDetail(track.uploaderName)
-                                                                    onNavigateToCategoryDetail?.invoke(track.uploaderName)
-                                                                }
+                                LazyRow(
+                                    contentPadding = PaddingValues(horizontal = 16.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    itemsIndexed(quickPickChunks, key = { chunkIdx, _ -> "qp_chunk_$chunkIdx" }) { _, chunk ->
+                                        Column(
+                                            modifier = Modifier.width(270.dp),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            chunk.forEach { track ->
+                                                Surface(
+                                                    onClick = {
+                                                        playTrackOrShowOfflineNotice {
+                                                            val trackIdx = quickPicks.indexOf(track)
+                                                            if (trackIdx >= 0) {
+                                                                viewModel.playMixTrackAndOpenFullPlayer(quickPicks, trackIdx)
                                                             }
-                                                        )
-                                                    }
-
-                                                    IconButton(
-                                                        onClick = { viewModel.selectTrack(track) },
-                                                        modifier = Modifier.size(32.dp)
+                                                        }
+                                                    },
+                                                    shape = RoundedCornerShape(10.dp),
+                                                    color = Color.Transparent,
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .height(58.dp)
+                                                ) {
+                                                    Row(
+                                                        modifier = Modifier
+                                                            .fillMaxSize()
+                                                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                                                        verticalAlignment = Alignment.CenterVertically
                                                     ) {
-                                                        Icon(
-                                                            imageVector = Icons.Default.MoreVert,
-                                                            contentDescription = "Seçenekler",
-                                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                            modifier = Modifier.size(18.dp)
-                                                        )
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .size(46.dp)
+                                                                .clip(RoundedCornerShape(8.dp))
+                                                                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                                                        ) {
+                                                            val artModel = ArtworkUtils.getArtworkModel(
+                                                                context,
+                                                                track.thumbnailUrl,
+                                                                track.title,
+                                                                track.videoId,
+                                                                track.durationString,
+                                                                track.uploaderName,
+                                                                cropSquare = true
+                                                            )
+                                                            if (artModel != null) {
+                                                                AsyncImage(
+                                                                    model = artModel,
+                                                                    contentDescription = track.title,
+                                                                    modifier = Modifier.fillMaxSize(),
+                                                                    contentScale = ContentScale.Crop
+                                                                )
+                                                            } else {
+                                                                Icon(
+                                                                    imageVector = Icons.Default.MusicNote,
+                                                                    contentDescription = null,
+                                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                    modifier = Modifier
+                                                                        .size(24.dp)
+                                                                        .align(Alignment.Center)
+                                                                )
+                                                            }
+                                                        }
+
+                                                        Spacer(modifier = Modifier.width(10.dp))
+
+                                                        Column(
+                                                            modifier = Modifier.weight(1f)
+                                                        ) {
+                                                            Text(
+                                                                text = track.title,
+                                                                style = MaterialTheme.typography.bodyMedium.copy(
+                                                                    fontWeight = FontWeight.Bold,
+                                                                    fontSize = 13.5.sp
+                                                                ),
+                                                                color = MaterialTheme.colorScheme.onSurface,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis
+                                                            )
+
+                                                            Text(
+                                                                text = track.uploaderName,
+                                                                style = MaterialTheme.typography.bodySmall.copy(
+                                                                    fontSize = 11.5.sp
+                                                                ),
+                                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis
+                                                            )
+                                                        }
+
+                                                        IconButton(
+                                                            onClick = { viewModel.selectTrack(track) },
+                                                            modifier = Modifier.size(32.dp)
+                                                        ) {
+                                                            Icon(
+                                                                imageVector = Icons.Default.MoreVert,
+                                                                contentDescription = "Seçenekler",
+                                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                modifier = Modifier.size(18.dp)
+                                                            )
+                                                        }
                                                     }
                                                 }
                                             }
@@ -941,48 +1072,82 @@ fun HomeScreen(
                                 }
                             }
 
-                            Spacer(modifier = Modifier.height(14.dp))
+                            HorizontalDivider(
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                                thickness = 1.dp
+                            )
                         }
 
                         // 2. Section: Yerel En Çok Dinlenenler
                         if (mostPlayedTracks.isNotEmpty()) {
-                            Text(
-                                text = stringResource(R.string.local_most_played),
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 18.sp
-                                ),
-                                color = MaterialTheme.colorScheme.onBackground,
-                                modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 10.dp)
-                            )
-
-                            LazyRow(
-                                contentPadding = PaddingValues(horizontal = 16.dp),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                modifier = Modifier.fillMaxWidth()
+                            val isLocalMostPlayedExpanded = expandedHomeSections.contains("Yerel En Çok Dinlenenler")
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 16.dp, end = 12.dp, top = 4.dp, bottom = 6.dp)
+                                    .clickable {
+                                        expandedHomeSections = if (isLocalMostPlayedExpanded) expandedHomeSections - "Yerel En Çok Dinlenenler" else expandedHomeSections + "Yerel En Çok Dinlenenler"
+                                    },
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                items(mostPlayedTracks, key = { it.videoId }) { track ->
-                                    MostPlayedCard(
-                                        track = track,
-                                        viewModel = viewModel,
-                                        onClick = {
-                                            viewModel.playStreamQueue(mostPlayedTracks, mostPlayedTracks.indexOf(track))
-                                        },
-                                        onArtistClick = {
-                                            if (track.uploaderName.isNotBlank()) {
-                                                viewModel.loadCategoryDetail(track.uploaderName)
-                                                onNavigateToCategoryDetail?.invoke(track.uploaderName)
+                                Text(
+                                    text = stringResource(R.string.local_most_played),
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 18.sp
+                                    ),
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
+                                Icon(
+                                    imageVector = if (isLocalMostPlayedExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                                    contentDescription = if (isLocalMostPlayedExpanded) "Daralt" else "Genişlet",
+                                    tint = MaterialTheme.colorScheme.onBackground,
+                                    modifier = Modifier.size(26.dp)
+                                )
+                            }
+
+                            AnimatedVisibility(
+                                visible = isLocalMostPlayedExpanded,
+                                enter = fadeIn() + expandVertically(),
+                                exit = fadeOut() + shrinkVertically()
+                            ) {
+                                LazyRow(
+                                    contentPadding = PaddingValues(horizontal = 16.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    items(mostPlayedTracks, key = { it.videoId }) { track ->
+                                        MostPlayedCard(
+                                            track = track,
+                                            viewModel = viewModel,
+                                            onClick = {
+                                                viewModel.playStreamQueue(mostPlayedTracks, mostPlayedTracks.indexOf(track))
                                             }
-                                        }
-                                    )
+                                        )
+                                    }
                                 }
                             }
+
+                            HorizontalDivider(
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                                thickness = 1.dp
+                            )
                         }
 
                         // 3. Pro Mode Dynamic Sections (Tüm Zamanların En Büyük Hitleri, Sanatçı Mix'leri, Şarkı Mix'leri, Sanatçı Radyoları)
                         if (usageMode == com.nkapps.nkmuzik.data.preferences.AppUsageMode.PRO) {
                             // Section: Tüm zamanların en büyük hitleri
-                            GreatestHitsSection(viewModel = viewModel, sections = greatestHitsSections)
+                            if (greatestHitsSections.isNotEmpty()) {
+                                GreatestHitsSection(viewModel = viewModel, sections = greatestHitsSections)
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                                    thickness = 1.dp
+                                )
+                            }
 
                             if (isLoadingProHomeContent && seedMixSections.isEmpty() && radioMixSections.isEmpty() && artistMixSections.isEmpty()) {
                                 Box(
@@ -1001,301 +1166,402 @@ fun HomeScreen(
 
                             // Section 2: Size Özel Sanatçı Mix'leri (16:9 Oranlı Yatay Kartlar)
                             if (artistMixSections.isNotEmpty()) {
-                                Spacer(modifier = Modifier.height(20.dp))
-                                Text(
-                                    text = stringResource(R.string.artist_mixes_title),
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 18.sp
-                                    ),
-                                    color = MaterialTheme.colorScheme.onBackground,
-                                    modifier = Modifier.padding(start = 16.dp, bottom = 10.dp)
-                                )
-
-                                LazyRow(
-                                    contentPadding = PaddingValues(horizontal = 16.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                                    modifier = Modifier.fillMaxWidth()
+                                val isArtistMixesExpanded = expandedHomeSections.contains("Sanatçı Mix'leri")
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = 16.dp, end = 12.dp, top = 4.dp, bottom = 6.dp)
+                                        .clickable {
+                                            expandedHomeSections = if (isArtistMixesExpanded) expandedHomeSections - "Sanatçı Mix'leri" else expandedHomeSections + "Sanatçı Mix'leri"
+                                        },
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    itemsIndexed(artistMixSections, key = { index, item -> "artist_mix_${index}_${item.id}" }) { _, mix ->
-                                        ArtistMixCard(
-                                            mix = mix,
-                                            viewModel = viewModel,
-                                            onClick = {
-                                                viewModel.openMixDetail(
-                                                    com.nkapps.nkmuzik.ui.search.MixDetailData(
+                                    Text(
+                                        text = stringResource(R.string.artist_mixes_title),
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 18.sp
+                                        ),
+                                        color = MaterialTheme.colorScheme.onBackground
+                                    )
+                                    Icon(
+                                        imageVector = if (isArtistMixesExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                                        contentDescription = if (isArtistMixesExpanded) "Daralt" else "Genişlet",
+                                        tint = MaterialTheme.colorScheme.onBackground,
+                                        modifier = Modifier.size(26.dp)
+                                    )
+                                }
+
+                                AnimatedVisibility(
+                                    visible = isArtistMixesExpanded,
+                                    enter = fadeIn() + expandVertically(),
+                                    exit = fadeOut() + shrinkVertically()
+                                ) {
+                                    LazyRow(
+                                        contentPadding = PaddingValues(horizontal = 16.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        itemsIndexed(artistMixSections, key = { index, item -> "artist_mix_${index}_${item.id}" }) { _, mix ->
+                                            ArtistMixCard(
+                                                mix = mix,
+                                                viewModel = viewModel,
+                                                onClick = {
+                                                    viewModel.openMixDetail(
+                                                        com.nkapps.nkmuzik.ui.search.MixDetailData(
+                                                            title = mix.title,
+                                                            subtitle = "${mix.artistName} Miksi",
+                                                            thumbnailUrl = mix.thumbnailUrl,
+                                                            seedTrack = mix.seedTrack,
+                                                            tracks = mix.tracks
+                                                        )
+                                                    )
+                                                },
+                                                onPlay = {
+                                                    val detail = com.nkapps.nkmuzik.ui.search.MixDetailData(
                                                         title = mix.title,
                                                         subtitle = "${mix.artistName} Miksi",
                                                         thumbnailUrl = mix.thumbnailUrl,
                                                         seedTrack = mix.seedTrack,
                                                         tracks = mix.tracks
                                                     )
-                                                )
-                                            },
-                                            onPlay = {
-                                                val detail = com.nkapps.nkmuzik.ui.search.MixDetailData(
-                                                    title = mix.title,
-                                                    subtitle = "${mix.artistName} Miksi",
-                                                    thumbnailUrl = mix.thumbnailUrl,
-                                                    seedTrack = mix.seedTrack,
-                                                    tracks = mix.tracks
-                                                )
-                                                viewModel.playMixQueue(detail, 0)
-                                            }
-                                        )
+                                                    viewModel.playMixQueue(detail, 0)
+                                                }
+                                            )
+                                        }
                                     }
                                 }
                             }
 
                             // Section 3: Sana Özel Şarkı Mix'leri (Son Dinlenen 10 Şarkı/Sanatçı Miksi)
                             if (seedMixSections.isNotEmpty()) {
-                                Spacer(modifier = Modifier.height(20.dp))
-                                Text(
-                                    text = stringResource(R.string.seed_mixes_title),
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 18.sp
-                                    ),
-                                    color = MaterialTheme.colorScheme.onBackground,
-                                    modifier = Modifier.padding(start = 16.dp, bottom = 10.dp)
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                                    thickness = 1.dp
                                 )
-
-                                LazyRow(
-                                    contentPadding = PaddingValues(horizontal = 16.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    modifier = Modifier.fillMaxWidth()
+                                val isSeedMixesExpanded = expandedHomeSections.contains("Şarkı Mix'leri")
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = 16.dp, end = 12.dp, top = 4.dp, bottom = 6.dp)
+                                        .clickable {
+                                            expandedHomeSections = if (isSeedMixesExpanded) expandedHomeSections - "Şarkı Mix'leri" else expandedHomeSections + "Şarkı Mix'leri"
+                                        },
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    itemsIndexed(seedMixSections, key = { index, item -> "seed_sec_${index}_${item.id}" }) { _, section ->
-                                        MixSectionCard(
-                                            section = section,
-                                            viewModel = viewModel,
-                                            onClick = {
-                                                viewModel.openMixDetail(
-                                                    com.nkapps.nkmuzik.ui.search.MixDetailData(
-                                                        title = section.title,
-                                                        subtitle = section.subtitle,
-                                                        thumbnailUrl = section.thumbnailUrl.ifBlank { section.tracks.firstOrNull()?.thumbnailUrl ?: "" },
-                                                        seedTrack = section.seedTrack ?: section.tracks.firstOrNull(),
-                                                        tracks = section.tracks
+                                    Text(
+                                        text = stringResource(R.string.seed_mixes_title),
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 18.sp
+                                        ),
+                                        color = MaterialTheme.colorScheme.onBackground
+                                    )
+                                    Icon(
+                                        imageVector = if (isSeedMixesExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                                        contentDescription = if (isSeedMixesExpanded) "Daralt" else "Genişlet",
+                                        tint = MaterialTheme.colorScheme.onBackground,
+                                        modifier = Modifier.size(26.dp)
+                                    )
+                                }
+
+                                AnimatedVisibility(
+                                    visible = isSeedMixesExpanded,
+                                    enter = fadeIn() + expandVertically(),
+                                    exit = fadeOut() + shrinkVertically()
+                                ) {
+                                    LazyRow(
+                                        contentPadding = PaddingValues(horizontal = 16.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        itemsIndexed(seedMixSections, key = { index, item -> "seed_sec_${index}_${item.id}" }) { _, section ->
+                                            MixSectionCard(
+                                                section = section,
+                                                viewModel = viewModel,
+                                                onClick = {
+                                                    viewModel.openMixDetail(
+                                                        com.nkapps.nkmuzik.ui.search.MixDetailData(
+                                                            title = section.title,
+                                                            subtitle = section.subtitle,
+                                                            thumbnailUrl = section.thumbnailUrl.ifBlank { section.tracks.firstOrNull()?.thumbnailUrl ?: "" },
+                                                            seedTrack = section.seedTrack ?: section.tracks.firstOrNull(),
+                                                            tracks = section.tracks
+                                                        )
                                                     )
-                                                )
-                                            }
-                                        )
+                                                }
+                                            )
+                                        }
                                     }
                                 }
                             }
 
                             // Section 4: Sanatçı Radyoları ve Keşfet Miksleri (Farklı Radyo ve İçerikler)
                             if (radioMixSections.isNotEmpty()) {
-                                Spacer(modifier = Modifier.height(20.dp))
-                                Text(
-                                    text = stringResource(R.string.radio_mixes_title),
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 18.sp
-                                    ),
-                                    color = MaterialTheme.colorScheme.onBackground,
-                                    modifier = Modifier.padding(start = 16.dp, bottom = 10.dp)
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                                    thickness = 1.dp
                                 )
-
-                                LazyRow(
-                                    contentPadding = PaddingValues(horizontal = 16.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    modifier = Modifier.fillMaxWidth()
+                                val isRadioMixesExpanded = expandedHomeSections.contains("Sanatçı Radyoları")
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = 16.dp, end = 12.dp, top = 4.dp, bottom = 6.dp)
+                                        .clickable {
+                                            expandedHomeSections = if (isRadioMixesExpanded) expandedHomeSections - "Sanatçı Radyoları" else expandedHomeSections + "Sanatçı Radyoları"
+                                        },
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    itemsIndexed(radioMixSections, key = { index, item -> "radio_sec_${index}_${item.id}" }) { _, section ->
-                                        MixSectionCard(
-                                            section = section,
-                                            viewModel = viewModel,
-                                            onClick = {
-                                                viewModel.openMixDetail(
-                                                    com.nkapps.nkmuzik.ui.search.MixDetailData(
-                                                        title = section.title,
-                                                        subtitle = section.subtitle,
-                                                        thumbnailUrl = section.thumbnailUrl.ifBlank { section.tracks.firstOrNull()?.thumbnailUrl ?: "" },
-                                                        seedTrack = section.seedTrack ?: section.tracks.firstOrNull(),
-                                                        tracks = section.tracks
+                                    Text(
+                                        text = stringResource(R.string.radio_mixes_title),
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 18.sp
+                                        ),
+                                        color = MaterialTheme.colorScheme.onBackground
+                                    )
+                                    Icon(
+                                        imageVector = if (isRadioMixesExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                                        contentDescription = if (isRadioMixesExpanded) "Daralt" else "Genişlet",
+                                        tint = MaterialTheme.colorScheme.onBackground,
+                                        modifier = Modifier.size(26.dp)
+                                    )
+                                }
+
+                                AnimatedVisibility(
+                                    visible = isRadioMixesExpanded,
+                                    enter = fadeIn() + expandVertically(),
+                                    exit = fadeOut() + shrinkVertically()
+                                ) {
+                                    LazyRow(
+                                        contentPadding = PaddingValues(horizontal = 16.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        itemsIndexed(radioMixSections, key = { index, item -> "radio_sec_${index}_${item.id}" }) { _, section ->
+                                            MixSectionCard(
+                                                section = section,
+                                                viewModel = viewModel,
+                                                onClick = {
+                                                    viewModel.openMixDetail(
+                                                        com.nkapps.nkmuzik.ui.search.MixDetailData(
+                                                            title = section.title,
+                                                            subtitle = section.subtitle,
+                                                            thumbnailUrl = section.thumbnailUrl.ifBlank { section.tracks.firstOrNull()?.thumbnailUrl ?: "" },
+                                                            seedTrack = section.seedTrack ?: section.tracks.firstOrNull(),
+                                                            tracks = section.tracks
+                                                        )
                                                     )
-                                                )
-                                            }
-                                        )
+                                                }
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
 
                         // 4. Section: Keşfet
-                        Spacer(modifier = Modifier.height(24.dp))
-                        Text(
-                            text = stringResource(R.string.explore_title),
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp
-                            ),
-                            color = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.padding(start = 16.dp, bottom = 12.dp)
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                            thickness = 1.dp
                         )
-
+                        val isExploreExpanded = expandedHomeSections.contains("Keşfet")
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                .padding(start = 16.dp, end = 12.dp, top = 4.dp, bottom = 6.dp)
+                                .clickable {
+                                    expandedHomeSections = if (isExploreExpanded) expandedHomeSections - "Keşfet" else expandedHomeSections + "Keşfet"
+                                },
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            // 1. Yeni çıkanlar
-                            Card(
+                            Text(
+                                text = stringResource(R.string.explore_title),
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 18.sp
+                                ),
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                            Icon(
+                                imageVector = if (isExploreExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                                contentDescription = if (isExploreExpanded) "Daralt" else "Genişlet",
+                                tint = MaterialTheme.colorScheme.onBackground,
+                                modifier = Modifier.size(26.dp)
+                            )
+                        }
+
+                        AnimatedVisibility(
+                            visible = isExploreExpanded,
+                            enter = fadeIn() + expandVertically(),
+                            exit = fadeOut() + shrinkVertically()
+                        ) {
+                            Row(
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .height(98.dp)
-                                    .clickable {
-                                        viewModel.loadCategoryDetail("Yeni Çıkanlar ve Albümler")
-                                        onNavigateToCategoryDetail?.invoke("Yeni Çıkanlar ve Albümler")
-                                    },
-                                shape = RoundedCornerShape(16.dp),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Column(
+                                // 1. Yeni çıkanlar
+                                Card(
                                     modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(horizontal = 11.dp, vertical = 9.dp)
+                                        .weight(1f)
+                                        .height(98.dp)
+                                        .clickable {
+                                            showComingSoonDialog = true
+                                        },
+                                    shape = RoundedCornerShape(16.dp),
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
                                 ) {
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = MaterialTheme.colorScheme.primaryContainer,
-                                        modifier = Modifier.size(34.dp)
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(horizontal = 11.dp, vertical = 9.dp)
                                     ) {
-                                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                            Icon(
-                                                imageVector = Icons.Default.Album,
-                                                contentDescription = "Yeni Çıkanlar",
-                                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                modifier = Modifier.size(19.dp)
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = MaterialTheme.colorScheme.primaryContainer,
+                                            modifier = Modifier.size(34.dp)
+                                        ) {
+                                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Album,
+                                                    contentDescription = "Yeni Çıkanlar",
+                                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                    modifier = Modifier.size(19.dp)
+                                                )
+                                            }
+                                        }
+
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .fillMaxWidth(),
+                                            contentAlignment = Alignment.CenterStart
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.explore_new_releases),
+                                                style = MaterialTheme.typography.titleSmall.copy(
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontSize = 13.5.sp,
+                                                    lineHeight = 16.sp
+                                                ),
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                         }
-                                    }
-
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .fillMaxWidth(),
-                                        contentAlignment = Alignment.CenterStart
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.explore_new_releases),
-                                            style = MaterialTheme.typography.titleSmall.copy(
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 13.5.sp,
-                                                lineHeight = 16.sp
-                                            ),
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
                                     }
                                 }
-                            }
 
-                            // 2. Listeler
-                            Card(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(98.dp)
-                                    .clickable {
-                                        viewModel.loadCategoryDetail("Top 100 ve Trend Listeler")
-                                        onNavigateToCategoryDetail?.invoke("Top 100 ve Trend Listeler")
-                                    },
-                                shape = RoundedCornerShape(16.dp),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
-                            ) {
-                                Column(
+                                // 2. Listeler
+                                Card(
                                     modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(horizontal = 11.dp, vertical = 9.dp)
+                                        .weight(1f)
+                                        .height(98.dp)
+                                        .clickable {
+                                            showComingSoonDialog = true
+                                        },
+                                    shape = RoundedCornerShape(16.dp),
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
                                 ) {
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = MaterialTheme.colorScheme.secondaryContainer,
-                                        modifier = Modifier.size(34.dp)
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(horizontal = 11.dp, vertical = 9.dp)
                                     ) {
-                                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                            Icon(
-                                                imageVector = Icons.AutoMirrored.Filled.PlaylistPlay,
-                                                contentDescription = "Listeler",
-                                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                                modifier = Modifier.size(19.dp)
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = MaterialTheme.colorScheme.secondaryContainer,
+                                            modifier = Modifier.size(34.dp)
+                                        ) {
+                                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                                Icon(
+                                                    imageVector = Icons.AutoMirrored.Filled.PlaylistPlay,
+                                                    contentDescription = "Listeler",
+                                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                    modifier = Modifier.size(19.dp)
+                                                )
+                                            }
+                                        }
+
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .fillMaxWidth(),
+                                            contentAlignment = Alignment.CenterStart
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.explore_charts),
+                                                style = MaterialTheme.typography.titleSmall.copy(
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontSize = 13.5.sp,
+                                                    lineHeight = 16.sp
+                                                ),
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                         }
-                                    }
-
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .fillMaxWidth(),
-                                        contentAlignment = Alignment.CenterStart
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.explore_charts),
-                                            style = MaterialTheme.typography.titleSmall.copy(
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 13.5.sp,
-                                                lineHeight = 16.sp
-                                            ),
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
                                     }
                                 }
-                            }
 
-                            // 3. Ruh halleri ve türler
-                            Card(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(98.dp)
-                                    .clickable {
-                                        onNavigateToExploreCategories?.invoke()
-                                    },
-                                shape = RoundedCornerShape(16.dp),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
-                            ) {
-                                Column(
+                                // 3. Ruh halleri ve türler
+                                Card(
                                     modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(horizontal = 11.dp, vertical = 9.dp)
+                                        .weight(1f)
+                                        .height(98.dp)
+                                        .clickable {
+                                            onNavigateToExploreCategories?.invoke()
+                                        },
+                                    shape = RoundedCornerShape(16.dp),
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
                                 ) {
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = MaterialTheme.colorScheme.tertiaryContainer,
-                                        modifier = Modifier.size(34.dp)
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(horizontal = 11.dp, vertical = 9.dp)
                                     ) {
-                                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                            Icon(
-                                                imageVector = Icons.Default.MusicNote,
-                                                contentDescription = "Ruh halleri ve türler",
-                                                tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                                modifier = Modifier.size(19.dp)
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = MaterialTheme.colorScheme.tertiaryContainer,
+                                            modifier = Modifier.size(34.dp)
+                                        ) {
+                                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                                Icon(
+                                                    imageVector = Icons.Default.MusicNote,
+                                                    contentDescription = "Ruh halleri ve türler",
+                                                    tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                                    modifier = Modifier.size(19.dp)
+                                                )
+                                            }
+                                        }
+
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .fillMaxWidth(),
+                                            contentAlignment = Alignment.CenterStart
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.explore_moods_and_genres),
+                                                style = MaterialTheme.typography.titleSmall.copy(
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontSize = 13.5.sp,
+                                                    lineHeight = 16.sp
+                                                ),
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                         }
-                                    }
-
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .fillMaxWidth(),
-                                        contentAlignment = Alignment.CenterStart
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.explore_moods_and_genres),
-                                            style = MaterialTheme.typography.titleSmall.copy(
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 13.5.sp,
-                                                lineHeight = 16.sp
-                                            ),
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
                                     }
                                 }
                             }
@@ -1366,7 +1632,7 @@ fun HomeScreen(
                                                         }
                                                     },
                                                     shape = RoundedCornerShape(10.dp),
-                                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                                    color = if (showTitleSheen) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
                                                     modifier = Modifier
                                                         .fillMaxWidth()
                                                         .height(58.dp)
@@ -1430,18 +1696,11 @@ fun HomeScreen(
                                                             Text(
                                                                 text = track.uploaderName,
                                                                 style = MaterialTheme.typography.bodySmall.copy(
-                                                                    fontSize = 11.5.sp,
-                                                                    textDecoration = TextDecoration.Underline
+                                                                    fontSize = 11.5.sp
                                                                 ),
-                                                                color = MaterialTheme.colorScheme.primary,
+                                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                                 maxLines = 1,
-                                                                overflow = TextOverflow.Ellipsis,
-                                                                modifier = Modifier.clickable {
-                                                                    if (track.uploaderName.isNotBlank()) {
-                                                                        viewModel.loadCategoryDetail(track.uploaderName)
-                                                                        onNavigateToCategoryDetail?.invoke(track.uploaderName)
-                                                                    }
-                                                                }
+                                                                overflow = TextOverflow.Ellipsis
                                                             )
                                                         }
 
@@ -1464,7 +1723,261 @@ fun HomeScreen(
                                 }
                             }
 
-                            // Section 2: Mood Listeleri
+                            // Section 2: Mood Albümleri & Single'ları (Albümler, Single & EP'ler)
+                            if (moodAlbums.isNotEmpty()) {
+                                Spacer(modifier = Modifier.height(20.dp))
+                                val studioAlbums = remember(moodAlbums) {
+                                    moodAlbums.filter { 
+                                        it.subtitle.contains("Albüm", ignoreCase = true) || 
+                                        it.subtitle.contains("Album", ignoreCase = true) 
+                                    }
+                                }
+
+                                val singlesAndEps = remember(moodAlbums) {
+                                    moodAlbums.filter { 
+                                        it.subtitle.contains("Single", ignoreCase = true) || 
+                                        it.subtitle.contains("EP", ignoreCase = true) 
+                                    }
+                                }
+
+                                val compilationsAndOthers = remember(moodAlbums, studioAlbums, singlesAndEps) {
+                                    moodAlbums.filter { album ->
+                                        !studioAlbums.contains(album) && !singlesAndEps.contains(album)
+                                    }
+                                }
+
+                                val categorizedMoodSections = remember(studioAlbums, singlesAndEps, compilationsAndOthers) {
+                                    listOf(
+                                        "Albümler" to studioAlbums,
+                                        "Single & EP'ler" to singlesAndEps,
+                                        "Derlemeler & Diğer" to compilationsAndOthers
+                                    ).filter { it.second.isNotEmpty() }
+                                }
+
+                                categorizedMoodSections.forEach { (sectionTitle, albumList) ->
+                                    val isExpanded = expandedMoodSections.contains(sectionTitle)
+
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(start = 16.dp, end = 12.dp, bottom = 8.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = sectionTitle,
+                                            style = MaterialTheme.typography.titleMedium.copy(
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 18.sp
+                                            ),
+                                            color = MaterialTheme.colorScheme.onBackground
+                                        )
+
+                                        IconButton(
+                                            onClick = {
+                                                expandedMoodSections = if (isExpanded) {
+                                                    expandedMoodSections - sectionTitle
+                                                } else {
+                                                    expandedMoodSections + sectionTitle
+                                                }
+                                            },
+                                            modifier = Modifier.size(36.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = if (isExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                                                contentDescription = if (isExpanded) "Daralt" else "Genişlet",
+                                                tint = MaterialTheme.colorScheme.onBackground,
+                                                modifier = Modifier.size(26.dp)
+                                            )
+                                        }
+                                    }
+
+                                    if (isExpanded) {
+                                        val albumPairs = remember(albumList) { albumList.chunked(2) }
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 16.dp),
+                                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                                        ) {
+                                            albumPairs.forEach { pair ->
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                                ) {
+                                                    pair.forEach { album ->
+                                                        val mixDetail = remember(album) {
+                                                            MixDetailData(
+                                                                title = album.title,
+                                                                subtitle = album.subtitle,
+                                                                thumbnailUrl = album.thumbnailUrl.ifBlank { album.tracks.firstOrNull()?.thumbnailUrl ?: "" },
+                                                                seedTrack = album.seedTrack ?: album.tracks.firstOrNull(),
+                                                                tracks = album.tracks
+                                                            )
+                                                        }
+
+                                                        Column(
+                                                            modifier = Modifier
+                                                                .weight(1f)
+                                                                .clickable {
+                                                                    viewModel.openMixDetailWithLazyFetch(mixDetail)
+                                                                }
+                                                        ) {
+                                                            Box(
+                                                                modifier = Modifier
+                                                                    .fillMaxWidth()
+                                                                    .aspectRatio(1f)
+                                                                    .clip(RoundedCornerShape(12.dp))
+                                                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                                            ) {
+                                                                val artModel = ArtworkUtils.getArtworkModel(
+                                                                    context,
+                                                                    album.thumbnailUrl,
+                                                                    album.title,
+                                                                    album.tracks.firstOrNull()?.videoId ?: "",
+                                                                    "",
+                                                                    album.subtitle,
+                                                                    cropSquare = true
+                                                                )
+                                                                if (artModel != null) {
+                                                                    AsyncImage(
+                                                                        model = artModel,
+                                                                        contentDescription = album.title,
+                                                                        modifier = Modifier.fillMaxSize(),
+                                                                        contentScale = ContentScale.Crop
+                                                                    )
+                                                                } else {
+                                                                    Icon(
+                                                                        imageVector = Icons.Default.MusicNote,
+                                                                        contentDescription = null,
+                                                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                        modifier = Modifier
+                                                                            .size(40.dp)
+                                                                            .align(Alignment.Center)
+                                                                    )
+                                                                }
+                                                            }
+
+                                                            Spacer(modifier = Modifier.height(6.dp))
+
+                                                            Text(
+                                                                text = album.title,
+                                                                style = MaterialTheme.typography.bodyMedium.copy(
+                                                                    fontWeight = FontWeight.Bold,
+                                                                    fontSize = 14.sp
+                                                                ),
+                                                                color = MaterialTheme.colorScheme.onSurface,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis
+                                                            )
+
+                                                            Text(
+                                                                text = album.subtitle,
+                                                                style = MaterialTheme.typography.bodySmall.copy(
+                                                                    fontSize = 12.sp
+                                                                ),
+                                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis
+                                                            )
+                                                        }
+                                                    }
+                                                    if (pair.size == 1) {
+                                                        Spacer(modifier = Modifier.weight(1f))
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    } else {
+                                        LazyRow(
+                                            contentPadding = PaddingValues(horizontal = 16.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            itemsIndexed(albumList, key = { index, item -> "mood_alb_${sectionTitle}_${index}_${item.id}" }) { _, album ->
+                                                val mixDetail = remember(album) {
+                                                    MixDetailData(
+                                                        title = album.title,
+                                                        subtitle = album.subtitle,
+                                                        thumbnailUrl = album.thumbnailUrl.ifBlank { album.tracks.firstOrNull()?.thumbnailUrl ?: "" },
+                                                        seedTrack = album.seedTrack ?: album.tracks.firstOrNull(),
+                                                        tracks = album.tracks
+                                                    )
+                                                }
+
+                                                Column(
+                                                    modifier = Modifier
+                                                        .width(150.dp)
+                                                        .clickable {
+                                                            viewModel.openMixDetailWithLazyFetch(mixDetail)
+                                                        }
+                                                ) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(150.dp)
+                                                            .clip(RoundedCornerShape(12.dp))
+                                                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                                    ) {
+                                                        val artModel = ArtworkUtils.getArtworkModel(
+                                                            context,
+                                                            album.thumbnailUrl,
+                                                            album.title,
+                                                            album.tracks.firstOrNull()?.videoId ?: "",
+                                                            "",
+                                                            album.subtitle,
+                                                            cropSquare = true
+                                                        )
+                                                        if (artModel != null) {
+                                                            AsyncImage(
+                                                                model = artModel,
+                                                                contentDescription = album.title,
+                                                                modifier = Modifier.fillMaxSize(),
+                                                                contentScale = ContentScale.Crop
+                                                            )
+                                                        } else {
+                                                            Icon(
+                                                                imageVector = Icons.Default.MusicNote,
+                                                                contentDescription = null,
+                                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                modifier = Modifier
+                                                                    .size(40.dp)
+                                                                    .align(Alignment.Center)
+                                                            )
+                                                        }
+                                                    }
+
+                                                    Spacer(modifier = Modifier.height(6.dp))
+
+                                                    Text(
+                                                        text = album.title,
+                                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                                            fontWeight = FontWeight.Bold,
+                                                            fontSize = 14.sp
+                                                        ),
+                                                        color = MaterialTheme.colorScheme.onSurface,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+
+                                                    Text(
+                                                        text = album.subtitle,
+                                                        style = MaterialTheme.typography.bodySmall.copy(
+                                                            fontSize = 12.sp
+                                                        ),
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    Spacer(modifier = Modifier.height(20.dp))
+                                }
+                            }
+
+                            // Section 3: Mood Listeleri
                             Spacer(modifier = Modifier.height(20.dp))
                             val isEnglish = com.nkapps.nkmuzik.utils.LanguageManager.getLanguage() == "en"
                             val localizedMoodName = when (selectedMood) {
@@ -1550,5 +2063,34 @@ fun HomeScreen(
                 )
             }
         }
+    }
+
+    if (showComingSoonDialog) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showComingSoonDialog = false },
+            title = {
+                Text(
+                    text = "Bilgi",
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            },
+            text = {
+                Text(
+                    text = "Çok yakında...",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = { showComingSoonDialog = false }
+                ) {
+                    Text(text = "Tamam", color = MaterialTheme.colorScheme.primary)
+                }
+            },
+            containerColor = MaterialTheme.colorScheme.surface,
+            titleContentColor = MaterialTheme.colorScheme.onSurface,
+            textContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }

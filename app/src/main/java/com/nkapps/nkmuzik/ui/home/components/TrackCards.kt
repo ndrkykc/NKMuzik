@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import com.nkapps.nkmuzik.ui.theme.DeepNightBlue
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -105,10 +106,26 @@ fun LocalTrackItemCard(
     val coverSize = if (isKolayView) 82.dp else 64.dp
     val contentPadding = if (isKolayView) 9.dp else 8.dp
 
+    val currentPlayingTrack by viewModel.currentPlayingTrack.collectAsState()
+    val isCurrentlyPlayingTrack = remember(currentPlayingTrack, track) {
+        val curr = currentPlayingTrack
+        curr != null && (curr.videoId == track.id.toString() || curr.url == track.uri || (track.filePath != null && curr.url == track.filePath))
+    }
+
     val showTitleSheen by viewModel.showTitleSheen.collectAsState()
-    val cardBg = MaterialTheme.colorScheme.surfaceContainer
+    val isDarkTheme = MaterialTheme.colorScheme.background == DeepNightBlue
+    val cardBg = if (showTitleSheen) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent
+
+    val containerColor = if (isSelected) {
+        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+    } else if (isCurrentlyPlayingTrack) {
+        if (isDarkTheme) Color(0xFF1E283C) else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+    } else {
+        cardBg
+    }
+
     val sheenBrush = if (!showTitleSheen) {
-        Brush.horizontalGradient(listOf(cardBg, cardBg))
+        Brush.horizontalGradient(listOf(containerColor, containerColor))
     } else if (isSelected) {
         Brush.horizontalGradient(
             listOf(
@@ -123,12 +140,6 @@ fun LocalTrackItemCard(
                 MysticGoldMat.copy(alpha = 0.10f)
             )
         )
-    }
-
-    val containerColor = if (isSelected) {
-        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-    } else {
-        cardBg
     }
 
     val baseModifier = if (isSelectionMode) {
@@ -405,9 +416,17 @@ fun TrackCard(
     val contentPadding = if (isKolayView) 10.dp else 8.dp
 
     val showTitleSheen by viewModel.showTitleSheen.collectAsState()
-    val cardBg = MaterialTheme.colorScheme.surfaceContainer
+    val isDarkTheme = MaterialTheme.colorScheme.background == DeepNightBlue
+    val cardBg = if (showTitleSheen) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent
+
+    val containerColor = if (isSelected) {
+        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+    } else {
+        cardBg
+    }
+
     val sheenBrush = if (!showTitleSheen) {
-        Brush.horizontalGradient(listOf(cardBg, cardBg))
+        Brush.horizontalGradient(listOf(containerColor, containerColor))
     } else if (isSelected) {
         Brush.horizontalGradient(
             listOf(
@@ -422,12 +441,6 @@ fun TrackCard(
                 MysticGoldMat.copy(alpha = 0.10f)
             )
         )
-    }
-
-    val containerColor = if (isSelected) {
-        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-    } else {
-        cardBg
     }
 
     val cardModifier = if (isSelectionMode) {
@@ -725,7 +738,7 @@ fun LocalTrackGridCard(
     val dbPlaylists by viewModel.dbPlaylists.collectAsState()
     val showTitleSheen by viewModel.showTitleSheen.collectAsState()
 
-    val cardBg = MaterialTheme.colorScheme.surfaceContainer
+    val cardBg = if (showTitleSheen) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent
     val sheenBrush = if (!showTitleSheen) {
         Brush.horizontalGradient(listOf(cardBg, cardBg))
     } else if (isSelected) {
@@ -1015,7 +1028,7 @@ fun TrackGridCard(
     val dbPlaylists by viewModel.dbPlaylists.collectAsState()
     val showTitleSheen by viewModel.showTitleSheen.collectAsState()
 
-    val cardBg = MaterialTheme.colorScheme.surfaceContainer
+    val cardBg = if (showTitleSheen) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent
     val sheenBrush = if (!showTitleSheen) {
         Brush.horizontalGradient(listOf(cardBg, cardBg))
     } else if (isSelected) {

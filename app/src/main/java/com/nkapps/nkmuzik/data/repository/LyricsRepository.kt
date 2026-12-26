@@ -14,7 +14,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 interface LyricsRepository {
-    suspend fun getLyrics(title: String, artist: String): LyricsData
+    suspend fun getLyrics(title: String, artist: String, source: String = "lrclib"): LyricsData
 }
 
 @Singleton
@@ -26,7 +26,7 @@ class LyricsRepositoryImpl @Inject constructor() : LyricsRepository {
 
     private fun getLyricsBaseUrl(): String = "https://lrclib.net/api"
 
-    override suspend fun getLyrics(title: String, artist: String): LyricsData = withContext(Dispatchers.IO) {
+    override suspend fun getLyrics(title: String, artist: String, source: String): LyricsData = withContext(Dispatchers.IO) {
         val parsed = com.nkapps.nkmuzik.utils.MediaTitleParser.parse(title, artist)
         val cleanTitle = parsed.title.ifBlank { cleanSearchTerm(title) }
         val cleanArtist = if (parsed.artist != "Sanatçı" && !com.nkapps.nkmuzik.utils.MediaTitleParser.isUploaderChannelName(parsed.artist)) parsed.artist else ""
@@ -58,7 +58,7 @@ class LyricsRepositoryImpl @Inject constructor() : LyricsRepository {
             if (rawSearchResult != null) return@withContext rawSearchResult
         }
 
-        return@withContext LyricsData(isSynced = false, plainText = "Bu şarkı için söz bulunamadı.")
+        return@withContext LyricsData(isSynced = false, plainText = "Bu şarkı için söz bulunamadı (söz kaynağı ikonu) üzerinden veri kaynağını değiştir.")
     }
 
     private fun fetchLrcLibGet(title: String, artist: String): LyricsData? {

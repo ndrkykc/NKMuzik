@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -150,7 +151,7 @@ fun ArtistCard(
     onClick: () -> Unit
 ) {
     val context = LocalContext.current
-    val cardBg = MaterialTheme.colorScheme.surfaceContainer
+    val cardBg = if (showTitleSheen) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent
     val sheenBrush = if (!showTitleSheen) {
         Brush.horizontalGradient(listOf(cardBg, cardBg))
     } else {
@@ -238,7 +239,7 @@ fun AlbumCard(
     onClick: () -> Unit
 ) {
     val context = LocalContext.current
-    val cardBg = MaterialTheme.colorScheme.surfaceContainer
+    val cardBg = if (showTitleSheen) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent
     val sheenBrush = if (!showTitleSheen) {
         Brush.horizontalGradient(listOf(cardBg, cardBg))
     } else {
@@ -327,7 +328,7 @@ fun FolderCard(
     onClick: () -> Unit
 ) {
     val context = LocalContext.current
-    val cardBg = MaterialTheme.colorScheme.surfaceContainer
+    val cardBg = if (showTitleSheen) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent
     val sheenBrush = if (!showTitleSheen) {
         Brush.horizontalGradient(listOf(cardBg, cardBg))
     } else {

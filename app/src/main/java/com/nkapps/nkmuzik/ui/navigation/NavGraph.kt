@@ -124,6 +124,9 @@ fun AppNavHost(
                 searchViewModel = viewModel,
                 onPlayTrack = { localTrack ->
                     viewModel.playLocalTrack(localTrack)
+                },
+                onNavigateToCategoryDetail = { artistName ->
+                    navController.navigate(Screen.CategoryDetail(artistName))
                 }
             )
         }

@@ -231,12 +231,13 @@
     <string name="view_mode_kolay">Kolay Görünüm</string>
 
     <!-- Title View -->
-    <string name="title_view_setting">Başlık Görünümü</string>
-    <string name="title_view_icons_enabled">Simge ve başlık yazısı aktif</string>
-    <string name="title_view_icons_disabled">Yalnızca başlık yazısı aktif</string>
-    <string name="title_sheen_setting">Başlık &amp; Kart Gölge Geçişi</string>
-    <string name="title_sheen_enabled">Başlıklar ve medya kartlarında yumuşak geçişli gölge efekti aktif</string>
-    <string name="title_sheen_disabled">Düz tonlu sade kartlar ve başlıklar aktif</string>
+    <string name="title_sheen_setting">Medya Kart Görünümü</string>
+    <string name="title_sheen_enabled">Medya ögeleri kutulu kart görünümünde listelenir</string>
+    <string name="title_sheen_disabled">Medya ögeleri düz zeminde sade olarak listelenir</string>
+
+    <string name="search_duration_filter_setting">Arama Süre &amp; İçerik Filtresi</string>
+    <string name="search_duration_filter_enabled">35sn altı ve 10dk üzeri içerikler filtrelenir</string>
+    <string name="search_duration_filter_disabled">Tüm video, albüm ve uzun yayınlar filtrelenmeden listelenir</string>
 
     <!-- Pro Settings & Extra Settings -->
     <string name="bottom_nav_setting">Alt Menü Çubuğu</string>
@@ -278,7 +279,7 @@
     <string name="explore_moods_and_genres">Ruh halleri ve türler</string>
     <string name="explore_moods_and_moments">Ruh halleri ve anlar</string>
     <string name="explore_genres">Türler</string>
-    <string name="favorite_songs_tab">Beğenilen Şarkılar</string>
+    <string name="favorite_songs_tab">Beğenilenler</string>
     <string name="no_internet_connection">İnternet Bağlantısı Yok</string>
 
     <!-- Moods -->

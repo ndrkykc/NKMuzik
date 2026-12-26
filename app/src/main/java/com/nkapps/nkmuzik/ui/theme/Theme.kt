@@ -117,7 +117,7 @@ fun NKMüzikTheme(
         themeMode == ThemeMode.NIGHT_BLUE -> NightBlueColorScheme
         themeMode == ThemeMode.DARK -> DarkColorScheme
         themeMode == ThemeMode.LIGHT -> LightColorScheme
-        else -> if (darkTheme) NightBlueColorScheme else LightColorScheme
+        else -> if (darkTheme) DarkColorScheme else LightColorScheme
     }
 
     MaterialTheme(

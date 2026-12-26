@@ -169,96 +169,46 @@ fun AboutScreen(
                     listOf(
                         ChangelogItemData(
                             icon = Icons.Rounded.Tune,
-                            title = "🎛️ Easy & Professional Modes",
-                            description = "Added simplified Easy Mode and advanced Professional Mode options."
-                        ),
-                        ChangelogItemData(
-                            icon = Icons.Rounded.PhonelinkSetup,
-                            title = "🌐 Dynamic Online Home",
-                            description = "Introduced an Online Home Screen that dynamically updates based on your listening habits and chosen artists."
-                        ),
-                        ChangelogItemData(
-                            icon = Icons.Rounded.ViewAgenda,
-                            title = "📱 Bottom Navigation Bar",
-                            description = "Added flexible bottom navigation bar layout options."
-                        ),
-                        ChangelogItemData(
-                            icon = Icons.Rounded.OndemandVideo,
-                            title = "🎬 Music / Video Modes",
-                            description = "Enabled seamless one-tap switching between Music and Video playback modes."
+                            title = "🎶 Lyrics Support",
+                            description = "Live and synced lyrics viewing feature added from various sources (LRCLIB, Genius, Musixmatch)."
                         ),
                         ChangelogItemData(
                             icon = Icons.Rounded.Person,
-                            title = "🎤 Artist & Album Pages",
-                            description = "Added direct navigation to dedicated artist and album detail pages."
-                        ),
-                        ChangelogItemData(
-                            icon = Icons.Rounded.DarkMode,
-                            title = "🖤 Pure Black Dark Theme",
-                            description = "Added AMOLED pitch-black background with high-contrast Dark Mode."
+                            title = "🎤 Artist Detail Revamped",
+                            description = "Artist profile pages completely redesigned with a more modern and comprehensive layout."
                         ),
                         ChangelogItemData(
                             icon = Icons.Rounded.AutoAwesome,
-                            title = "📻 Personalized Mixes & Radios",
-                            description = "Integrated custom track mixes, artist radios, and discovery feeds."
+                            title = "✨ Visual Improvements Made",
+                            description = "General visual improvements applied throughout the app."
                         ),
                         ChangelogItemData(
-                            icon = Icons.Rounded.ColorLens,
-                            title = "🎭 Moods & Genre Filters",
-                            description = "Added filters like All, Energetic, Upbeat, Relaxing, Party, Sad, and Workout."
-                        ),
-                        ChangelogItemData(
-                            icon = Icons.Rounded.SortByAlpha,
-                            title = "✨ Language & Visual Enhancements",
-                            description = "Applied complete English & Turkish localization and UI improvements."
+                            icon = Icons.Rounded.ViewAgenda,
+                            title = "🔍 Artists Added to Search Suggestions",
+                            description = "Artist profiles are now included along with songs in search results."
                         )
                     )
                 } else {
                     listOf(
                         ChangelogItemData(
                             icon = Icons.Rounded.Tune,
-                            title = "🎛️ Kolay ve Profesyonel Kullanım",
-                            description = "Sadeleştirilmiş Kolay Kullanım ve gelişmiş Profesyonel Kullanım modları eklendi."
-                        ),
-                        ChangelogItemData(
-                            icon = Icons.Rounded.PhonelinkSetup,
-                            title = "🌐 Çevrim İçi Ana Sayfa",
-                            description = "Uygulamaya ilk kez eklenen Çevrim İçi Ana Sayfa ekranı ile dinleme alışkanlıklarınıza ve seçtiğiniz sanatçılara göre dinamik olarak yenilenen akıllı akış sunuldu."
-                        ),
-                        ChangelogItemData(
-                            icon = Icons.Rounded.ViewAgenda,
-                            title = "📱 Alt Menü Çubuğu Düzeni",
-                            description = "Esnek gezinme ve gelişmiş alt menü çubuğu seçeneği eklendi."
-                        ),
-                        ChangelogItemData(
-                            icon = Icons.Rounded.OndemandVideo,
-                            title = "🎬 Müzik / Video Modları",
-                            description = "Medya oynatıcıda Müzik ve Video modları arasında tek tıkla geçiş imkanı getirildi."
+                            title = "🎶 Şarkı Sözü Desteği",
+                            description = "Farklı kaynaklardan (LRCLIB, Genius, Musixmatch) canlı ve senkronize şarkı sözü okuma özelliği eklendi."
                         ),
                         ChangelogItemData(
                             icon = Icons.Rounded.Person,
-                            title = "🎤 Sanatçı ve Albüm Sayfaları",
-                            description = "Şarkılardan ve menülerden doğrudan sanatçı ve albüm detay sayfalarına erişim sağlandı."
-                        ),
-                        ChangelogItemData(
-                            icon = Icons.Rounded.DarkMode,
-                            title = "🖤 Koyu Siyah Tema",
-                            description = "AMOLED siyah arka plan ve yüksek kontrastlı Koyu Tema seçeneği eklendi."
+                            title = "🎤 Sanatçı Detayı Yenilendi",
+                            description = "Sanatçı profil sayfaları daha modern ve kapsamlı bir tasarımla baştan aşağı yenilendi."
                         ),
                         ChangelogItemData(
                             icon = Icons.Rounded.AutoAwesome,
-                            title = "📻 Sana Özel Miksler & Radyolar",
-                            description = "Kullanıcıya özel sanatçı miksleri, şarkı radyoları ve keşif listeleri entegre edildi."
+                            title = "✨ Görsel İyileştirmeler Yapıldı",
+                            description = "Uygulama genelinde görsel iyileştirmeler yapıldı."
                         ),
                         ChangelogItemData(
-                            icon = Icons.Rounded.ColorLens,
-                            title = "🎭 Ruh Halleri & Tür Filtreleri",
-                            description = "Tümü, Enerjik, Keyifli, Rahatlama, Parti, Hüzünlü, Antrenman gibi gelişmiş tür filtreleri eklendi."
-                        ),
-                        ChangelogItemData(
-                            icon = Icons.Rounded.SortByAlpha,
-                            title = "✨ Dil ve Görsel İyileştirmeler",
-                            description = "Eksiksiz Türkçe & İngilizce dil desteği ve arayüz iyileştirmeleri yapıldı."
+                            icon = Icons.Rounded.ViewAgenda,
+                            title = "🔍 Arama Önerilerine Sanatçılar Eklendi",
+                            description = "Arama sonuçlarında şarkılarla birlikte sanatçı profilleri de eklendi."
                         )
                     )
                 }

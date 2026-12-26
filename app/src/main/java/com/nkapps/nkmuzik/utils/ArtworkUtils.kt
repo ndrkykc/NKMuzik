@@ -19,7 +19,23 @@ class SquareCropTransformation : Transformation {
     override val cacheKey: String = "SquareCropTransformation"
 
     override suspend fun transform(input: Bitmap, size: Size): Bitmap {
-        return ArtworkUtils.cropCenterSquare(input)
+        val isHardware = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
+                input.config == Bitmap.Config.HARDWARE
+        val softwareBitmap = if (isHardware) {
+            try {
+                input.copy(Bitmap.Config.ARGB_8888, false)
+            } catch (_: Exception) {
+                null
+            }
+        } else {
+            input
+        }
+        val target = softwareBitmap ?: input
+        val result = ArtworkUtils.cropCenterSquare(target)
+        if (softwareBitmap != null && softwareBitmap != input && softwareBitmap != result) {
+            try { softwareBitmap.recycle() } catch (_: Exception) {}
+        }
+        return result
     }
 }
 
@@ -328,6 +344,7 @@ object ArtworkUtils {
 
         val builder = ImageRequest.Builder(context)
             .data(primaryModel)
+            .allowHardware(false)
             .error(fallbackDrawableRes)
             .crossfade(true)
 

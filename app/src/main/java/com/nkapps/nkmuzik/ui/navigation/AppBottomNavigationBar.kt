@@ -31,6 +31,8 @@ import com.nkapps.nkmuzik.ui.common.ShortHandleSearchIcon
 import com.nkapps.nkmuzik.ui.common.ShortHandleSearchIconFilled
 import com.nkapps.nkmuzik.ui.theme.DeepNightBlue
 import com.nkapps.nkmuzik.ui.theme.DeepNightBlueLight
+import com.nkapps.nkmuzik.ui.theme.PureBlackBackground
+import com.nkapps.nkmuzik.ui.theme.PureBlackSurface
 import com.nkapps.nkmuzik.ui.theme.MysticGoldMat
 
 data class BottomNavItem(
@@ -73,11 +75,10 @@ fun AppBottomNavigationBar(
         )
     )
 
-    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val navContainerColor = if (isDarkTheme) {
-        DeepNightBlueLight.copy(alpha = 0.95f)
-    } else {
-        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.95f)
+    val navContainerColor = when (MaterialTheme.colorScheme.background) {
+        DeepNightBlue -> DeepNightBlueLight.copy(alpha = 0.95f)
+        PureBlackBackground -> PureBlackSurface.copy(alpha = 0.95f)
+        else -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.95f)
     }
 
     NavigationBar(

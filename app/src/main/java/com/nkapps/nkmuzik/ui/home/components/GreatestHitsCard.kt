@@ -285,7 +285,7 @@ fun GreatestHitsSection(
 ) {
     if (sections.isEmpty()) return
 
-    var isExpanded by remember { mutableStateOf(false) }
+    var isExpanded by remember { mutableStateOf(true) }
 
     Column(
         modifier = modifier.fillMaxWidth()
@@ -294,7 +294,7 @@ fun GreatestHitsSection(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable { isExpanded = !isExpanded }
-                .padding(start = 16.dp, end = 12.dp, top = 20.dp, bottom = 10.dp),
+                .padding(start = 16.dp, end = 12.dp, top = 4.dp, bottom = 6.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -307,17 +307,12 @@ fun GreatestHitsSection(
                 color = MaterialTheme.colorScheme.onBackground
             )
 
-            IconButton(
-                onClick = { isExpanded = !isExpanded },
-                modifier = Modifier.size(32.dp)
-            ) {
-                Icon(
-                    imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                    contentDescription = if (isExpanded) "Daralt" else "Genişlet",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
+            Icon(
+                imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                contentDescription = if (isExpanded) "Daralt" else "Genişlet",
+                tint = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.size(26.dp)
+            )
         }
 
         AnimatedVisibility(

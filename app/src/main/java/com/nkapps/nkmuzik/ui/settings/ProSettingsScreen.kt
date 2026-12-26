@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.ColorLens
 import androidx.compose.material.icons.rounded.Gradient
 import androidx.compose.material.icons.rounded.PhonelinkSetup
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material3.AlertDialog
@@ -47,6 +48,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -65,15 +67,27 @@ fun ProSettingsScreen(
 ) {
     val dynamicColor by viewModel.dynamicColor.collectAsState()
     val usageMode by viewModel.usageMode.collectAsState()
+    val themeMode by viewModel.themeMode.collectAsState()
+    val isProOnboardingCompleted by viewModel.isProOnboardingCompleted.collectAsState()
     val useBottomNavBar by viewModel.useBottomNavBar.collectAsState()
-    val showTitleIcons by viewModel.showTitleIcons.collectAsState()
     val showTitleSheen by viewModel.showTitleSheen.collectAsState()
     val miniPlayerFullStyle by viewModel.miniPlayerFullStyle.collectAsState()
     val isOnlineHomeLayoutEnabled by viewModel.isOnlineHomeLayoutEnabled.collectAsState()
+    val showSearchArtistHeroCard by viewModel.showSearchArtistHeroCard.collectAsState()
+
+    var showProOnboardingDialog by remember { mutableStateOf(false) }
+
+    val onSelectProMode = {
+        if (!isProOnboardingCompleted) {
+            showProOnboardingDialog = true
+        } else {
+            viewModel.setUsageMode(AppUsageMode.PRO)
+        }
+    }
 
     val isKolayAppMode = usageMode == AppUsageMode.KOLAY
 
-    val cardBackgroundColor = MaterialTheme.colorScheme.surfaceContainer
+    val cardBackgroundColor = Color.Transparent
     val cardIconTint = if (dynamicColor) {
         MaterialTheme.colorScheme.primary
     } else {
@@ -186,7 +200,7 @@ fun ProSettingsScreen(
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { viewModel.setUsageMode(AppUsageMode.PRO) }
+                    .clickable { onSelectProMode() }
             ) {
                 Row(
                     modifier = Modifier
@@ -196,7 +210,7 @@ fun ProSettingsScreen(
                 ) {
                     RadioButton(
                         selected = isProSelected,
-                        onClick = { viewModel.setUsageMode(AppUsageMode.PRO) },
+                        onClick = { onSelectProMode() },
                         colors = RadioButtonDefaults.colors(selectedColor = cardIconTint)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
@@ -328,13 +342,16 @@ fun ProSettingsScreen(
                     }
                 }
 
-                // 1. BAŞLIK GÖRÜNÜMÜ (TITLE VIEW ICONS)
+                // 2. ARAMA SANATÇI ÖNERİ KARTI
+                val isHeroCardEligible = useBottomNavBar
                 Surface(
                     shape = MaterialTheme.shapes.medium,
                     color = cardBackgroundColor,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { viewModel.setShowTitleIcons(!showTitleIcons) }
+                        .clickable(enabled = isHeroCardEligible) {
+                            viewModel.setShowSearchArtistHeroCard(!showSearchArtistHeroCard)
+                        }
                 ) {
                     Row(
                         modifier = Modifier
@@ -348,29 +365,35 @@ fun ProSettingsScreen(
                             modifier = Modifier.weight(1f)
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.ViewAgenda,
+                                imageVector = Icons.Rounded.Person,
                                 contentDescription = null,
-                                tint = cardIconTint,
+                                tint = if (isHeroCardEligible) cardIconTint else cardIconTint.copy(alpha = 0.4f),
                                 modifier = Modifier.size(24.dp)
                             )
                             Spacer(modifier = Modifier.width(16.dp))
                             Column {
                                 Text(
-                                    text = stringResource(R.string.title_view_setting),
+                                    text = "Arama Sanatçı Öneri Kartı",
                                     style = settingTitleStyle,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = if (isHeroCardEligible) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
                                 )
+                                val subtitleStr = when {
+                                    !isHeroCardEligible -> "Yalnızca Alt Menü Barı aktifken kullanılabilir."
+                                    showSearchArtistHeroCard -> "Aramalarda en üstte HD sanatçı profil kartı gösterilir."
+                                    else -> "Devre dışı bırakıldı (Gösterilmeyecek)."
+                                }
                                 Text(
-                                    text = if (showTitleIcons) stringResource(R.string.title_view_icons_enabled) else stringResource(R.string.title_view_icons_disabled),
+                                    text = subtitleStr,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = if (isHeroCardEligible) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                                 )
                             }
                         }
                         Switch(
-                            checked = showTitleIcons,
+                            checked = showSearchArtistHeroCard && isHeroCardEligible,
+                            enabled = isHeroCardEligible,
                             onCheckedChange = { isChecked ->
-                                viewModel.setShowTitleIcons(isChecked)
+                                viewModel.setShowSearchArtistHeroCard(isChecked)
                             },
                             colors = switchColors
                         )
@@ -583,5 +606,19 @@ fun ProSettingsScreen(
                 }
             }
         }
+    }
+
+    if (showProOnboardingDialog) {
+        com.nkapps.nkmuzik.ui.home.components.ProOnboardingDialog(
+            currentTheme = themeMode,
+            onThemeChanged = { mode -> viewModel.setThemeMode(mode) },
+            onModeSelected = { mode -> viewModel.setUsageMode(mode) },
+            initialStep = 2,
+            onComplete = { artists, genres, isOnlineLayoutEnabled ->
+                viewModel.setUsageMode(AppUsageMode.PRO)
+                viewModel.saveProPreferences(artists, genres, isOnlineLayoutEnabled)
+                showProOnboardingDialog = false
+            }
+        )
     }
 }

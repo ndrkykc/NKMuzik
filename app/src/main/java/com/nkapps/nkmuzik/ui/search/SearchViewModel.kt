@@ -303,7 +303,7 @@ class SearchViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     val isCoverDynamicColorEnabled: StateFlow<Boolean> = themePreferences.isCoverDynamicColorEnabled
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
     val miniPlayerFullStyle: StateFlow<Boolean> = themePreferences.miniPlayerFullStyle
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
@@ -315,18 +315,27 @@ class SearchViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
     val usageMode: StateFlow<com.nkapps.nkmuzik.data.preferences.AppUsageMode> = themePreferences.usageMode
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), com.nkapps.nkmuzik.data.preferences.AppUsageMode.PRO)
-
-    val showTitleIcons: StateFlow<Boolean> = themePreferences.showTitleIcons
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, com.nkapps.nkmuzik.data.preferences.AppUsageMode.PRO)
 
     val showTitleSheen: StateFlow<Boolean> = themePreferences.showTitleSheen
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
-
-
     val useBottomNavBar: StateFlow<Boolean> = themePreferences.useBottomNavBar
+        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    val showSearchArtistHeroCard: StateFlow<Boolean> = themePreferences.showSearchArtistHeroCard
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+    val isSearchArtistHeroCardEnabled: StateFlow<Boolean> = combine(
+        usageMode,
+        useBottomNavBar,
+        showSearchArtistHeroCard
+    ) { mode, useBottomNav, showHero ->
+        mode == com.nkapps.nkmuzik.data.preferences.AppUsageMode.PRO && useBottomNav && showHero
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    private val _artistHeroCardData = MutableStateFlow<com.nkapps.nkmuzik.data.repository.ArtistHeroCardData?>(null)
+    val artistHeroCardData: StateFlow<com.nkapps.nkmuzik.data.repository.ArtistHeroCardData?> = _artistHeroCardData.asStateFlow()
 
     val isProOnboardingCompleted: StateFlow<Boolean> = themePreferences.isProOnboardingCompleted
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
@@ -336,6 +345,51 @@ class SearchViewModel @Inject constructor(
 
     val onlineTrackPlayCount: StateFlow<Long> = themePreferences.onlineTrackPlayCount
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0L)
+
+    val favoriteArtists: StateFlow<Set<String>> = themePreferences.favoriteArtists
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
+
+    private val _favoriteArtistImages = MutableStateFlow<Map<String, String>>(emptyMap())
+    val favoriteArtistImages: StateFlow<Map<String, String>> = _favoriteArtistImages.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            favoriteArtists.collect { artists ->
+                val currentMap = _favoriteArtistImages.value.toMutableMap()
+                val missing = artists.filter { !currentMap.containsKey(it) || currentMap[it].isNullOrBlank() }
+                if (missing.isNotEmpty()) {
+                    missing.forEach { artistName ->
+                        try {
+                            val heroData = innerTubeRepository.fetchDeezerArtistHeroCard(artistName)
+                            if (heroData != null && heroData.imageUrl.isNotBlank()) {
+                                currentMap[artistName] = heroData.imageUrl
+                            }
+                        } catch (_: Exception) {}
+                    }
+                    _favoriteArtistImages.value = currentMap.toMap()
+                }
+            }
+        }
+    }
+
+    fun isFavoriteArtist(artistName: String): Boolean {
+        if (artistName.isBlank()) return false
+        val normalized = artistName.trim()
+        return favoriteArtists.value.any { it.equals(normalized, ignoreCase = true) }
+    }
+
+    fun toggleFavoriteArtist(artistName: String) {
+        if (artistName.isBlank()) return
+        val currentlyFav = isFavoriteArtist(artistName)
+        viewModelScope.launch {
+            themePreferences.toggleFavoriteArtist(artistName)
+            _toastMessage.value = if (currentlyFav) {
+                "$artistName beğenilenlerden çıkarıldı"
+            } else {
+                "$artistName beğenilenlere eklendi"
+            }
+        }
+    }
 
     val isOnlineHomeLayoutEnabled: StateFlow<Boolean> = themePreferences.isOnlineHomeLayoutEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
@@ -367,6 +421,9 @@ class SearchViewModel @Inject constructor(
 
     private val _openFullPlayerEvent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val openFullPlayerEvent: SharedFlow<Unit> = _openFullPlayerEvent.asSharedFlow()
+
+    private val _openCategoryDetailEvent = MutableSharedFlow<String>(extraBufferCapacity = 1)
+    val openCategoryDetailEvent: SharedFlow<String> = _openCategoryDetailEvent.asSharedFlow()
 
     fun toggleMixHeroExpand() {
         _isMixHeroExpanded.value = !_isMixHeroExpanded.value
@@ -403,7 +460,8 @@ class SearchViewModel @Inject constructor(
     }
 
     fun openMixDetailWithLazyFetch(mixDetail: MixDetailData) {
-        if (mixDetail.tracks.isNotEmpty()) {
+        val hasNonYouTubeTracks = mixDetail.tracks.any { !ArtworkUtils.isYouTubeVideoId(it.videoId) }
+        if (mixDetail.tracks.isNotEmpty() && !hasNonYouTubeTracks) {
             openMixDetail(mixDetail)
             return
         }
@@ -411,7 +469,7 @@ class SearchViewModel @Inject constructor(
         val playlistUrl = mixDetail.seedTrack?.url ?: ""
         val browseId = mixDetail.seedTrack?.videoId ?: playlistUrl
 
-        if (playlistUrl.isBlank() && browseId.isBlank()) {
+        if (playlistUrl.isBlank() && browseId.isBlank() && mixDetail.tracks.isEmpty()) {
             openMixDetail(mixDetail)
             return
         }
@@ -419,12 +477,16 @@ class SearchViewModel @Inject constructor(
         viewModelScope.launch {
             _isLoadingCategoryDetail.value = true
             try {
-                var fetchedTracks = innerTubeRepository.fetchAlbumTracksViaInnerTube(
-                    browseId = browseId,
-                    albumTitle = mixDetail.title,
-                    artistName = mixDetail.seedTrack?.uploaderName ?: mixDetail.title,
-                    coverUrl = mixDetail.thumbnailUrl
-                )
+                var fetchedTracks = if (mixDetail.tracks.isNotEmpty()) {
+                    mixDetail.tracks
+                } else {
+                    innerTubeRepository.fetchAlbumTracksViaInnerTube(
+                        browseId = browseId,
+                        albumTitle = mixDetail.title,
+                        artistName = mixDetail.seedTrack?.uploaderName ?: mixDetail.title,
+                        coverUrl = mixDetail.thumbnailUrl
+                    )
+                }
 
                 if (fetchedTracks.isEmpty() && playlistUrl.isNotBlank()) {
                     fetchedTracks = searchRepository.fetchPlaylistTracks(playlistUrl)
@@ -490,6 +552,7 @@ class SearchViewModel @Inject constructor(
     }
 
     fun navigateToTrackArtist(track: OnlineSearchResultDto) {
+        closeMixDetail()
         val cleanArtist = track.uploaderName.ifBlank { "" }
             .replace("VEVO", "", ignoreCase = true)
             .replace("Official", "", ignoreCase = true)
@@ -507,50 +570,8 @@ class SearchViewModel @Inject constructor(
 
         if (artistName.isBlank()) return
 
-        android.widget.Toast.makeText(getApplication(), "$artistName aranıyor...", android.widget.Toast.LENGTH_SHORT).show()
-
-        viewModelScope.launch {
-            _isLoadingCategoryDetail.value = true
-            try {
-                val query = "$artistName şarkıları"
-                val results = searchRepository.searchOnline(query).first()
-
-                val sanitizedTracks = results
-                    .filter { it.videoId.isNotBlank() }
-                    .filterNot { tr ->
-                        val t = tr.title.lowercase(java.util.Locale.ROOT)
-                        t.contains("full album") || t.contains("non stop mix") || t.contains("tüm şarkıları")
-                    }
-                    .map { tr ->
-                        val cleanT = sanitizeIndividualTrackTitle(tr.title, artistName)
-                        tr.copy(title = cleanT)
-                    }
-                    .distinctBy { it.videoId }
-
-                val finalTracks = if (sanitizedTracks.isNotEmpty()) sanitizedTracks else (if (results.isNotEmpty()) results else listOf(track))
-
-                val artistDetail = MixDetailData(
-                    title = artistName,
-                    subtitle = "Sanatçı • ${finalTracks.size} popüler şarkı",
-                    thumbnailUrl = finalTracks.firstOrNull()?.thumbnailUrl?.ifBlank { track.thumbnailUrl } ?: track.thumbnailUrl,
-                    seedTrack = finalTracks.firstOrNull { it.videoId == track.videoId } ?: finalTracks.firstOrNull() ?: track,
-                    tracks = finalTracks
-                )
-
-                openMixDetail(artistDetail)
-            } catch (_: Exception) {
-                val fallbackDetail = MixDetailData(
-                    title = artistName,
-                    subtitle = "Sanatçı • 1 şarkı",
-                    thumbnailUrl = track.thumbnailUrl,
-                    seedTrack = track,
-                    tracks = listOf(track)
-                )
-                openMixDetail(fallbackDetail)
-            } finally {
-                _isLoadingCategoryDetail.value = false
-            }
-        }
+        loadCategoryDetail(artistName)
+        _openCategoryDetailEvent.tryEmit(artistName)
     }
 
     fun navigateToTrackAlbum(track: OnlineSearchResultDto) {
@@ -564,6 +585,14 @@ class SearchViewModel @Inject constructor(
         viewModelScope.launch {
             _isLoadingCategoryDetail.value = true
             try {
+                // 1. Primary: Deezer Official Album lookup for exact track
+                val dzAlbum = innerTubeRepository.fetchDeezerTrackAlbum(artist, title)
+                if (dzAlbum != null && dzAlbum.tracks.isNotEmpty()) {
+                    openMixDetail(dzAlbum)
+                    return@launch
+                }
+
+                // 2. Secondary Fallback: Playlist search
                 val query = if (artist.isNotBlank()) "$artist $title album" else "$title album"
                 val fetchedTracks = searchRepository.searchAndFetchOfficialPlaylist(query)
                 val finalTracks = if (fetchedTracks.isNotEmpty()) fetchedTracks else listOf(track)
@@ -868,6 +897,11 @@ class SearchViewModel @Inject constructor(
     fun loadProHomeContent(seedTrack: OnlineSearchResultDto? = null, forceRefresh: Boolean = false) {
         viewModelScope.launch {
             try {
+                if (!themePreferences.isFirstLaunchModeSelected.first()) {
+                    _isLoadingProHomeContent.value = false
+                    return@launch
+                }
+
                 val isOnlineHomeEnabled = themePreferences.isOnlineHomeLayoutEnabled.first()
                 if (!isOnlineHomeEnabled) {
                     _seedMixSections.value = emptyList()
@@ -1147,6 +1181,7 @@ class SearchViewModel @Inject constructor(
 
     fun loadGreatestHitsContent(forceRefresh: Boolean = false) {
         viewModelScope.launch {
+            if (!themePreferences.isFirstLaunchModeSelected.first()) return@launch
             if (!forceRefresh && _greatestHitsSections.value.isNotEmpty()) return@launch
 
             data class HitCollectionConfig(
@@ -1214,69 +1249,57 @@ class SearchViewModel @Inject constructor(
     val isLoadingCategoryDetail: StateFlow<Boolean> = _isLoadingCategoryDetail.asStateFlow()
 
     fun loadCategoryDetail(categoryName: String, forceRefresh: Boolean = false) {
-        if (!forceRefresh && _categoryDetailData.value?.categoryName == categoryName && _categoryDetailData.value?.songs?.isNotEmpty() == true && _categoryDetailData.value?.officialAlbums?.isNotEmpty() == true) {
+        if (!forceRefresh && _categoryDetailData.value?.categoryName == categoryName && _categoryDetailData.value?.songs?.isNotEmpty() == true) {
             return
         }
 
-        if (forceRefresh || _categoryDetailData.value?.categoryName != categoryName) {
-            _categoryDetailData.value = null
-        }
+        _categoryDetailData.value = null
+        _artistHeroCardData.value = null
 
         _isLoadingCategoryDetail.value = true
         viewModelScope.launch {
             try {
-                val isNewReleases = categoryName.contains("Yeni Çıkanlar", ignoreCase = true)
-                val isTopCharts = categoryName.contains("Top 100", ignoreCase = true)
+                val cleanCategory = categoryName
 
-                val (songQuery, playlistQuery) = when {
-                    isNewReleases -> Pair(
-                        "Yeni çıkan Türkçe single ve albümler 2025 official audio",
-                        "Yeni Çıkan Şarkılar ve Albümler"
-                    )
-                    isTopCharts -> Pair(
-                        "Türkiye Top 100 trend hit şarkılar official audio",
-                        "Türkiye Top 100 Resmi Müzik Listesi"
-                    )
-                    else -> Pair(
-                        "$categoryName official audio stüdyo kaydı",
-                        "$categoryName resmi çalma listesi"
-                    )
+                val parsed = com.nkapps.nkmuzik.utils.MediaTitleParser.parse(categoryName, "")
+                val targetArtist = if (parsed.artist.isNotBlank() && parsed.artist != "Sanatçı") parsed.artist else categoryName
+                launch {
+                    try {
+                        _artistHeroCardData.value = innerTubeRepository.fetchDeezerArtistHeroCard(targetArtist)
+                    } catch (_: Exception) {}
                 }
 
-                val playlistDeferred = async { searchRepository.searchAndFetchOfficialPlaylist(playlistQuery) }
-                val searchDeferred = async { searchRepository.searchOnline(songQuery).first() }
+                val (songQuery, playlistQuery, fallbackSongQuery, albumCategory) = arrayOf(
+                    "$categoryName official audio",
+                    categoryName,
+                    "$categoryName şarkıları",
+                    categoryName
+                )
+
+                val playlistDeferred = async {
+                    kotlinx.coroutines.withTimeoutOrNull(5000L) {
+                        runCatching { searchRepository.searchAndFetchOfficialPlaylist(playlistQuery) }.getOrDefault(emptyList())
+                    } ?: emptyList()
+                }
+                val searchDeferred = async {
+                    kotlinx.coroutines.withTimeoutOrNull(5000L) {
+                        runCatching { searchRepository.searchOnline(songQuery).first() }.getOrDefault(emptyList())
+                    } ?: emptyList()
+                }
                 val albumsDeferred = async {
-                    if (!isNewReleases && !isTopCharts) {
-                        innerTubeRepository.fetchOfficialAlbumsViaInnerTube(categoryName)
-                    } else emptyList()
+                    kotlinx.coroutines.withTimeoutOrNull(5000L) {
+                        runCatching { innerTubeRepository.fetchOfficialAlbumsViaInnerTube(albumCategory) }.getOrDefault(emptyList())
+                    } ?: emptyList()
                 }
 
                 val officialPlaylistTracks = playlistDeferred.await()
-                val searchTracks = searchDeferred.await()
+                var searchTracks = searchDeferred.await()
+                if (searchTracks.isEmpty()) {
+                    searchTracks = kotlinx.coroutines.withTimeoutOrNull(4000L) {
+                        runCatching { searchRepository.searchOnline(fallbackSongQuery).first() }.getOrDefault(emptyList())
+                    } ?: emptyList()
+                }
                 val officialAlbums = albumsDeferred.await()
-
-                val combinedCandidates = mutableListOf<OnlineSearchResultDto>()
-                if (officialPlaylistTracks.isNotEmpty()) {
-                    combinedCandidates.addAll(officialPlaylistTracks)
-                }
-                combinedCandidates.addAll(searchTracks)
-
-                val uniqueSongs = combinedCandidates.filter { it.videoId.isNotBlank() }.distinctBy { it.videoId }
-
-                // Ensure artist diversity so no single artist/channel dominates the list
-                val diverseSongs = mutableListOf<OnlineSearchResultDto>()
-                val artistCountMap = mutableMapOf<String, Int>()
-
-                for (track in uniqueSongs) {
-                    val artistKey = track.uploaderName.lowercase().trim()
-                    val count = artistCountMap.getOrDefault(artistKey, 0)
-                    if (count < 2) {
-                        diverseSongs.add(track)
-                        artistCountMap[artistKey] = count + 1
-                    }
-                }
-
-                val finalSongs = if (diverseSongs.size >= 16) diverseSongs else uniqueSongs
 
                 val featuredSections = mutableListOf<YouTubeMixSection>()
                 if (officialPlaylistTracks.isNotEmpty()) {
@@ -1289,11 +1312,40 @@ class SearchViewModel @Inject constructor(
                                 subtitle = "YouTube Music • ${uniquePlaylistTracks.size} şarkı",
                                 thumbnailUrl = uniquePlaylistTracks.first().thumbnailUrl,
                                 seedTrack = uniquePlaylistTracks.first(),
-                                tracks = uniquePlaylistTracks.take(20)
+                                tracks = uniquePlaylistTracks.take(30)
                             )
                         )
                     }
                 }
+
+                val combinedCandidates = mutableListOf<OnlineSearchResultDto>()
+                if (officialPlaylistTracks.isNotEmpty()) {
+                    combinedCandidates.addAll(officialPlaylistTracks)
+                }
+                if (searchTracks.isNotEmpty()) {
+                    combinedCandidates.addAll(searchTracks)
+                }
+
+                val uniqueSongs = combinedCandidates.filter { it.videoId.isNotBlank() }.distinctBy { it.videoId }
+
+                // Ensure artist diversity so no single artist/channel dominates the list
+                val diverseSongs = mutableListOf<OnlineSearchResultDto>()
+                val artistCountMap = mutableMapOf<String, Int>()
+
+                for (track in uniqueSongs) {
+                    val artistKey = track.uploaderName.lowercase().trim()
+                    if (artistKey.isBlank() || artistKey == "youtube" || artistKey == "various artists") {
+                        diverseSongs.add(track)
+                    } else {
+                        val count = artistCountMap.getOrDefault(artistKey, 0)
+                        if (count < 2) {
+                            diverseSongs.add(track)
+                            artistCountMap[artistKey] = count + 1
+                        }
+                    }
+                }
+
+                val finalSongs = if (diverseSongs.size >= 12) diverseSongs else uniqueSongs
 
                 _categoryDetailData.value = CategoryDetailData(
                     categoryName = categoryName,
@@ -1323,6 +1375,9 @@ class SearchViewModel @Inject constructor(
     private val _moodContentSections = MutableStateFlow<List<YouTubeMixSection>>(emptyList())
     val moodContentSections: StateFlow<List<YouTubeMixSection>> = _moodContentSections.asStateFlow()
 
+    private val _moodAlbums = MutableStateFlow<List<YouTubeMixSection>>(emptyList())
+    val moodAlbums: StateFlow<List<YouTubeMixSection>> = _moodAlbums.asStateFlow()
+
     private val _isLoadingMoodContent = MutableStateFlow(false)
     val isLoadingMoodContent: StateFlow<Boolean> = _isLoadingMoodContent.asStateFlow()
 
@@ -1342,6 +1397,7 @@ class SearchViewModel @Inject constructor(
 
         if (mood == "Tümü") {
             _moodContentSections.value = emptyList()
+            _moodAlbums.value = emptyList()
             return
         }
 
@@ -1349,12 +1405,13 @@ class SearchViewModel @Inject constructor(
         val cachedForMood = _moodMap.value[mood]
         if (!cachedForMood.isNullOrEmpty()) {
             _moodContentSections.value = cachedForMood
-            return
         }
 
         viewModelScope.launch {
             _isLoadingMoodContent.value = true
             try {
+                val albumsDeferred = async { innerTubeRepository.fetchOfficialAlbumsViaInnerTube(mood) }
+
                 val queries = when (mood) {
                     "Enerjik" -> listOf(
                         "Enerjik Türkçe Pop Hitleri",
@@ -1408,6 +1465,9 @@ class SearchViewModel @Inject constructor(
                         }
                     }
                 }
+
+                val fetchedAlbums = albumsDeferred.await()
+                _moodAlbums.value = fetchedAlbums
 
                 if (sections.isNotEmpty()) {
                     val updatedMap = _moodMap.value.toMutableMap()
@@ -2084,16 +2144,23 @@ class SearchViewModel @Inject constructor(
                     _moodMap.value = decodedMoods
                 }
             } catch (_: Exception) {}
-            loadGreatestHitsContent()
+            if (themePreferences.isFirstLaunchModeSelected.first()) {
+                loadGreatestHitsContent()
+            }
         }
 
         viewModelScope.launch {
-            themePreferences.isOnlineHomeLayoutEnabled.collect { isEnabled ->
-                if (isEnabled) {
+            kotlinx.coroutines.flow.combine(
+                themePreferences.isFirstLaunchModeSelected,
+                themePreferences.isOnlineHomeLayoutEnabled
+            ) { isFirstSelected, isEnabled ->
+                Pair(isFirstSelected, isEnabled)
+            }.collect { (isFirstSelected, isEnabled) ->
+                if (isFirstSelected && isEnabled) {
                     if (_seedMixSections.value.isEmpty() && _radioMixSections.value.isEmpty() && _artistMixSections.value.isEmpty()) {
                         loadProHomeContent(forceRefresh = false)
                     }
-                } else {
+                } else if (!isEnabled) {
                     _seedMixSections.value = emptyList()
                     _radioMixSections.value = emptyList()
                     _artistMixSections.value = emptyList()
@@ -2486,12 +2553,12 @@ class SearchViewModel @Inject constructor(
         }
     }
 
-    fun loadLyricsForTrack(track: OnlineSearchResultDto) {
+    fun loadLyricsForTrack(track: OnlineSearchResultDto, source: String = "musixmatch") {
         analyticsManager.logFeatureUsed("lyrics")
         viewModelScope.launch {
             _isFetchingLyrics.value = true
-            _lyricsData.value = LyricsData(plainText = "Şarkı sözleri yükleniyor...")
-            val fetchedData = lyricsRepository.getLyrics(track.title, track.uploaderName)
+            _lyricsData.value = LyricsData(plainText = "Şarkı sözleri yükleniyor ($source)...")
+            val fetchedData = lyricsRepository.getLyrics(track.title, track.uploaderName, source)
             _lyricsData.value = fetchedData
             _isFetchingLyrics.value = false
         }
@@ -2699,9 +2766,19 @@ class SearchViewModel @Inject constructor(
         if (!networkConnectivityObserver.isCurrentlyConnected()) {
             _isSearchingOnline.value = false
             _onlineResults.value = emptyList()
+            _artistHeroCardData.value = null
             _uiState.value = SearchUiState.Error("İnternet bağlantısı yok")
             logDebug("OnlineSearch", "SearchViewModel -> UI state transition: Error(msg='İnternet bağlantısı yok')")
             return
+        }
+
+        _artistHeroCardData.value = null
+        viewModelScope.launch {
+            try {
+                _artistHeroCardData.value = innerTubeRepository.fetchDeezerArtistHeroCard(query)
+            } catch (_: Exception) {
+                _artistHeroCardData.value = null
+            }
         }
 
         searchJob?.cancel()
@@ -2724,6 +2801,23 @@ class SearchViewModel @Inject constructor(
                         _onlineResults.value = results
                         _uiState.value = SearchUiState.Success(results)
                         logDebug("OnlineSearch", "SearchViewModel -> UI state transition: Success(count=${results.size})")
+
+                        // 3-Tier Optimization: Extract dominant artist from track results
+                        val dominantArtist = results.take(8)
+                            .map { it.uploaderName.replace("VEVO", "", ignoreCase = true).replace("Official", "", ignoreCase = true).trim() }
+                            .filter { it.isNotBlank() && !it.contains("Bilinmeyen", ignoreCase = true) && !it.contains("Various", ignoreCase = true) }
+                            .groupingBy { it }
+                            .eachCount()
+                            .maxByOrNull { it.value }
+                            ?.key
+
+                        viewModelScope.launch {
+                            try {
+                                _artistHeroCardData.value = innerTubeRepository.fetchDeezerArtistHeroCard(query, dominantArtist)
+                            } catch (_: Exception) {
+                                _artistHeroCardData.value = null
+                            }
+                        }
                     } else {
                         _onlineResults.value = emptyList()
                         val errorMsg = "Sonuç bulunamadı."
@@ -3730,7 +3824,7 @@ class SearchViewModel @Inject constructor(
                 }
             }
             clearSelection()
-            _toastMessage.value = "${tracks.size} parça favorilere eklendi"
+            _toastMessage.value = "${tracks.size} parça beğenilenlere eklendi"
         }
     }
 

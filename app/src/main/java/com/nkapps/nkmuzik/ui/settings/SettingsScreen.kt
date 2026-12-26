@@ -69,7 +69,7 @@ fun SettingsScreen(
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showAboutDialog by remember { mutableStateOf(false) }
 
-    val cardBackgroundColor = MaterialTheme.colorScheme.surfaceContainer
+    val cardBackgroundColor = Color.Transparent
 
     val cardIconTint = if (dynamicColor) {
         MaterialTheme.colorScheme.primary
@@ -372,37 +372,32 @@ fun SettingsScreen(
                     )
                 }
             }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
+            Spacer(modifier = Modifier.height(32.dp))
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 12.dp),
+                    .padding(bottom = 64.dp), // Görünürlüğü artırmak için alt boşluk eklendi
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 val infoColor = if (MaterialTheme.colorScheme.background == DeepNightBlue) {
                     Color(0xFF9E9E9E)
                 } else {
-                    Color.Black
+                    MaterialTheme.colorScheme.onSurface // Her temada kesin görünen renk kullanıldı
                 }
 
                 Text(
-                    text = stringResource(R.string.app_version, "v${com.nkapps.nkmuzik.BuildConfig.VERSION_NAME}"),
-                    color = infoColor,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    text = "NK Müzik v${com.nkapps.nkmuzik.BuildConfig.VERSION_NAME}",
+                    style = MaterialTheme.typography.titleMedium, // Daha büyük yazı
+                    color = infoColor.copy(alpha = 0.8f)
                 )
-
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(16.dp)) // Aradaki mesafe açıldı
                 Image(
                     painter = painterResource(R.drawable.ic_dev_signature),
                     contentDescription = "Geliştirici İmzası",
                     contentScale = ContentScale.Fit,
                     colorFilter = ColorFilter.tint(infoColor),
                     modifier = Modifier
-                        .height(36.dp)
+                        .height(56.dp) // İmza bariz şekilde büyütüldü
                         .clickable { showAboutDialog = true }
                 )
             }

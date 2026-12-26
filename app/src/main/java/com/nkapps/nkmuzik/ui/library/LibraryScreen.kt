@@ -23,6 +23,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
@@ -324,15 +325,17 @@ fun LibraryScreen(
     onPlayTrack: (LocalTrack) -> Unit,
     searchViewModel: SearchViewModel = hiltViewModel(),
     libraryViewModel: LibraryViewModel = hiltViewModel(),
-    onNavigateToSettings: (() -> Unit)? = null
+    onNavigateToSettings: (() -> Unit)? = null,
+    onNavigateToCategoryDetail: ((String) -> Unit)? = null
 ) {
     val listState = rememberLazyListState()
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
     val context = LocalContext.current
 
+    val favoriteArtists by searchViewModel.favoriteArtists.collectAsState()
+    val favoriteArtistImages by searchViewModel.favoriteArtistImages.collectAsState()
     val useBottomNavBar by searchViewModel.useBottomNavBar.collectAsState()
-    val showTitleIcons by searchViewModel.showTitleIcons.collectAsState()
     val showTitleSheen by searchViewModel.showTitleSheen.collectAsState()
     val themeMode by searchViewModel.themeMode.collectAsState()
     val enableOnlineFeatures by searchViewModel.enableOnlineFeatures.collectAsState()
@@ -858,7 +861,6 @@ fun LibraryScreen(
                         title = stringResource(R.string.tab_songs),
                         icon = Icons.Default.MusicNote,
                         isSelected = selectedSection == "all" && currentFilter == TrackFilterOption.SONG,
-                        showIcon = showTitleIcons,
                         onClick = {
                             selectedSection = "all"
                             currentFilter = TrackFilterOption.SONG
@@ -871,7 +873,6 @@ fun LibraryScreen(
                             title = onlineTabLabel,
                             icon = ShortHandleSearchIcon,
                             isSelected = selectedSection == "online",
-                            showIcon = showTitleIcons,
                             onClick = {
                                 selectedSection = "online"
                                 searchViewModel.logUsageMode("online")
@@ -883,7 +884,6 @@ fun LibraryScreen(
                         title = stringResource(R.string.favorite_songs_tab),
                         icon = Icons.Default.Favorite,
                         isSelected = selectedSection == "favorites",
-                        showIcon = showTitleIcons,
                         onClick = {
                             selectedSection = "favorites"
                             searchViewModel.logUsageMode("local")
@@ -894,7 +894,6 @@ fun LibraryScreen(
                         title = stringResource(R.string.section_playlists),
                         icon = Icons.AutoMirrored.Filled.PlaylistPlay,
                         isSelected = selectedSection == "playlists",
-                        showIcon = showTitleIcons,
                         onClick = {
                             selectedSection = "playlists"
                             searchViewModel.logFeatureUsed("playlist")
@@ -905,7 +904,6 @@ fun LibraryScreen(
                         title = stringResource(R.string.tab_artists),
                         icon = Icons.Default.Person,
                         isSelected = selectedSection == "all" && currentFilter == TrackFilterOption.ARTIST,
-                        showIcon = showTitleIcons,
                         onClick = {
                             selectedSection = "all"
                             currentFilter = TrackFilterOption.ARTIST
@@ -918,7 +916,6 @@ fun LibraryScreen(
                         title = stringResource(R.string.tab_albums),
                         icon = Icons.Default.Album,
                         isSelected = selectedSection == "all" && currentFilter == TrackFilterOption.ALBUM,
-                        showIcon = showTitleIcons,
                         onClick = {
                             selectedSection = "all"
                             currentFilter = TrackFilterOption.ALBUM
@@ -931,7 +928,6 @@ fun LibraryScreen(
                         title = stringResource(R.string.tab_folders),
                         icon = Icons.Default.Folder,
                         isSelected = selectedSection == "all" && currentFilter == TrackFilterOption.FOLDER,
-                        showIcon = showTitleIcons,
                         onClick = {
                             selectedSection = "all"
                             currentFilter = TrackFilterOption.FOLDER
@@ -1340,9 +1336,9 @@ fun LibraryScreen(
                         }
                     }
                     "favorites" -> {
-                        if (filteredFavoritesList.isEmpty()) {
+                        if (filteredFavoritesList.isEmpty() && favoriteArtists.isEmpty()) {
                             HomeScreenEmptyState(
-                                text = if (searchQuery.isBlank()) "Beğenilen parçalarınızda henüz parça yok." else "Aradığınız beğenilen parça bulunamadı.",
+                                text = if (searchQuery.isBlank()) "Beğenilenlerinizde henüz içerik yok." else "Aradığınız beğenilen içerik bulunamadı.",
                                 icon = Icons.Default.Favorite
                             )
                         } else {
@@ -1353,6 +1349,77 @@ fun LibraryScreen(
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                     modifier = Modifier.fillMaxSize()
                                 ) {
+                                    if (favoriteArtists.isNotEmpty() && searchQuery.isBlank()) {
+                                        item(key = "fav_artists_header_list") {
+                                            Column(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+                                                Text(
+                                                    text = "Beğenilen Sanatçılar",
+                                                    style = MaterialTheme.typography.titleMedium.copy(
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontSize = 17.sp
+                                                    ),
+                                                    color = MaterialTheme.colorScheme.onBackground,
+                                                    modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)
+                                                )
+
+                                                androidx.compose.foundation.lazy.LazyRow(
+                                                    contentPadding = PaddingValues(horizontal = 16.dp),
+                                                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                                    modifier = Modifier.fillMaxWidth()
+                                                ) {
+                                                    items(favoriteArtists.toList(), key = { "fav_artist_$it" }) { artistName ->
+                                                        val imageUrl = favoriteArtistImages[artistName] ?: ""
+                                                        Column(
+                                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                                            modifier = Modifier
+                                                                .width(80.dp)
+                                                                .clickable {
+                                                                    searchViewModel.loadCategoryDetail(artistName)
+                                                                    onNavigateToCategoryDetail?.invoke(artistName)
+                                                                }
+                                                        ) {
+                                                            Box(
+                                                                modifier = Modifier
+                                                                    .size(72.dp)
+                                                                    .clip(CircleShape)
+                                                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                                            ) {
+                                                                if (imageUrl.isNotBlank()) {
+                                                                    AsyncImage(
+                                                                        model = imageUrl,
+                                                                        contentDescription = artistName,
+                                                                        modifier = Modifier.fillMaxSize(),
+                                                                        contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                                                                    )
+                                                                } else {
+                                                                    Icon(
+                                                                        imageVector = Icons.Default.Person,
+                                                                        contentDescription = artistName,
+                                                                        tint = MaterialTheme.colorScheme.primary,
+                                                                        modifier = Modifier.size(36.dp).align(Alignment.Center)
+                                                                    )
+                                                                }
+                                                            }
+
+                                                            Spacer(modifier = Modifier.height(6.dp))
+
+                                                            Text(
+                                                                text = artistName,
+                                                                style = MaterialTheme.typography.bodySmall.copy(
+                                                                    fontWeight = FontWeight.Bold,
+                                                                    fontSize = 12.sp
+                                                                ),
+                                                                color = MaterialTheme.colorScheme.onSurface,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
                                     items(filteredFavoritesList, key = { it.videoId }) { favTrack ->
                                         val isSelected = selectedFavoriteVideoIds.contains(favTrack.videoId)
                                         val localMatch = filteredLocalTracks.find {
@@ -1388,6 +1455,80 @@ fun LibraryScreen(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
+                                    if (favoriteArtists.isNotEmpty() && searchQuery.isBlank()) {
+                                        item(
+                                            key = "fav_artists_header_grid",
+                                            span = { GridItemSpan(2) }
+                                        ) {
+                                            Column(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+                                                Text(
+                                                    text = "Beğenilen Sanatçılar",
+                                                    style = MaterialTheme.typography.titleMedium.copy(
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontSize = 17.sp
+                                                    ),
+                                                    color = MaterialTheme.colorScheme.onBackground,
+                                                    modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)
+                                                )
+
+                                                androidx.compose.foundation.lazy.LazyRow(
+                                                    contentPadding = PaddingValues(horizontal = 16.dp),
+                                                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                                    modifier = Modifier.fillMaxWidth()
+                                                ) {
+                                                    items(favoriteArtists.toList(), key = { "fav_artist_$it" }) { artistName ->
+                                                        val imageUrl = favoriteArtistImages[artistName] ?: ""
+                                                        Column(
+                                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                                            modifier = Modifier
+                                                                .width(80.dp)
+                                                                .clickable {
+                                                                    searchViewModel.loadCategoryDetail(artistName)
+                                                                    onNavigateToCategoryDetail?.invoke(artistName)
+                                                                }
+                                                        ) {
+                                                            Box(
+                                                                modifier = Modifier
+                                                                    .size(72.dp)
+                                                                    .clip(CircleShape)
+                                                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                                            ) {
+                                                                if (imageUrl.isNotBlank()) {
+                                                                    AsyncImage(
+                                                                        model = imageUrl,
+                                                                        contentDescription = artistName,
+                                                                        modifier = Modifier.fillMaxSize(),
+                                                                        contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                                                                    )
+                                                                } else {
+                                                                    Icon(
+                                                                        imageVector = Icons.Default.Person,
+                                                                        contentDescription = artistName,
+                                                                        tint = MaterialTheme.colorScheme.primary,
+                                                                        modifier = Modifier.size(36.dp).align(Alignment.Center)
+                                                                    )
+                                                                }
+                                                            }
+
+                                                            Spacer(modifier = Modifier.height(6.dp))
+
+                                                            Text(
+                                                                text = artistName,
+                                                                style = MaterialTheme.typography.bodySmall.copy(
+                                                                    fontWeight = FontWeight.Bold,
+                                                                    fontSize = 12.sp
+                                                                ),
+                                                                color = MaterialTheme.colorScheme.onSurface,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
                                     gridItems(filteredFavoritesList, key = { it.videoId }) { favTrack ->
                                         val isSelected = selectedFavoriteVideoIds.contains(favTrack.videoId)
                                         val localMatch = filteredLocalTracks.find {

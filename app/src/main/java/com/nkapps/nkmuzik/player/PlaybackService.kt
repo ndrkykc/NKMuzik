@@ -36,6 +36,8 @@ import com.nkapps.nkmuzik.data.repository.PlaylistRepository
 import com.nkapps.nkmuzik.data.scanner.LocalMediaScanner
 import com.nkapps.nkmuzik.utils.ArtworkUtils
 import com.nkapps.nkmuzik.utils.MediaTitleParser
+import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.appwidget.updateAll
 import com.nkapps.nkmuzik.widget.NKMediaGlanceWidget
 import dagger.hilt.android.AndroidEntryPoint
@@ -144,6 +146,12 @@ class PlaybackService : MediaSessionService() {
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
+                isCurrentlyPlaying = isPlaying
+                serviceScope.launch(Dispatchers.IO) {
+                    try {
+                        themePreferences.setIsPlayingState(isPlaying)
+                    } catch (_: Exception) {}
+                }
                 notifyWidgetUpdate()
             }
 
@@ -195,8 +203,50 @@ class PlaybackService : MediaSessionService() {
         loadAndPlayFromStorage(nextOrPrev = 0, autoPlay = false)
     }
 
+    private fun ensureForegroundNotification() {
+        val channelId = "nk_media_widget_channel"
+        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                channelId,
+                "NK Müzik Medya Servisi",
+                NotificationManager.IMPORTANCE_LOW
+            ).apply {
+                description = "Medya Oynatıcı Arka Plan Servisi"
+                setShowBadge(false)
+            }
+            notificationManager.createNotificationChannel(channel)
+        }
+
+        val notification = NotificationCompat.Builder(this, channelId)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle(if (::player.isInitialized) player.currentMediaItem?.mediaMetadata?.title ?: "NK Müzik" else "NK Müzik")
+            .setContentText(if (::player.isInitialized) player.currentMediaItem?.mediaMetadata?.artist ?: "Müzik Çalar" else "Müzik Çalar")
+            .setOngoing(if (::player.isInitialized) player.isPlaying else false)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .build()
+
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(
+                    1001,
+                    notification,
+                    android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                )
+            } else {
+                startForeground(1001, notification)
+            }
+        } catch (e: Exception) {
+            android.util.Log.e("PlaybackService", "startForeground failed: ${e.message}")
+        }
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (::player.isInitialized) {
+            try {
+                ensureForegroundNotification()
+            } catch (_: Exception) {}
+
             when (intent?.action) {
                 ACTION_PLAY_PAUSE -> {
                     if (player.mediaItemCount == 0) {
@@ -334,18 +384,26 @@ class PlaybackService : MediaSessionService() {
 
             if (items.isNotEmpty()) {
                 withContext(Dispatchers.Main) {
-                    if (::player.isInitialized && player.mediaItemCount == 0) {
-                        if (nextOrPrev == 1 && items.size > 1) {
-                            startIndex = (startIndex + 1) % items.size
-                            startPosition = 0L
-                        } else if (nextOrPrev == -1 && items.size > 1) {
-                            startIndex = if (startIndex - 1 < 0) items.size - 1 else startIndex - 1
-                            startPosition = 0L
+                    if (::player.isInitialized) {
+                        if (player.mediaItemCount == 0) {
+                            if (nextOrPrev == 1 && items.size > 1) {
+                                startIndex = (startIndex + 1) % items.size
+                                startPosition = 0L
+                            } else if (nextOrPrev == -1 && items.size > 1) {
+                                startIndex = if (startIndex - 1 < 0) items.size - 1 else startIndex - 1
+                                startPosition = 0L
+                            }
+                            player.setMediaItems(items, startIndex, startPosition)
+                            player.prepare()
+                        } else if (nextOrPrev == 1 && player.hasNextMediaItem()) {
+                            player.seekToNextMediaItem()
+                        } else if (nextOrPrev == -1 && player.hasPreviousMediaItem()) {
+                            player.seekToPreviousMediaItem()
                         }
-                        player.setMediaItems(items, startIndex, startPosition)
-                        player.playWhenReady = autoPlay
-                        player.prepare()
                         if (autoPlay) {
+                            if (player.playbackState == Player.STATE_ENDED) {
+                                player.seekTo(0, 0)
+                            }
                             player.play()
                         }
                         notifyWidgetUpdate()
@@ -414,6 +472,8 @@ class PlaybackService : MediaSessionService() {
         if (!::player.isInitialized) return
         val currentItem = player.currentMediaItem
         val isPlaying = player.isPlaying
+        isCurrentlyPlaying = isPlaying
+
         if (currentItem != null) {
             val meta = currentItem.mediaMetadata
             val videoId = currentItem.mediaId
@@ -429,8 +489,16 @@ class PlaybackService : MediaSessionService() {
             val currentPos = player.currentPosition.coerceAtLeast(0L)
             val currentContentUri = currentItem.localConfiguration?.uri?.toString() ?: ""
 
+            currentTrackInfo = LastPlayedTrackInfo(
+                trackId = videoId,
+                title = title,
+                artist = artist,
+                artworkUri = resolvedArt,
+                contentUri = currentContentUri,
+                position = currentPos
+            )
+
             serviceScope.launch(Dispatchers.IO) {
-                val isFav = videoId.isNotBlank() && playlistRepository.isFavorite(videoId, "")
                 if (title.isNotBlank()) {
                     try {
                         themePreferences.saveLastPlayedTrack(
@@ -441,13 +509,25 @@ class PlaybackService : MediaSessionService() {
                             contentUri = currentContentUri,
                             position = currentPos
                         )
+                        themePreferences.setIsPlayingState(isPlaying)
                     } catch (e: Exception) {
                         e.printStackTrace()
                     }
                 }
 
                 try {
-                    NKMediaGlanceWidget().updateAll(this@PlaybackService)
+                    val widget = NKMediaGlanceWidget()
+                    val glanceIds = GlanceAppWidgetManager(this@PlaybackService).getGlanceIds(NKMediaGlanceWidget::class.java)
+                    if (glanceIds.isNotEmpty()) {
+                        for (glanceId in glanceIds) {
+                            updateAppWidgetState(this@PlaybackService, glanceId) { prefs ->
+                                prefs[NKMediaGlanceWidget.KEY_REVISION] = (prefs[NKMediaGlanceWidget.KEY_REVISION] ?: 0) + 1
+                            }
+                            widget.update(this@PlaybackService, glanceId)
+                        }
+                    } else {
+                        widget.updateAll(this@PlaybackService)
+                    }
                 } catch (e: Exception) {
                     e.printStackTrace()
                 }
@@ -455,7 +535,18 @@ class PlaybackService : MediaSessionService() {
         } else {
             serviceScope.launch(Dispatchers.IO) {
                 try {
-                    NKMediaGlanceWidget().updateAll(this@PlaybackService)
+                    val widget = NKMediaGlanceWidget()
+                    val glanceIds = GlanceAppWidgetManager(this@PlaybackService).getGlanceIds(NKMediaGlanceWidget::class.java)
+                    if (glanceIds.isNotEmpty()) {
+                        for (glanceId in glanceIds) {
+                            updateAppWidgetState(this@PlaybackService, glanceId) { prefs ->
+                                prefs[NKMediaGlanceWidget.KEY_REVISION] = (prefs[NKMediaGlanceWidget.KEY_REVISION] ?: 0) + 1
+                            }
+                            widget.update(this@PlaybackService, glanceId)
+                        }
+                    } else {
+                        widget.updateAll(this@PlaybackService)
+                    }
                 } catch (e: Exception) {
                     e.printStackTrace()
                 }
@@ -479,6 +570,8 @@ class PlaybackService : MediaSessionService() {
     private class MediaSessionCallback : MediaSession.Callback
 
     companion object {
+        var isCurrentlyPlaying: Boolean = false
+        var currentTrackInfo: LastPlayedTrackInfo? = null
         const val ACTION_PLAY_PAUSE = "com.nkapps.nkmuzik.ACTION_PLAY_PAUSE"
         const val ACTION_NEXT = "com.nkapps.nkmuzik.ACTION_NEXT"
         const val ACTION_PREVIOUS = "com.nkapps.nkmuzik.ACTION_PREVIOUS"

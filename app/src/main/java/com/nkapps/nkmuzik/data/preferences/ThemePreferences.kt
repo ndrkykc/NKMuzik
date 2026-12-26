@@ -51,7 +51,6 @@ class ThemePreferences @Inject constructor(
     private val COVER_DYNAMIC_COLOR_KEY = booleanPreferencesKey("cover_dynamic_color")
     private val LANGUAGE_KEY = stringPreferencesKey("app_language")
     private val USAGE_MODE_KEY = stringPreferencesKey("app_usage_mode")
-    private val SHOW_TITLE_ICONS_KEY = booleanPreferencesKey("show_title_icons")
     private val SHOW_TITLE_SHEEN_KEY = booleanPreferencesKey("show_title_sheen")
     private val USE_BOTTOM_NAV_BAR_KEY = booleanPreferencesKey("use_bottom_nav_bar")
 
@@ -61,9 +60,11 @@ class ThemePreferences @Inject constructor(
     private val LAST_PLAYED_ARTWORK_URI = stringPreferencesKey("last_played_artwork_uri")
     private val LAST_PLAYED_CONTENT_URI = stringPreferencesKey("last_played_content_uri")
     private val LAST_PLAYED_POSITION = longPreferencesKey("last_played_position")
+    private val IS_PLAYING_KEY = booleanPreferencesKey("is_playing_state_v1")
     
     private val HOME_VIEW_MODE_KEY = stringPreferencesKey("home_view_mode")
     private val REMEMBER_SEARCH_HISTORY_KEY = booleanPreferencesKey("remember_search_history")
+    private val SEARCH_DURATION_FILTER_KEY = booleanPreferencesKey("search_duration_filter_v1")
     private val SEARCH_HISTORY_KEY = stringPreferencesKey("search_history_json")
     private val RECENT_ONLINE_TRACKS_KEY = stringPreferencesKey("recent_online_tracks_v2")
     private val PLAY_COUNTS_KEY = stringPreferencesKey("play_counts_v2")
@@ -79,14 +80,14 @@ class ThemePreferences @Inject constructor(
     // Mağaza güvenliği için Paskalya Yumurtası (Easter Egg) / Gizli Kilit durumu
     private val IS_ONLINE_UNLOCKED = booleanPreferencesKey("is_online_unlocked")
 
-    val initialThemeMode: ThemeMode = ThemeMode.NIGHT_BLUE
+    val initialThemeMode: ThemeMode = ThemeMode.DARK
 
     val themeMode: Flow<ThemeMode> = context.dataStore.data.map { prefs ->
-        val name = prefs[THEME_MODE_KEY] ?: ThemeMode.NIGHT_BLUE.name
+        val name = prefs[THEME_MODE_KEY] ?: ThemeMode.DARK.name
         try {
             ThemeMode.valueOf(name)
         } catch (e: Exception) {
-            ThemeMode.NIGHT_BLUE
+            ThemeMode.DARK
         }
     }
 
@@ -95,10 +96,43 @@ class ThemePreferences @Inject constructor(
     }
 
     val isCoverDynamicColorEnabled: Flow<Boolean> = context.dataStore.data.map { prefs ->
-        prefs[COVER_DYNAMIC_COLOR_KEY] ?: false
+        prefs[COVER_DYNAMIC_COLOR_KEY] ?: true
     }
 
     private val MINI_PLAYER_FULL_STYLE_KEY = booleanPreferencesKey("mini_player_full_style")
+    private val SHOW_SEARCH_ARTIST_HERO_CARD_KEY = booleanPreferencesKey("show_search_artist_hero_card_v1")
+    private val FAVORITE_ARTISTS_KEY = stringPreferencesKey("favorite_artists_v1")
+
+    val favoriteArtists: Flow<Set<String>> = context.dataStore.data.map { prefs ->
+        val raw = prefs[FAVORITE_ARTISTS_KEY] ?: ""
+        if (raw.isBlank()) emptySet() else raw.split(":::").map { it.trim() }.filter { it.isNotBlank() }.toSet()
+    }
+
+    suspend fun toggleFavoriteArtist(artistName: String) {
+        if (artistName.isBlank()) return
+        context.dataStore.edit { prefs ->
+            val currentRaw = prefs[FAVORITE_ARTISTS_KEY] ?: ""
+            val currentSet = if (currentRaw.isBlank()) mutableSetOf() else currentRaw.split(":::").map { it.trim() }.filter { it.isNotBlank() }.toMutableSet()
+            val normalizedTarget = artistName.trim()
+            val existing = currentSet.firstOrNull { it.equals(normalizedTarget, ignoreCase = true) }
+            if (existing != null) {
+                currentSet.remove(existing)
+            } else {
+                currentSet.add(normalizedTarget)
+            }
+            prefs[FAVORITE_ARTISTS_KEY] = currentSet.joinToString(":::")
+        }
+    }
+
+    val showSearchArtistHeroCard: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        prefs[SHOW_SEARCH_ARTIST_HERO_CARD_KEY] ?: true
+    }
+
+    suspend fun setShowSearchArtistHeroCard(enabled: Boolean) {
+        context.dataStore.edit { prefs ->
+            prefs[SHOW_SEARCH_ARTIST_HERO_CARD_KEY] = enabled
+        }
+    }
 
     val miniPlayerFullStyle: Flow<Boolean> = context.dataStore.data.map { prefs ->
         val usage = prefs[USAGE_MODE_KEY] ?: AppUsageMode.PRO.name
@@ -125,6 +159,16 @@ class ThemePreferences @Inject constructor(
         val position = prefs[LAST_PLAYED_POSITION] ?: 0L
         if (id.isBlank() && title.isBlank()) null
         else LastPlayedTrackInfo(id, title, artist, artworkUri, contentUri, position)
+    }
+
+    val isPlayingState: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        prefs[IS_PLAYING_KEY] ?: false
+    }
+
+    suspend fun setIsPlayingState(isPlaying: Boolean) {
+        context.dataStore.edit { prefs ->
+            prefs[IS_PLAYING_KEY] = isPlaying
+        }
     }
 
     suspend fun setThemeMode(mode: ThemeMode) {
@@ -190,18 +234,18 @@ class ThemePreferences @Inject constructor(
     suspend fun setFirstLaunchModeSelected(mode: AppUsageMode) {
         context.dataStore.edit { prefs ->
             prefs[USAGE_MODE_KEY] = mode.name
-            prefs[IS_FIRST_LAUNCH_MODE_SELECTED_KEY] = true
             if (mode == AppUsageMode.KOLAY) {
                 prefs[USE_BOTTOM_NAV_BAR_KEY] = false
                 prefs[IS_ONLINE_HOME_LAYOUT_ENABLED_KEY] = false
-                prefs[IS_PRO_ONBOARDING_COMPLETED_KEY] = true
+                prefs[IS_PRO_ONBOARDING_COMPLETED_KEY] = false
+                prefs[IS_FIRST_LAUNCH_MODE_SELECTED_KEY] = true
             } else if (mode == AppUsageMode.PRO) {
-                prefs[USE_BOTTOM_NAV_BAR_KEY] = false
-                prefs[SHOW_TITLE_ICONS_KEY] = false
-                prefs[SHOW_TITLE_SHEEN_KEY] = false
+                prefs[USE_BOTTOM_NAV_BAR_KEY] = true
+                prefs[SHOW_TITLE_SHEEN_KEY] = true
                 prefs[MINI_PLAYER_FULL_STYLE_KEY] = false
                 prefs[IS_ONLINE_HOME_LAYOUT_ENABLED_KEY] = true
                 prefs[IS_PRO_ONBOARDING_COMPLETED_KEY] = false
+                // Keep IS_FIRST_LAUNCH_MODE_SELECTED_KEY false until saveProPreferences completes all steps!
             }
         }
     }
@@ -220,7 +264,7 @@ class ThemePreferences @Inject constructor(
         if (usage == AppUsageMode.KOLAY.name) {
             false
         } else {
-            prefs[USE_BOTTOM_NAV_BAR_KEY] ?: false
+            prefs[USE_BOTTOM_NAV_BAR_KEY] ?: true
         }
     }
 
@@ -234,16 +278,6 @@ class ThemePreferences @Inject constructor(
                 prefs[USE_BOTTOM_NAV_BAR_KEY] = false
                 prefs[IS_ONLINE_HOME_LAYOUT_ENABLED_KEY] = false
             }
-        }
-    }
-
-    val showTitleIcons: Flow<Boolean> = context.dataStore.data.map { prefs ->
-        prefs[SHOW_TITLE_ICONS_KEY] ?: false
-    }
-
-    suspend fun setShowTitleIcons(enabled: Boolean) {
-        context.dataStore.edit { prefs ->
-            prefs[SHOW_TITLE_ICONS_KEY] = enabled
         }
     }
 
@@ -264,8 +298,7 @@ class ThemePreferences @Inject constructor(
                 prefs[USE_BOTTOM_NAV_BAR_KEY] = false
                 prefs[IS_ONLINE_HOME_LAYOUT_ENABLED_KEY] = false
             } else if (mode == AppUsageMode.PRO) {
-                prefs[USE_BOTTOM_NAV_BAR_KEY] = false
-                prefs[SHOW_TITLE_ICONS_KEY] = false
+                prefs[USE_BOTTOM_NAV_BAR_KEY] = true
                 prefs[SHOW_TITLE_SHEEN_KEY] = false
                 prefs[MINI_PLAYER_FULL_STYLE_KEY] = false
                 prefs[IS_ONLINE_HOME_LAYOUT_ENABLED_KEY] = true
@@ -312,6 +345,16 @@ class ThemePreferences @Inject constructor(
     suspend fun setRememberSearchHistory(enabled: Boolean) {
         context.dataStore.edit { prefs ->
             prefs[REMEMBER_SEARCH_HISTORY_KEY] = enabled
+        }
+    }
+
+    val isSearchDurationFilterEnabled: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        prefs[SEARCH_DURATION_FILTER_KEY] ?: false
+    }
+
+    suspend fun setSearchDurationFilterEnabled(enabled: Boolean) {
+        context.dataStore.edit { prefs ->
+            prefs[SEARCH_DURATION_FILTER_KEY] = enabled
         }
     }
 
@@ -492,11 +535,11 @@ class ThemePreferences @Inject constructor(
 
     val isOnlineHomeLayoutEnabled: Flow<Boolean> = context.dataStore.data.map { prefs ->
         val usage = prefs[USAGE_MODE_KEY] ?: AppUsageMode.PRO.name
-        val useBottomNav = prefs[USE_BOTTOM_NAV_BAR_KEY] ?: false
+        val useBottomNav = prefs[USE_BOTTOM_NAV_BAR_KEY] ?: true
         if (usage == AppUsageMode.KOLAY.name || !useBottomNav) {
             false
         } else {
-            prefs[IS_ONLINE_HOME_LAYOUT_ENABLED_KEY] ?: false
+            prefs[IS_ONLINE_HOME_LAYOUT_ENABLED_KEY] ?: true
         }
     }
 
@@ -521,11 +564,20 @@ class ThemePreferences @Inject constructor(
         isOnlineHomeLayoutEnabled: Boolean
     ) {
         context.dataStore.edit { prefs ->
+            val currentMode = prefs[USAGE_MODE_KEY] ?: AppUsageMode.PRO.name
+            if (currentMode != AppUsageMode.KOLAY.name) {
+                prefs[USAGE_MODE_KEY] = AppUsageMode.PRO.name
+                prefs[IS_ONLINE_HOME_LAYOUT_ENABLED_KEY] = isOnlineHomeLayoutEnabled
+                prefs[USE_BOTTOM_NAV_BAR_KEY] = isOnlineHomeLayoutEnabled
+                prefs[IS_PRO_ONBOARDING_COMPLETED_KEY] = true
+            } else {
+                prefs[IS_ONLINE_HOME_LAYOUT_ENABLED_KEY] = false
+                prefs[USE_BOTTOM_NAV_BAR_KEY] = false
+                prefs[IS_PRO_ONBOARDING_COMPLETED_KEY] = false
+            }
+            prefs[IS_FIRST_LAUNCH_MODE_SELECTED_KEY] = true
             prefs[PREFERRED_ARTISTS_KEY] = artists.joinToString(",")
             prefs[PREFERRED_GENRES_KEY] = genres.joinToString(",")
-            prefs[IS_ONLINE_HOME_LAYOUT_ENABLED_KEY] = isOnlineHomeLayoutEnabled
-            prefs[USE_BOTTOM_NAV_BAR_KEY] = isOnlineHomeLayoutEnabled
-            prefs[IS_PRO_ONBOARDING_COMPLETED_KEY] = true
             prefs[PRO_ONBOARDING_TIMESTAMP_KEY] = System.currentTimeMillis()
             // Reset home content cache so home screen regenerates according to new onboarding selections!
             prefs[HOME_CACHE_SEED_SECTIONS_KEY] = ""

@@ -13,14 +13,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import com.nkapps.nkmuzik.data.preferences.AppUsageMode
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import android.app.Activity
@@ -39,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import com.nkapps.nkmuzik.ui.theme.MysticGoldMat
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -452,17 +457,55 @@ fun OnlineSearchScreen(
                             val usageMode by viewModel.usageMode.collectAsState()
                             val homeViewMode by viewModel.homeViewMode.collectAsState()
                             val showTitleSheen by viewModel.showTitleSheen.collectAsState()
+                            val useBottomNavBar by viewModel.useBottomNavBar.collectAsState()
+                            val showSearchArtistHeroCard by viewModel.showSearchArtistHeroCard.collectAsState()
+                            val artistHeroCardData by viewModel.artistHeroCardData.collectAsState()
                             val isKolayAppMode = usageMode == AppUsageMode.KOLAY
                             val currentViewMode = if (isKolayAppMode) 2 else homeViewMode
 
+                            val isSearchArtistHeroCardEnabled = (usageMode == AppUsageMode.PRO) && useBottomNavBar && showSearchArtistHeroCard
+
+                            val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+                            val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+
+                            LaunchedEffect(state.results, artistHeroCardData) {
+                                if (state.results.isNotEmpty()) {
+                                    if (currentViewMode == 1) {
+                                        gridState.scrollToItem(0)
+                                    } else {
+                                        listState.scrollToItem(0)
+                                    }
+                                }
+                            }
+
                             if (currentViewMode == 1) {
                                 androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                                    state = gridState,
                                     columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(2),
                                     modifier = Modifier.fillMaxSize(),
                                     contentPadding = PaddingValues(bottom = 80.dp),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
+                                    if (isSearchArtistHeroCardEnabled && artistHeroCardData != null) {
+                                        item(
+                                            key = "artist_hero_card_grid_top",
+                                            span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }
+                                        ) {
+                                            artistHeroCardData?.let { hero ->
+                                                ArtistHeroCard(
+                                                    artistData = hero,
+                                                    isFavorite = viewModel.isFavoriteArtist(hero.name),
+                                                    onToggleFavorite = { viewModel.toggleFavoriteArtist(hero.name) },
+                                                    onNavigateToArtist = { artistName ->
+                                                        viewModel.loadCategoryDetail(artistName)
+                                                        onNavigateToCategoryDetail?.invoke(artistName)
+                                                    }
+                                                )
+                                            }
+                                        }
+                                    }
+
                                     items(
                                         count = state.results.size,
                                         key = { index -> 
@@ -508,10 +551,27 @@ fun OnlineSearchScreen(
                                 }
                             } else {
                                 LazyColumn(
+                                    state = listState,
                                     modifier = Modifier.fillMaxSize(),
                                     contentPadding = PaddingValues(bottom = 80.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
+                                    if (isSearchArtistHeroCardEnabled && artistHeroCardData != null) {
+                                        item(key = "artist_hero_card_top") {
+                                            artistHeroCardData?.let { hero ->
+                                                ArtistHeroCard(
+                                                    artistData = hero,
+                                                    isFavorite = viewModel.isFavoriteArtist(hero.name),
+                                                    onToggleFavorite = { viewModel.toggleFavoriteArtist(hero.name) },
+                                                    onNavigateToArtist = { artistName ->
+                                                        viewModel.loadCategoryDetail(artistName)
+                                                        onNavigateToCategoryDetail?.invoke(artistName)
+                                                    }
+                                                )
+                                            }
+                                        }
+                                    }
+
                                     itemsIndexed(
                                         items = state.results,
                                         key = { index, track -> if (track.videoId.isNotBlank()) "${track.videoId}_$index" else "idx_$index" }
@@ -617,7 +677,7 @@ fun OnlineSearchResultCard(
     }
 
     val isKolayView = viewMode == 2
-    val cardBg = MaterialTheme.colorScheme.surfaceContainer
+    val cardBg = if (showTitleSheen) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent
     val sheenBrush = if (!showTitleSheen) {
         Brush.horizontalGradient(listOf(cardBg, cardBg))
     } else {
@@ -884,6 +944,116 @@ fun OnlineSearchResultCard(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+fun ArtistHeroCard(
+    artistData: com.nkapps.nkmuzik.data.repository.ArtistHeroCardData,
+    isFavorite: Boolean,
+    onToggleFavorite: () -> Unit,
+    onNavigateToArtist: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    // Ana kart artık tamamen tıklanabilir
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        tonalElevation = 4.dp,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp, vertical = 6.dp)
+            .clickable { onNavigateToArtist(artistData.name) }
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(72.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+            ) {
+                if (artistData.imageUrl.isNotBlank()) {
+                    AsyncImage(
+                        model = artistData.imageUrl,
+                        contentDescription = artistData.name,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.MusicNote,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .size(36.dp)
+                            .align(Alignment.Center)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(14.dp))
+
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    text = artistData.name,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 17.sp
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                Spacer(modifier = Modifier.height(2.dp))
+
+                val subtitleText = if (artistData.albumCount > 0) {
+                    "${artistData.albumCount} Albüm & Single"
+                } else {
+                    "Sanatçı Profili"
+                }
+
+                Text(
+                    text = subtitleText,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            // Sağ Taraf: Sadece Takip Et Butonu
+            val isLightTheme = MaterialTheme.colorScheme.background.luminance() > 0.5f
+            val outlineBorder = if (isLightTheme && isFavorite) {
+                androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFF7A00))
+            } else {
+                null
+            }
+            
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = if (isFavorite) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.primary,
+                border = outlineBorder,
+                // Ana kartın onClick'i ile çakışmaması için
+                modifier = Modifier.clickable { onToggleFavorite() }
+            ) {
+                Text(
+                    text = if (isFavorite) "Takipten Çık" else "Takip Et",
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    color = if (isFavorite) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                )
             }
         }
     }

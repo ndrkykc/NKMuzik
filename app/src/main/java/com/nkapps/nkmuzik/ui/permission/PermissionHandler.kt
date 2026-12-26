@@ -173,195 +173,6 @@ fun PermissionRationaleDialog(
 }
 
 @Composable
-fun FirstLaunchModeSelectionDialog(
-    onModeSelected: (com.nkapps.nkmuzik.data.preferences.AppUsageMode) -> Unit
-) {
-    var selectedMode by remember { mutableStateOf(com.nkapps.nkmuzik.data.preferences.AppUsageMode.KOLAY) }
-
-    androidx.compose.ui.window.Dialog(
-        onDismissRequest = { onModeSelected(selectedMode) },
-        properties = androidx.compose.ui.window.DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false
-        )
-    ) {
-        Surface(
-            modifier = Modifier
-                .fillMaxSize()
-                .systemBarsPadding(),
-            color = MaterialTheme.colorScheme.background
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 20.dp, vertical = 12.dp)
-            ) {
-                // Top Header Row
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
-                    ) {
-                        Text(
-                            text = "1/1",
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState()),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier.size(64.dp)
-                    ) {
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Rounded.Tune,
-                                contentDescription = null,
-                                modifier = Modifier.size(32.dp),
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Text(
-                        text = stringResource(R.string.usage_mode_label),
-                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                        textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-
-                    Text(
-                        text = "NK Müzik uygulamasını hangi görünüm modu ile kullanmak istersiniz?",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(top = 6.dp, bottom = 24.dp)
-                    )
-
-                    // Option 1: KOLAY KULLANIM (Varsayılan)
-                    val isKolaySelected = selectedMode == com.nkapps.nkmuzik.data.preferences.AppUsageMode.KOLAY
-                    Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = if (isKolaySelected) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surfaceContainerHigh,
-                        border = BorderStroke(
-                            width = if (isKolaySelected) 2.dp else 1.dp,
-                            color = if (isKolaySelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { selectedMode = com.nkapps.nkmuzik.data.preferences.AppUsageMode.KOLAY }
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(18.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            RadioButton(
-                                selected = isKolaySelected,
-                                onClick = { selectedMode = com.nkapps.nkmuzik.data.preferences.AppUsageMode.KOLAY },
-                                colors = RadioButtonDefaults.colors(selectedColor = MaterialTheme.colorScheme.primary)
-                            )
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.usage_mode_kolay_default),
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = stringResource(R.string.usage_mode_kolay_desc_full),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    // Option 2: PROFESYONEL KULLANIM
-                    val isProSelected = selectedMode == com.nkapps.nkmuzik.data.preferences.AppUsageMode.PRO
-                    Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = if (isProSelected) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surfaceContainerHigh,
-                        border = BorderStroke(
-                            width = if (isProSelected) 2.dp else 1.dp,
-                            color = if (isProSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { selectedMode = com.nkapps.nkmuzik.data.preferences.AppUsageMode.PRO }
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(18.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            RadioButton(
-                                selected = isProSelected,
-                                onClick = { selectedMode = com.nkapps.nkmuzik.data.preferences.AppUsageMode.PRO },
-                                colors = RadioButtonDefaults.colors(selectedColor = MaterialTheme.colorScheme.primary)
-                            )
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.usage_mode_pro_label_full),
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = stringResource(R.string.usage_mode_pro_desc_full),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // Unified Pinned Bottom Action Button
-                Button(
-                    onClick = { onModeSelected(selectedMode) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    ),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Text(
-                        text = "Devam Et",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
 fun PermissionHandler(
     settingsViewModel: SettingsViewModel = hiltViewModel(),
     onPermissionsGranted: () -> Unit = {},
@@ -369,13 +180,10 @@ fun PermissionHandler(
 ) {
     val context = LocalContext.current
     val isFirstLaunchModeSelected by settingsViewModel.isFirstLaunchModeSelected.collectAsState()
-    val usageMode by settingsViewModel.usageMode.collectAsState()
     val themeMode by settingsViewModel.themeMode.collectAsState()
-    val isProOnboardingCompleted by settingsViewModel.isProOnboardingCompleted.collectAsState()
 
     var hasCoreAudioPermission by remember { mutableStateOf(hasAudioPermissionGranted(context)) }
     var showPermissionDialog by remember { mutableStateOf(false) }
-    var showProOnboarding by remember { mutableStateOf(false) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
@@ -388,71 +196,47 @@ fun PermissionHandler(
         }
     }
 
-    when (isFirstLaunchModeSelected) {
-        null -> {
-            // DataStore henüz yükleniyor, diyaloğu flaşlatmadan bekle
-        }
-        false -> {
-            FirstLaunchModeSelectionDialog(
-                onModeSelected = { selectedMode ->
-                    settingsViewModel.setFirstLaunchModeSelected(selectedMode)
-                    if (selectedMode == com.nkapps.nkmuzik.data.preferences.AppUsageMode.PRO) {
-                        showProOnboarding = true
-                    } else {
-                        if (!hasCoreAudioPermission) {
-                            showPermissionDialog = true
-                        } else {
-                            onPermissionsGranted()
-                        }
-                    }
-                }
-            )
-        }
-        true -> {
-            if (showProOnboarding) {
-                com.nkapps.nkmuzik.ui.home.components.ProOnboardingDialog(
-                    currentTheme = themeMode,
-                    onThemeChanged = { mode ->
-                        settingsViewModel.setThemeMode(mode)
-                    },
-                    initialStep = 1,
-                    onComplete = { artists, genres, isOnlineLayoutEnabled ->
-                        settingsViewModel.saveProPreferences(artists, genres, isOnlineLayoutEnabled)
-                        showProOnboarding = false
-                        if (!hasCoreAudioPermission) {
-                            showPermissionDialog = true
-                        } else {
-                            onPermissionsGranted()
-                        }
-                    }
-                )
-            } else {
-                LaunchedEffect(Unit) {
-                    if (!hasCoreAudioPermission) {
-                        kotlinx.coroutines.delay(1000)
-                        showPermissionDialog = true
-                    } else {
-                        onPermissionsGranted()
-                    }
-                }
-
-                if (showPermissionDialog && !hasCoreAudioPermission) {
-                    PermissionRationaleDialog(
-                        onConfirm = {
-                            showPermissionDialog = false
-                            permissionLauncher.launch(getRequiredPermissions())
-                        },
-                        onDismiss = {
-                            showPermissionDialog = false
-                            onPermissionsGranted()
-                        }
-                    )
-                }
-
-                if (!showPermissionDialog || hasCoreAudioPermission) {
-                    content()
+    if (isFirstLaunchModeSelected == false) {
+        com.nkapps.nkmuzik.ui.home.components.ProOnboardingDialog(
+            currentTheme = themeMode,
+            onThemeChanged = { mode ->
+                settingsViewModel.setThemeMode(mode)
+            },
+            onModeSelected = { mode ->
+                settingsViewModel.setFirstLaunchModeSelected(mode)
+            },
+            onComplete = { artists, genres, isOnlineLayoutEnabled ->
+                settingsViewModel.saveProPreferences(artists, genres, isOnlineLayoutEnabled)
+                if (!hasCoreAudioPermission) {
+                    showPermissionDialog = true
+                } else {
+                    onPermissionsGranted()
                 }
             }
+        )
+    } else if (isFirstLaunchModeSelected == true) {
+        LaunchedEffect(Unit) {
+            if (!hasCoreAudioPermission) {
+                kotlinx.coroutines.delay(1000)
+                showPermissionDialog = true
+            } else {
+                onPermissionsGranted()
+            }
+        }
+
+        if (showPermissionDialog && !hasCoreAudioPermission) {
+            PermissionRationaleDialog(
+                onConfirm = {
+                    showPermissionDialog = false
+                    permissionLauncher.launch(getRequiredPermissions())
+                },
+                onDismiss = {
+                    showPermissionDialog = false
+                    onPermissionsGranted()
+                }
+            )
+        } else if (hasCoreAudioPermission) {
+            content()
         }
     }
 }

@@ -82,13 +82,7 @@ class SettingsViewModel @Inject constructor(
 
     val useBottomNavBar: StateFlow<Boolean> = themePreferences.useBottomNavBar.stateIn(
         scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = false
-    )
-
-    val showTitleIcons: StateFlow<Boolean> = themePreferences.showTitleIcons.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = SharingStarted.Eagerly,
         initialValue = false
     )
 
@@ -109,7 +103,7 @@ class SettingsViewModel @Inject constructor(
     val isCoverDynamicColorEnabled: StateFlow<Boolean> = themePreferences.isCoverDynamicColorEnabled.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
-        initialValue = false
+        initialValue = true
     )
 
     val language: StateFlow<String> = themePreferences.language.stateIn(
@@ -119,6 +113,18 @@ class SettingsViewModel @Inject constructor(
     )
 
     val rememberSearchHistory: StateFlow<Boolean> = themePreferences.rememberSearchHistory.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = true
+    )
+
+    val isSearchDurationFilterEnabled: StateFlow<Boolean> = themePreferences.isSearchDurationFilterEnabled.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = false
+    )
+
+    val showSearchArtistHeroCard: StateFlow<Boolean> = themePreferences.showSearchArtistHeroCard.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = true
@@ -146,18 +152,17 @@ class SettingsViewModel @Inject constructor(
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch {
             themePreferences.setThemeMode(mode)
+            if (mode == ThemeMode.LIGHT) {
+                themePreferences.setCoverDynamicColorEnabled(false)
+            } else if (mode == ThemeMode.DARK || mode == ThemeMode.NIGHT_BLUE) {
+                themePreferences.setCoverDynamicColorEnabled(true)
+            }
         }
     }
 
     fun setUsageMode(mode: com.nkapps.nkmuzik.data.preferences.AppUsageMode) {
         viewModelScope.launch {
             themePreferences.setUsageMode(mode)
-        }
-    }
-
-    fun setShowTitleIcons(enabled: Boolean) {
-        viewModelScope.launch {
-            themePreferences.setShowTitleIcons(enabled)
         }
     }
 
@@ -210,6 +215,18 @@ class SettingsViewModel @Inject constructor(
     fun setRememberSearchHistory(enabled: Boolean) {
         viewModelScope.launch {
             themePreferences.setRememberSearchHistory(enabled)
+        }
+    }
+
+    fun setSearchDurationFilterEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            themePreferences.setSearchDurationFilterEnabled(enabled)
+        }
+    }
+
+    fun setShowSearchArtistHeroCard(enabled: Boolean) {
+        viewModelScope.launch {
+            themePreferences.setShowSearchArtistHeroCard(enabled)
         }
     }
 

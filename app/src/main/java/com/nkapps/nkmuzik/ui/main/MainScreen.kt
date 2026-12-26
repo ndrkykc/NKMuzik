@@ -8,25 +8,57 @@ import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import com.nkapps.nkmuzik.ui.player.InlineLyricsView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.rounded.Cast
+import androidx.compose.material.icons.rounded.Lyrics
+import androidx.compose.ui.res.stringResource
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.zIndex
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -45,6 +77,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -96,6 +129,7 @@ fun MainScreen(viewModel: SearchViewModel = hiltViewModel()) {
         }
         val toastMessage by viewModel.toastMessage.collectAsState()
         var showNowPlaying by rememberSaveable { mutableStateOf(false) }
+        var showLyricsOverlay by rememberSaveable { mutableStateOf(false) }
 
         val context = LocalContext.current
         val focusManager = LocalFocusManager.current
@@ -105,7 +139,10 @@ fun MainScreen(viewModel: SearchViewModel = hiltViewModel()) {
         var backPressedTime by remember { mutableLongStateOf(0L) }
 
         BackHandler(enabled = true) {
-            if (showNowPlaying) {
+            if (showLyricsOverlay) {
+                showLyricsOverlay = false
+                showNowPlaying = true
+            } else if (showNowPlaying) {
                 showNowPlaying = false
             } else if (navController.previousBackStackEntry != null) {
                 navController.popBackStack()
@@ -125,6 +162,12 @@ fun MainScreen(viewModel: SearchViewModel = hiltViewModel()) {
         LaunchedEffect(Unit) {
             viewModel.openFullPlayerEvent.collect {
                 showNowPlaying = true
+            }
+        }
+
+        LaunchedEffect(Unit) {
+            viewModel.openCategoryDetailEvent.collect { artistName ->
+                navController.navigate(Screen.CategoryDetail(artistName))
             }
         }
 
@@ -181,6 +224,7 @@ fun MainScreen(viewModel: SearchViewModel = hiltViewModel()) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .zIndex(10f)
                             .navigationBarsPadding()
                     ) {
                         effectiveTrack?.let { track ->
@@ -243,32 +287,36 @@ fun MainScreen(viewModel: SearchViewModel = hiltViewModel()) {
                             currentRoute = currentRoute,
                             onNavigate = { screen ->
                                 viewModel.closeMixDetail()
+                                showLyricsOverlay = false
                                 val wasNowPlayingOpen = showNowPlaying
                                 if (showNowPlaying) {
                                     showNowPlaying = false
                                 }
 
-                                if (screen is Screen.Settings) {
-                                    val isMainSettingsScreen = currentRoute == Screen.Settings::class.qualifiedName || currentRoute?.endsWith(".Settings") == true
-                                    val isSettingsSubScreen = (currentRoute?.contains("Settings") == true ||
-                                            currentRoute?.contains("Equalizer") == true ||
-                                            currentRoute?.contains("About") == true ||
-                                            currentRoute?.contains("VisualSettings") == true) && !isMainSettingsScreen
+                                val currentRouteName = currentRoute ?: ""
+                                val canPopBack = navController.previousBackStackEntry != null
 
-                                    if (isSettingsSubScreen) {
-                                        navController.popBackStack()
-                                        return@AppBottomNavigationBar
-                                    }
-                                }
+                                val isHomeTabActive = currentRouteName.contains("Home") || currentRouteName.contains("CategoryDetail") || currentRouteName.contains("ExploreCategories")
+                                val isSearchTabActive = currentRouteName.contains("Search")
+                                val isLibraryTabActive = currentRouteName.contains("Library")
+                                val isSettingsTabActive = currentRouteName.contains("Settings") || currentRouteName.contains("Equalizer") || currentRouteName.contains("About") || currentRouteName.contains("ProSettings") || currentRouteName.contains("AdvancedSettings")
 
-                                val isSameRoute = when (screen) {
-                                    is Screen.Home -> currentRoute?.contains("Home") == true || currentRoute.isNullOrBlank()
-                                    is Screen.Search -> currentRoute?.contains("Search") == true
-                                    is Screen.Library -> currentRoute?.contains("Library") == true
-                                    is Screen.Settings -> currentRoute?.contains("Settings") == true
+                                val isCurrentTabClicked = when (screen) {
+                                    is Screen.Home -> isHomeTabActive
+                                    is Screen.Search -> isSearchTabActive
+                                    is Screen.Library -> isLibraryTabActive
+                                    is Screen.Settings -> isSettingsTabActive
                                     else -> false
                                 }
-                                if (!isSameRoute) {
+
+                                if (isCurrentTabClicked) {
+                                    if (canPopBack) {
+                                        navController.popBackStack()
+                                    }
+                                } else {
+                                    if (canPopBack) {
+                                        navController.popBackStack()
+                                    }
                                     if (wasNowPlayingOpen) {
                                         coroutineScope.launch {
                                             kotlinx.coroutines.delay(120)
@@ -388,7 +436,12 @@ fun MainScreen(viewModel: SearchViewModel = hiltViewModel()) {
                         viewModel = viewModel,
                         onDismiss = { showNowPlaying = false },
                         onPlayPauseToggle = { viewModel.togglePlayPause() },
-                        onToggleFavorite = { viewModel.toggleFavorite(track) }
+                        onToggleFavorite = { viewModel.toggleFavorite(track) },
+                        onNavigateToCategoryDetail = { artistName ->
+                            showNowPlaying = false
+                            viewModel.loadCategoryDetail(artistName)
+                            navController.navigate(com.nkapps.nkmuzik.ui.navigation.Screen.CategoryDetail(artistName))
+                        }
                     )
                 }
             }

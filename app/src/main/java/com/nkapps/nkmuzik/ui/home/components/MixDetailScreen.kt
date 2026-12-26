@@ -18,6 +18,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.delay
+import android.app.Activity
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.luminance
+import androidx.core.view.WindowInsetsControllerCompat
+import com.nkapps.nkmuzik.ui.theme.DeepNightBlue
+import com.nkapps.nkmuzik.ui.theme.PureBlackBackground
+import android.graphics.drawable.BitmapDrawable
+import androidx.palette.graphics.Palette
+import coil.imageLoader
+import coil.request.ImageRequest
+import coil.request.SuccessResult
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -134,7 +149,7 @@ fun MixDetailScreen(
     val currentPosition by viewModel.currentPosition.collectAsState()
     val duration by viewModel.duration.collectAsState()
     val isHeroExpanded by viewModel.isMixHeroExpanded.collectAsState()
-    val selectedTrack by viewModel.selectedTrack.collectAsState()
+    var activeTrackForSheet by remember { mutableStateOf<OnlineSearchResultDto?>(null) }
     val enableOnlineFeatures by viewModel.enableOnlineFeatures.collectAsState()
     val dbPlaylists by viewModel.dbPlaylists.collectAsState()
     var trackToAddToPlaylist by remember { mutableStateOf<OnlineSearchResultDto?>(null) }
@@ -214,20 +229,115 @@ fun MixDetailScreen(
         }
     }
 
+    val isCoverDynamicColorEnabled by viewModel.isCoverDynamicColorEnabled.collectAsState()
+    var coverPaletteColor by remember { mutableStateOf<Color?>(null) }
+
+    LaunchedEffect(mixData.thumbnailUrl, mixData.seedTrack?.videoId, isCoverDynamicColorEnabled) {
+        if (isCoverDynamicColorEnabled) {
+            val thumbUrl = mixData.thumbnailUrl.ifBlank { mixData.seedTrack?.thumbnailUrl ?: "" }
+            val rawModel = ArtworkUtils.getRawArtworkModel(
+                context,
+                thumbUrl,
+                mixData.title,
+                mixData.seedTrack?.videoId ?: "",
+                "",
+                mixData.subtitle
+            )
+            if (rawModel != null) {
+                withContext(Dispatchers.IO) {
+                    try {
+                        val request = ImageRequest.Builder(context)
+                            .data(rawModel)
+                            .allowHardware(false)
+                            .build()
+                        val result = context.imageLoader.execute(request)
+                        if (result is SuccessResult) {
+                            val bitmap = (result.drawable as? BitmapDrawable)?.bitmap
+                            if (bitmap != null) {
+                                val palette = Palette.from(bitmap).generate()
+                                val swatch = palette.darkVibrantSwatch ?: palette.dominantSwatch ?: palette.mutedSwatch
+                                val intColor = swatch?.rgb ?: palette.getDarkVibrantColor(palette.getDominantColor(0))
+                                if (intColor != 0) {
+                                    coverPaletteColor = Color(intColor)
+                                } else {
+                                    coverPaletteColor = null
+                                }
+                            } else {
+                                coverPaletteColor = null
+                            }
+                        } else {
+                            coverPaletteColor = null
+                        }
+                    } catch (_: Exception) {
+                        coverPaletteColor = null
+                    }
+                }
+            } else {
+                coverPaletteColor = null
+            }
+        } else {
+            coverPaletteColor = null
+        }
+    }
+
+    val defaultBg = MaterialTheme.colorScheme.background
+    val animatedCoverBgColor by animateColorAsState(
+        targetValue = if (isCoverDynamicColorEnabled && coverPaletteColor != null) {
+            coverPaletteColor!!
+        } else {
+            defaultBg
+        },
+        animationSpec = tween(400)
+    )
+
+    val dynamicHeaderBrush = remember(isCoverDynamicColorEnabled, coverPaletteColor, animatedCoverBgColor, defaultBg) {
+        if (isCoverDynamicColorEnabled && coverPaletteColor != null) {
+            Brush.verticalGradient(
+                colors = listOf(
+                    animatedCoverBgColor.copy(alpha = 0.50f),
+                    animatedCoverBgColor.copy(alpha = 0.20f),
+                    defaultBg
+                )
+            )
+        } else {
+            Brush.verticalGradient(
+                colors = listOf(
+                    defaultBg,
+                    defaultBg
+                )
+            )
+        }
+    }
+
+    val isDefaultDark = MaterialTheme.colorScheme.background == DeepNightBlue || MaterialTheme.colorScheme.background == PureBlackBackground
+
+    SideEffect {
+        val window = (context as? Activity)?.window
+        if (window != null) {
+            val insetsController = WindowInsetsControllerCompat(window, window.decorView)
+            if (isCoverDynamicColorEnabled && coverPaletteColor != null) {
+                val isLightCover = coverPaletteColor!!.luminance() > 0.45f
+                insetsController.isAppearanceLightStatusBars = isLightCover
+            } else {
+                insetsController.isAppearanceLightStatusBars = !isDefaultDark
+            }
+        }
+    }
+
     Surface(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding(),
+        modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
     ) {
         Column(
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .background(dynamicHeaderBrush)
+                .statusBarsPadding()
         ) {
             // FIXED STICKY TOP CONTAINER (Nav Bar + Hero Header + Media Controls)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.background)
                     .animateContentSize(animationSpec = tween(300))
             ) {
                 // Top Navigation Bar
@@ -745,18 +855,18 @@ fun MixDetailScreen(
                             viewModel.playStreamQueue(mixData.tracks, index, isFromMix = true)
                         },
                         onTrackOptions = {
-                            viewModel.selectTrack(track)
+                            activeTrackForSheet = track
                         }
                     )
                 }
             }
 
-            selectedTrack?.let { track ->
+            activeTrackForSheet?.let { track ->
                 com.nkapps.nkmuzik.ui.search.MediaActionBottomSheet(
                     track = track,
                     viewModel = viewModel,
                     enableDownloads = enableOnlineFeatures,
-                    onDismiss = { viewModel.selectTrack(null) },
+                    onDismiss = { activeTrackForSheet = null },
                     onPlayStream = { viewModel.onPlayStreamClicked(track) },
                     onDownload = { viewModel.onDownloadClicked(track) },
                     onAddToPlaylist = { trackToAddToPlaylist = track },
@@ -796,95 +906,103 @@ private fun MixTrackRowItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 2.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(rowBg)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Thumbnail
-        Box(
+        Row(
             modifier = Modifier
-                .size(48.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .weight(1f)
+                .clip(RoundedCornerShape(8.dp))
+                .background(rowBg)
+                .clickable(onClick = onClick)
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            val artModel = ArtworkUtils.getArtworkModel(
-                context,
-                track.thumbnailUrl,
-                track.title,
-                track.videoId,
-                track.durationString,
-                track.uploaderName,
-                cropSquare = true
-            )
-            if (artModel != null) {
-                AsyncImage(
-                    model = artModel,
-                    contentDescription = track.title,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
+            // Thumbnail
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
+            ) {
+                val artModel = ArtworkUtils.getArtworkModel(
+                    context,
+                    track.thumbnailUrl,
+                    track.title,
+                    track.videoId,
+                    track.durationString,
+                    track.uploaderName,
+                    cropSquare = true
                 )
-            } else {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.primaryContainer
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.MusicNote,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(24.dp)
-                        )
+                if (artModel != null) {
+                    AsyncImage(
+                        model = artModel,
+                        contentDescription = track.title,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.primaryContainer
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.MusicNote,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
                     }
                 }
             }
-        }
 
-        Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(12.dp))
 
-        // Title and Artist
-        Column(
-            modifier = Modifier.weight(1f)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (isCurrentTrack) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                        contentDescription = "Oynatılıyor",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .size(16.dp)
-                            .padding(end = 4.dp)
+            // Title and Artist
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (isCurrentTrack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                            contentDescription = "Oynatılıyor",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .size(16.dp)
+                                .padding(end = 4.dp)
+                        )
+                    }
+                    Text(
+                        text = track.title,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontWeight = if (isCurrentTrack) FontWeight.ExtraBold else FontWeight.Bold,
+                            fontSize = 14.5.sp
+                        ),
+                        color = if (isCurrentTrack) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
+                Spacer(modifier = Modifier.height(2.dp))
+                val detailText = if (track.durationString.isNotBlank()) {
+                    "${track.uploaderName} • ${track.durationString}"
+                } else {
+                    track.uploaderName
+                }
                 Text(
-                    text = track.title,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontWeight = if (isCurrentTrack) FontWeight.ExtraBold else FontWeight.Bold,
-                        fontSize = 14.5.sp
-                    ),
-                    color = if (isCurrentTrack) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = detailText,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
+                    color = if (isCurrentTrack) MaterialTheme.colorScheme.primary.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            Spacer(modifier = Modifier.height(2.dp))
-            val detailText = if (track.durationString.isNotBlank()) {
-                "${track.uploaderName} • ${track.durationString}"
-            } else {
-                track.uploaderName
-            }
-            Text(
-                text = detailText,
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
-                color = if (isCurrentTrack) MaterialTheme.colorScheme.primary.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
         }
+
+        Spacer(modifier = Modifier.width(4.dp))
 
         // More options
         IconButton(

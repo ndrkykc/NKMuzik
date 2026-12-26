@@ -19,6 +19,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
@@ -98,6 +100,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.Player
 import androidx.palette.graphics.Palette
+import coil.compose.AsyncImage
 import coil.compose.SubcomposeAsyncImage
 import coil.imageLoader
 import coil.request.ImageRequest
@@ -562,6 +565,43 @@ fun LandscapeFullScreenPlayer(
             dismissOnBackPress = true
         )
     ) {
+        val dialogView = androidx.compose.ui.platform.LocalView.current
+        val context = androidx.compose.ui.platform.LocalContext.current
+
+        androidx.compose.runtime.DisposableEffect(dialogView) {
+            val dialogWindow = (dialogView.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
+            val activityWindow = (context as? android.app.Activity)?.window
+
+            fun applyImmersiveFullscreen(targetWindow: android.view.Window?) {
+                if (targetWindow == null) return
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                    targetWindow.attributes.layoutInDisplayCutoutMode =
+                        android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                }
+                val insetsController = androidx.core.view.WindowInsetsControllerCompat(targetWindow, targetWindow.decorView)
+                insetsController.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+                insetsController.systemBarsBehavior =
+                    androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            }
+
+            fun resetFullscreen(targetWindow: android.view.Window?) {
+                if (targetWindow == null) return
+                val insetsController = androidx.core.view.WindowInsetsControllerCompat(targetWindow, targetWindow.decorView)
+                insetsController.show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            }
+
+            applyImmersiveFullscreen(dialogWindow)
+            if (activityWindow != null && activityWindow != dialogWindow) {
+                applyImmersiveFullscreen(activityWindow)
+            }
+
+            onDispose {
+                resetFullscreen(dialogWindow)
+                if (activityWindow != null && activityWindow != dialogWindow) {
+                    resetFullscreen(activityWindow)
+                }
+            }
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -1313,7 +1353,8 @@ fun NowPlayingBottomSheet(
     viewModel: SearchViewModel,
     onDismiss: () -> Unit,
     onPlayPauseToggle: () -> Unit,
-    onToggleFavorite: () -> Unit
+    onToggleFavorite: () -> Unit,
+    onNavigateToCategoryDetail: ((String) -> Unit)? = null
 ) {
     var showOptionsMenu by remember { mutableStateOf(false) }
     var showSleepTimerDialog by remember { mutableStateOf(false) }
@@ -1325,6 +1366,8 @@ fun NowPlayingBottomSheet(
     var showEditDialog by remember { mutableStateOf(false) }
     var showVideoSettingsSheet by remember { mutableStateOf(false) }
     var showLyrics by remember { mutableStateOf(false) }
+    var showLyricsSourceDialog by remember { mutableStateOf(false) }
+    var selectedLyricsSource by remember { mutableStateOf("Musixmatch") }
     var showQueueBottomSheet by remember { mutableStateOf(false) }
 
     var seekSide by remember { mutableStateOf<SeekSide?>(null) }
@@ -1370,8 +1413,24 @@ fun NowPlayingBottomSheet(
     val dbPlaylists by viewModel.dbPlaylists.collectAsState()
     val localTracks by viewModel.localTracks.collectAsState()
     val enableOnlineFeatures by viewModel.enableOnlineFeatures.collectAsState()
+    val isOnlineHomeLayoutEnabled by viewModel.isOnlineHomeLayoutEnabled.collectAsState()
     val usageMode by viewModel.usageMode.collectAsState()
     val isKolayAppMode = usageMode == com.nkapps.nkmuzik.data.preferences.AppUsageMode.KOLAY
+
+    val parsedArtist = remember(track.title, track.uploaderName) {
+        val parsed = com.nkapps.nkmuzik.utils.MediaTitleParser.parse(track.title, track.uploaderName)
+        parsed.artist
+    }
+
+    val isValidArtist = remember(parsedArtist) {
+        parsedArtist.isNotBlank() &&
+        parsedArtist != "Sanatçı" &&
+        parsedArtist != "Bilinmeyen Sanatçı" &&
+        parsedArtist != "Unknown" &&
+        !com.nkapps.nkmuzik.utils.MediaTitleParser.isUploaderChannelName(parsedArtist)
+    }
+
+    val isArtistClickable = (usageMode == com.nkapps.nkmuzik.data.preferences.AppUsageMode.PRO) && isOnlineHomeLayoutEnabled && isValidArtist
     val lyricsData by viewModel.lyricsData.collectAsState()
     val isFetchingLyrics by viewModel.isFetchingLyrics.collectAsState()
 
@@ -1524,232 +1583,281 @@ fun NowPlayingBottomSheet(
                     )
                 }
 
-                // Exact Screen Center: Mode Toggle Widget (Yalnızca Pro Modda Görünür)
-                val isCurrentOnlineMedia = !isLocalTrack && (track.url.startsWith("http://") || track.url.startsWith("https://"))
-                val usageMode by viewModel.usageMode.collectAsState()
-                if ((isCurrentOnlineMedia || isLocalTrack) && usageMode == com.nkapps.nkmuzik.data.preferences.AppUsageMode.PRO) {
-                    val activeBgColor = if (isDarkTheme) Color.White else Color.Black
-                    val activeIconTint = if (isDarkTheme) Color.Black else Color.White
-                    val inactiveIconTint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-
-                    val videoModeWarning = stringResource(R.string.video_mode_online_only_warning)
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
-                        modifier = Modifier
-                            .height(34.dp)
-                            .clickable {
-                                if (isLocalTrack) {
-                                    Toast.makeText(context, videoModeWarning, Toast.LENGTH_SHORT).show()
-                                } else {
-                                    val newMode = !isVideoMode
-                                    viewModel.toggleVideoMode(track, newMode, isManual = true)
-                                }
-                            }
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(3.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                // Exact Screen Center: Mode Toggle Widget OR "Söz Kaynağı" Icon (When Lyrics Active)
+                if (showLyrics) {
+                    IconButton(onClick = { showLyricsSourceDialog = true }) {
+                        Box(
+                            modifier = Modifier.size(28.dp),
+                            contentAlignment = Alignment.Center
                         ) {
+                            Icon(
+                                imageVector = Icons.Rounded.ChatBubble,
+                                contentDescription = "Söz Kaynağı Ayarları",
+                                modifier = Modifier.size(22.dp),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
                             Box(
                                 modifier = Modifier
-                                    .size(28.dp)
-                                    .clip(CircleShape)
-                                    .background(if (!isVideoMode) activeBgColor else Color.Transparent),
+                                    .size(12.dp)
+                                    .align(Alignment.TopEnd)
+                                    .background(MaterialTheme.colorScheme.surface, CircleShape)
+                                    .padding(1.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.MusicNote,
-                                    contentDescription = "Müzik Modu",
-                                    modifier = Modifier.size(16.dp),
-                                    tint = if (!isVideoMode) activeIconTint else inactiveIconTint
-                                )
-                            }
-
-                            Box(
-                                modifier = Modifier
-                                    .size(28.dp)
-                                    .clip(CircleShape)
-                                    .background(if (isVideoMode) activeBgColor else Color.Transparent),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.OndemandVideo,
-                                    contentDescription = "Video Modu",
-                                    modifier = Modifier.size(16.dp),
-                                    tint = if (isVideoMode) activeIconTint else inactiveIconTint
+                                    imageVector = Icons.Rounded.Settings,
+                                    contentDescription = null,
+                                    modifier = Modifier.fillMaxSize(),
+                                    tint = MaterialTheme.colorScheme.primary
                                 )
                             }
                         }
                     }
-                } else if (sleepTimerMode !is SleepTimerMode.Off) {
-                    AssistChip(
-                        onClick = { showSleepTimerDialog = true },
-                        label = { Text(sleepTimerFormatted ?: stringResource(R.string.sleep_timer), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface) },
-                        leadingIcon = { Icon(Icons.Default.Timer, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurface) },
-                        colors = AssistChipDefaults.assistChipColors(containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f))
-                    )
+                } else {
+                    val isCurrentOnlineMedia = !isLocalTrack && (track.url.startsWith("http://") || track.url.startsWith("https://"))
+                    val usageMode by viewModel.usageMode.collectAsState()
+                    if ((isCurrentOnlineMedia || isLocalTrack) && usageMode == com.nkapps.nkmuzik.data.preferences.AppUsageMode.PRO) {
+                        val activeBgColor = if (isDarkTheme) Color.White else Color.Black
+                        val activeIconTint = if (isDarkTheme) Color.Black else Color.White
+                        val inactiveIconTint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+
+                        val videoModeWarning = stringResource(R.string.video_mode_online_only_warning)
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+                            modifier = Modifier
+                                .height(34.dp)
+                                .clickable {
+                                    if (isLocalTrack) {
+                                        Toast.makeText(context, videoModeWarning, Toast.LENGTH_SHORT).show()
+                                    } else {
+                                        val newMode = !isVideoMode
+                                        viewModel.toggleVideoMode(track, newMode, isManual = true)
+                                    }
+                                }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(3.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clip(CircleShape)
+                                        .background(if (!isVideoMode) activeBgColor else Color.Transparent),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.MusicNote,
+                                        contentDescription = "Müzik Modu",
+                                        modifier = Modifier.size(16.dp),
+                                        tint = if (!isVideoMode) activeIconTint else inactiveIconTint
+                                    )
+                                }
+
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clip(CircleShape)
+                                        .background(if (isVideoMode) activeBgColor else Color.Transparent),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.OndemandVideo,
+                                        contentDescription = "Video Modu",
+                                        modifier = Modifier.size(16.dp),
+                                        tint = if (isVideoMode) activeIconTint else inactiveIconTint
+                                    )
+                                }
+                            }
+                        }
+                    } else if (sleepTimerMode !is SleepTimerMode.Off) {
+                        AssistChip(
+                            onClick = { showSleepTimerDialog = true },
+                            label = { Text(sleepTimerFormatted ?: stringResource(R.string.sleep_timer), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface) },
+                            leadingIcon = { Icon(Icons.Default.Timer, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurface) },
+                            colors = AssistChipDefaults.assistChipColors(containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f))
+                        )
+                    }
                 }
 
-                // Right: Action Buttons (Dışa kaydırılarak kapak sağ sınırı ile hizalandı)
+                // Right: Action Buttons (Lyrics & Options Menu)
                 Row(
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
-                        .offset(x = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .offset(x = 8.dp), // Orijinal hizalama değeri
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp) // Hafif boşluk
                 ) {
                     val context = LocalContext.current
 
-                    IconButton(onClick = {
-                        CastManager.showCastDialog(context)
-                    }) {
+                    // Lyrics Button (Sıfır padding ile, tam bitişik)
+                    Icon(
+                        imageVector = Icons.Rounded.Lyrics,
+                        contentDescription = "Şarkı Sözleri",
+                        modifier = Modifier
+                            .clickable(
+                                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                                indication = androidx.compose.material3.ripple(bounded = false, radius = 20.dp),
+                                onClick = { showLyrics = !showLyrics }
+                            )
+                            .size(24.dp),
+                        tint = if (showLyrics) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                    )
+
+                    // Options Menu (Üç Nokta) (Sıfır padding ile, tam bitişik)
+                    Box {
                         Icon(
-                            imageVector = Icons.Rounded.Cast,
-                            contentDescription = "Ekran Yansıtma",
-                            modifier = Modifier.size(28.dp),
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = stringResource(R.string.more),
+                            modifier = Modifier
+                                .clickable(
+                                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                                    indication = androidx.compose.material3.ripple(bounded = false, radius = 20.dp),
+                                    onClick = { showOptionsMenu = true }
+                                )
+                                .size(28.dp),
                             tint = MaterialTheme.colorScheme.onSurface
                         )
-                    }
-
-                    Box {
-                        IconButton(onClick = { showOptionsMenu = true }) {
-                            Icon(
-                                imageVector = Icons.Default.MoreVert,
-                                contentDescription = stringResource(R.string.more),
-                                modifier = Modifier.size(32.dp),
-                                tint = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                        DropdownMenu(
-                            expanded = showOptionsMenu,
-                            onDismissRequest = { showOptionsMenu = false }
-                        ) {
-                            if (isUndownloadedOnlineTrack || track.url.startsWith("http")) {
-                                if (enableOnlineFeatures) {
+                            DropdownMenu(
+                                expanded = showOptionsMenu,
+                                onDismissRequest = { showOptionsMenu = false }
+                            ) {
+                                // 1. Ekran Yansıtma / Cast (Moved into Options Menu)
+                                DropdownMenuItem(
+                                    text = { Text("Ekrana Yansıt") },
+                                    leadingIcon = { Icon(Icons.Rounded.Cast, contentDescription = null) },
+                                    onClick = {
+                                        showOptionsMenu = false
+                                        CastManager.showCastDialog(context)
+                                    }
+                                )
+                                if (isUndownloadedOnlineTrack || track.url.startsWith("http")) {
+                                    if (enableOnlineFeatures) {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.action_download)) },
+                                            leadingIcon = { Icon(Icons.Default.Download, contentDescription = null) },
+                                            onClick = {
+                                                showOptionsMenu = false
+                                                viewModel.onDownloadClicked(track)
+                                            }
+                                        )
+                                    }
                                     DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.action_download)) },
-                                        leadingIcon = { Icon(Icons.Default.Download, contentDescription = null) },
+                                        text = { Text(stringResource(R.string.action_add_to_queue)) },
+                                        leadingIcon = { Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = null) },
                                         onClick = {
                                             showOptionsMenu = false
-                                            viewModel.onDownloadClicked(track)
+                                            viewModel.addToQueue(track)
                                         }
                                     )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.equalizer_and_sound_effects)) },
+                                        leadingIcon = { Icon(Icons.Default.Equalizer, contentDescription = null) },
+                                        onClick = {
+                                            showOptionsMenu = false
+                                            showEqualizerDialog = true
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.action_add_to_playlist)) },
+                                        leadingIcon = { Icon(Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = null) },
+                                        onClick = {
+                                            showOptionsMenu = false
+                                            trackToAddToPlaylist = track
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(if (isFavorite) stringResource(R.string.action_remove_from_favorites) else stringResource(R.string.action_add_to_favorites)) },
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                                contentDescription = null,
+                                                tint = if (isFavorite) yellowColor else MaterialTheme.colorScheme.onSurface
+                                            )
+                                        },
+                                        onClick = {
+                                            showOptionsMenu = false
+                                            onToggleFavorite()
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.sleep_timer)) },
+                                        leadingIcon = { Icon(Icons.Default.Timer, contentDescription = null) },
+                                        onClick = {
+                                            showOptionsMenu = false
+                                            showSleepTimerDialog = true
+                                        }
+                                    )
+                                } else {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.action_add_to_queue)) },
+                                        leadingIcon = { Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = null) },
+                                        onClick = {
+                                            showOptionsMenu = false
+                                            viewModel.addToQueue(track)
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.equalizer_and_sound_effects)) },
+                                        leadingIcon = { Icon(Icons.Default.Equalizer, contentDescription = null) },
+                                        onClick = {
+                                            showOptionsMenu = false
+                                            showEqualizerDialog = true
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.action_add_to_playlist)) },
+                                        leadingIcon = { Icon(Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = null) },
+                                        onClick = {
+                                            showOptionsMenu = false
+                                            trackToAddToPlaylist = track
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.sleep_timer)) },
+                                        leadingIcon = { Icon(Icons.Default.Timer, contentDescription = null) },
+                                        onClick = {
+                                            showOptionsMenu = false
+                                            showSleepTimerDialog = true
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.share)) },
+                                        leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) },
+                                        onClick = {
+                                            showOptionsMenu = false
+                                            ShareUtils.shareAudioFile(
+                                                context = context,
+                                                filePath = null,
+                                                uriString = track.url,
+                                                title = track.title
+                                            )
+                                        }
+                                    )
+
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.action_edit)) },
+                                        leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                                        onClick = {
+                                            showOptionsMenu = false
+                                            showEditDialog = true
+                                        }
+                                    )
+
+
                                 }
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.action_add_to_queue)) },
-                                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = null) },
-                                    onClick = {
-                                        showOptionsMenu = false
-                                        viewModel.addToQueue(track)
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.equalizer_and_sound_effects)) },
-                                    leadingIcon = { Icon(Icons.Default.Equalizer, contentDescription = null) },
-                                    onClick = {
-                                        showOptionsMenu = false
-                                        showEqualizerDialog = true
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.action_add_to_playlist)) },
-                                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = null) },
-                                    onClick = {
-                                        showOptionsMenu = false
-                                        trackToAddToPlaylist = track
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(if (isFavorite) stringResource(R.string.action_remove_from_favorites) else stringResource(R.string.action_add_to_favorites)) },
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                                            contentDescription = null,
-                                            tint = if (isFavorite) yellowColor else MaterialTheme.colorScheme.onSurface
-                                        )
-                                    },
-                                    onClick = {
-                                        showOptionsMenu = false
-                                        onToggleFavorite()
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.sleep_timer)) },
-                                    leadingIcon = { Icon(Icons.Default.Timer, contentDescription = null) },
-                                    onClick = {
-                                        showOptionsMenu = false
-                                        showSleepTimerDialog = true
-                                    }
-                                )
-                            } else {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.action_add_to_queue)) },
-                                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = null) },
-                                    onClick = {
-                                        showOptionsMenu = false
-                                        viewModel.addToQueue(track)
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.equalizer_and_sound_effects)) },
-                                    leadingIcon = { Icon(Icons.Default.Equalizer, contentDescription = null) },
-                                    onClick = {
-                                        showOptionsMenu = false
-                                        showEqualizerDialog = true
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.action_add_to_playlist)) },
-                                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = null) },
-                                    onClick = {
-                                        showOptionsMenu = false
-                                        trackToAddToPlaylist = track
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.sleep_timer)) },
-                                    leadingIcon = { Icon(Icons.Default.Timer, contentDescription = null) },
-                                    onClick = {
-                                        showOptionsMenu = false
-                                        showSleepTimerDialog = true
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.share)) },
-                                    leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) },
-                                    onClick = {
-                                        showOptionsMenu = false
-                                        ShareUtils.shareAudioFile(
-                                            context = context,
-                                            filePath = null,
-                                            uriString = track.url,
-                                            title = track.title
-                                        )
-                                    }
-                                )
-
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.action_edit)) },
-                                    leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                                    onClick = {
-                                        showOptionsMenu = false
-                                        showEditDialog = true
-                                    }
-                                )
-
-
                             }
                         }
                     }
                 }
-            }
 
             Spacer(modifier = Modifier.height(6.dp))
 
             val effectiveIsVideoMode = isVideoMode && !isLocalTrack
 
-            // 1. Media Artwork (Full-Width HorizontalPager for Album Covers or Synchronized Lyrics)
+            // 1. Media Artwork (Full-Width HorizontalPager for Album Covers OR Crossfaded Lyrics View)
             Box(
                 modifier = Modifier
                     .weight(1f, fill = false)
@@ -1767,25 +1875,16 @@ fun NowPlayingBottomSheet(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 28.dp),
+                                .padding(horizontal = 24.dp, vertical = 8.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .aspectRatio(1f)
-                                    .sizeIn(maxWidth = 360.dp, maxHeight = 360.dp)
-                                    .clip(MaterialTheme.shapes.large)
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                            ) {
-                                InlineLyricsView(
-                                    lyricsData = lyricsData,
-                                    isFetchingLyrics = isFetchingLyrics,
-                                    currentPosition = currentPosition,
-                                    onSeekTo = { pos -> viewModel.seekTo(pos) },
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            }
+                            InlineLyricsView(
+                                lyricsData = lyricsData,
+                                isFetchingLyrics = isFetchingLyrics,
+                                currentPosition = currentPosition,
+                                onSeekTo = { pos -> viewModel.seekTo(pos) },
+                                modifier = Modifier.fillMaxSize()
+                            )
                         }
                     } else {
                         val pageCount = if (queueItems.isNotEmpty()) queueItems.size else 1
@@ -2147,13 +2246,22 @@ fun NowPlayingBottomSheet(
                         text = track.uploaderName,
                         fontSize = artistSize.sp,
                         lineHeight = (artistSize * 1.2f).sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (isArtistClickable) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         softWrap = false,
-                        modifier = Modifier.basicMarquee(
-                            iterations = Int.MAX_VALUE,
-                            repeatDelayMillis = 1200
-                        )
+                        modifier = Modifier
+                            .then(
+                                if (isArtistClickable) {
+                                    Modifier.clickable {
+                                        onDismiss()
+                                        onNavigateToCategoryDetail?.invoke(parsedArtist)
+                                    }
+                                } else Modifier
+                            )
+                            .basicMarquee(
+                                iterations = Int.MAX_VALUE,
+                                repeatDelayMillis = 1200
+                            )
                     )
                 }
 
@@ -2368,6 +2476,53 @@ fun NowPlayingBottomSheet(
                 }
             }
 
+    // Lyrics Source Selection Dialog
+    if (showLyricsSourceDialog) {
+        AlertDialog(
+            onDismissRequest = { showLyricsSourceDialog = false },
+            title = { Text("Şarkı Sözü Kaynağı") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val sources = listOf(
+                        "Musixmatch" to "musixmatch",
+                        "LRCLIB" to "lrclib",
+                        "Genius" to "genius"
+                    )
+                    sources.forEach { (label, value) ->
+                        val isSelected = selectedLyricsSource == label
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    selectedLyricsSource = label
+                                    showLyricsSourceDialog = false
+                                    viewModel.loadLyricsForTrack(track, value)
+                                    Toast.makeText(context, "$label seçildi.", Toast.LENGTH_SHORT).show()
+                                }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+                                if (isSelected) {
+                                    Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { showLyricsSourceDialog = false }) { Text("Kapat") }
+            }
+        )
+    }
+
     // Add To Playlist Dialog
     if (showAddToPlaylistDialog || trackToAddToPlaylist != null) {
         val targetTrack = trackToAddToPlaylist ?: track
@@ -2534,6 +2689,7 @@ fun NowPlayingBottomSheet(
     }
 }
 }
+}
 
 @Composable
 fun PlayerSeekBar(
@@ -2554,7 +2710,4 @@ fun PlayerSeekBar(
             thumbColor = primaryColor
         )
     )
-}
-
-
 }

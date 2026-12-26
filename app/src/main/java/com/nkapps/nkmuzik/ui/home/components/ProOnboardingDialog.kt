@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -40,6 +41,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
+import com.nkapps.nkmuzik.R
+import com.nkapps.nkmuzik.utils.ArtworkUtils
 import com.nkapps.nkmuzik.ui.theme.AmberPrimary
 import com.nkapps.nkmuzik.ui.theme.CardSurface
 import com.nkapps.nkmuzik.ui.theme.DeepNightBlue
@@ -52,9 +55,8 @@ import com.nkapps.nkmuzik.ui.theme.PureBlackBackground
 import com.nkapps.nkmuzik.ui.theme.PureBlackCardSurface
 import com.nkapps.nkmuzik.ui.theme.ThemeMode
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
@@ -163,18 +165,18 @@ val sampleArtists = listOf(
 fun ProOnboardingDialog(
     currentTheme: ThemeMode,
     onThemeChanged: (ThemeMode) -> Unit,
+    onModeSelected: (com.nkapps.nkmuzik.data.preferences.AppUsageMode) -> Unit = {},
     initialStep: Int = 1,
     onComplete: (selectedArtists: Set<String>, selectedGenres: Set<String>, isOnlineLayoutEnabled: Boolean) -> Unit
 ) {
-    val startStep = remember(initialStep) { initialStep.coerceIn(1, 4) }
-    var step by remember { mutableIntStateOf(startStep) }
+    var step by remember { mutableIntStateOf(initialStep) }
+    var selectedMode by remember { mutableStateOf(if (initialStep > 1) com.nkapps.nkmuzik.data.preferences.AppUsageMode.PRO else com.nkapps.nkmuzik.data.preferences.AppUsageMode.KOLAY) }
     var selectedTheme by remember { mutableStateOf(currentTheme) }
     var isOnlineLayoutEnabled by remember { mutableStateOf(true) }
     var selectedArtists by remember { mutableStateOf(setOf<String>()) }
     var selectedGenres by remember { mutableStateOf(setOf<String>()) }
 
-    val totalSteps = remember(startStep) { 5 - startStep }
-    val currentStepNumber = step - startStep + 1
+    val totalSteps = remember(selectedMode) { if (selectedMode == com.nkapps.nkmuzik.data.preferences.AppUsageMode.KOLAY) 1 else 5 }
 
     // FULL SCREEN KURULUM DİYALOĞU
     Dialog(
@@ -199,7 +201,7 @@ fun ProOnboardingDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (step > startStep) {
+                    if (step > 1) {
                         IconButton(onClick = { step-- }) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -216,7 +218,7 @@ fun ProOnboardingDialog(
                         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
                     ) {
                         Text(
-                            text = "$currentStepNumber/$totalSteps",
+                            text = "$step/$totalSteps",
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
@@ -232,37 +234,49 @@ fun ProOnboardingDialog(
                         label = "OnboardingStepTransition"
                     ) { currentStep ->
                         when (currentStep) {
-                            1 -> Step1ThemeView(
+                            1 -> Step0ModeSelectionView(
+                                selectedMode = selectedMode,
+                                onModeSelected = { mode -> selectedMode = mode },
+                                onNext = {
+                                    onModeSelected(selectedMode)
+                                    if (selectedMode == com.nkapps.nkmuzik.data.preferences.AppUsageMode.PRO) {
+                                        step = 2
+                                    } else {
+                                        onComplete(emptySet(), emptySet(), false)
+                                    }
+                                }
+                            )
+                            2 -> Step1ThemeView(
                                 selectedTheme = selectedTheme,
                                 onThemeSelected = { mode ->
                                     selectedTheme = mode
                                 },
                                 onNext = {
                                     onThemeChanged(selectedTheme)
-                                    step = 2
+                                    step = 3
                                 }
                             )
-                            2 -> Step2HomeLayoutView(
+                            3 -> Step2HomeLayoutView(
                                 isOnlineSelected = isOnlineLayoutEnabled,
                                 onOptionSelected = { isOnline ->
                                     isOnlineLayoutEnabled = isOnline
                                 },
                                 onNext = {
                                     if (isOnlineLayoutEnabled) {
-                                        step = 3
+                                        step = 4
                                     } else {
                                         onComplete(emptySet(), emptySet(), false)
                                     }
                                 }
                             )
-                            3 -> Step3ArtistsView(
+                            4 -> Step3ArtistsView(
                                 selectedArtists = selectedArtists,
                                 onArtistToggle = { id ->
                                     selectedArtists = if (selectedArtists.contains(id)) selectedArtists - id else selectedArtists + id
                                 },
-                                onNext = { step = 4 }
+                                onNext = { step = 5 }
                             )
-                            4 -> Step4GenresView(
+                            5 -> Step4GenresView(
                                 selectedGenres = selectedGenres,
                                 onGenreToggle = { id ->
                                     selectedGenres = if (selectedGenres.contains(id)) selectedGenres - id else selectedGenres + id
@@ -275,6 +289,159 @@ fun ProOnboardingDialog(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun Step0ModeSelectionView(
+    selectedMode: com.nkapps.nkmuzik.data.preferences.AppUsageMode,
+    onModeSelected: (com.nkapps.nkmuzik.data.preferences.AppUsageMode) -> Unit,
+    onNext: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 24.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                modifier = Modifier.size(64.dp)
+            ) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Rounded.Tune,
+                        contentDescription = null,
+                        modifier = Modifier.size(32.dp),
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Text(
+                text = stringResource(R.string.usage_mode_label),
+                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+
+            Text(
+                text = "NK Müzik uygulamasını hangi görünüm modu ile kullanmak istersiniz?",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 6.dp, bottom = 24.dp)
+            )
+
+            // Option 1: KOLAY KULLANIM (Varsayılan)
+            val isKolaySelected = selectedMode == com.nkapps.nkmuzik.data.preferences.AppUsageMode.KOLAY
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = if (isKolaySelected) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surfaceContainerHigh,
+                border = BorderStroke(
+                    width = if (isKolaySelected) 2.dp else 1.dp,
+                    color = if (isKolaySelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onModeSelected(com.nkapps.nkmuzik.data.preferences.AppUsageMode.KOLAY) }
+            ) {
+                Row(
+                    modifier = Modifier.padding(18.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(
+                        selected = isKolaySelected,
+                        onClick = { onModeSelected(com.nkapps.nkmuzik.data.preferences.AppUsageMode.KOLAY) },
+                        colors = RadioButtonDefaults.colors(selectedColor = MaterialTheme.colorScheme.primary)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.usage_mode_kolay_default),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = stringResource(R.string.usage_mode_kolay_desc_full),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Option 2: PROFESYONEL KULLANIM
+            val isProSelected = selectedMode == com.nkapps.nkmuzik.data.preferences.AppUsageMode.PRO
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = if (isProSelected) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surfaceContainerHigh,
+                border = BorderStroke(
+                    width = if (isProSelected) 2.dp else 1.dp,
+                    color = if (isProSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onModeSelected(com.nkapps.nkmuzik.data.preferences.AppUsageMode.PRO) }
+            ) {
+                Row(
+                    modifier = Modifier.padding(18.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(
+                        selected = isProSelected,
+                        onClick = { onModeSelected(com.nkapps.nkmuzik.data.preferences.AppUsageMode.PRO) },
+                        colors = RadioButtonDefaults.colors(selectedColor = MaterialTheme.colorScheme.primary)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.usage_mode_pro_label_full),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = stringResource(R.string.usage_mode_pro_desc_full),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        Button(
+            onClick = onNext,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+                .padding(bottom = 8.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
+            ),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Text(
+                text = "Devam Et",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+            )
         }
     }
 }
@@ -822,38 +989,43 @@ private fun Step3ArtistsView(
     var onlineSearchResults by remember { mutableStateOf<List<OnboardingArtistItem>>(emptyList()) }
     var isSearchingOnline by remember { mutableStateOf(false) }
 
-    // Ekrana girildiği an tüm hazır sanatçıların canlı resimlerini 0.2 saniyede PARALEL OLARAK çekme
+    // Ekrana girildiği an tüm hazır sanatçıların canlı taze resimlerini safe supervisorScope ile arka planda çekme
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
-            val updated = coroutineScope {
-                sampleArtists.map { artist ->
-                    async {
+            supervisorScope {
+                sampleArtists.forEach { artist ->
+                    launch {
                         try {
                             val encodedName = java.net.URLEncoder.encode(artist.name, "UTF-8")
                             val url = java.net.URL("https://api.deezer.com/search/artist?q=$encodedName")
                             val conn = url.openConnection() as java.net.HttpURLConnection
-                            conn.connectTimeout = 2500
-                            conn.readTimeout = 2500
+                            conn.connectTimeout = 3000
+                            conn.readTimeout = 3000
                             conn.requestMethod = "GET"
                             conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
-                            val response = conn.inputStream.bufferedReader().readText()
-                            val json = org.json.JSONObject(response)
-                            val data = json.optJSONArray("data")
-                            if (data != null && data.length() > 0) {
-                                val firstObj = data.getJSONObject(0)
-                                val livePic = firstObj.optString("picture_big", "").ifBlank { firstObj.optString("picture_medium", "") }
-                                if (livePic.isNotBlank()) {
-                                    artist.copy(imageUrl = livePic)
-                                } else artist
-                            } else artist
-                        } catch (_: Exception) {
-                            artist
-                        }
+
+                            val responseCode = conn.responseCode
+                            if (responseCode == 200) {
+                                val response = conn.inputStream.bufferedReader().readText()
+                                val json = org.json.JSONObject(response)
+                                val data = json.optJSONArray("data")
+                                if (data != null && data.length() > 0) {
+                                    val firstObj = data.optJSONObject(0)
+                                    if (firstObj != null) {
+                                        val livePic = firstObj.optString("picture_big", "").ifBlank { firstObj.optString("picture_medium", "") }
+                                        if (livePic.isNotBlank()) {
+                                            withContext(Dispatchers.Main) {
+                                                prebuiltArtistsWithLiveImages = prebuiltArtistsWithLiveImages.map { item ->
+                                                    if (item.id == artist.id) item.copy(imageUrl = livePic) else item
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        } catch (_: Throwable) {}
                     }
-                }.awaitAll()
-            }
-            withContext(Dispatchers.Main) {
-                prebuiltArtistsWithLiveImages = updated
+                }
             }
         }
     }

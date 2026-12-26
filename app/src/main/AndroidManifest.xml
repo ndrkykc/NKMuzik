@@ -76,10 +76,23 @@
         </provider>
 
         <receiver
+            android:name=".widget.MediaWidgetActionReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.nkapps.nkmuzik.ACTION_PLAY_PAUSE" />
+                <action android:name="com.nkapps.nkmuzik.ACTION_NEXT" />
+                <action android:name="com.nkapps.nkmuzik.ACTION_PREVIOUS" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
             android:name=".widget.NKMediaGlanceWidgetReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.nkapps.nkmuzik.ACTION_PLAY_PAUSE" />
+                <action android:name="com.nkapps.nkmuzik.ACTION_NEXT" />
+                <action android:name="com.nkapps.nkmuzik.ACTION_PREVIOUS" />
             </intent-filter>
 
             <meta-data

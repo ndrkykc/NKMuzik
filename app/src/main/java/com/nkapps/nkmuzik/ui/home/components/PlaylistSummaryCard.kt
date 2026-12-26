@@ -81,7 +81,7 @@ fun PlaylistSummaryCard(
     var renameText by remember(playlist.name) { mutableStateOf(playlist.name) }
 
     val showTitleSheen by viewModel.showTitleSheen.collectAsState()
-    val cardBg = MaterialTheme.colorScheme.surfaceContainer
+    val cardBg = if (showTitleSheen) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent
     val sheenBrush = if (!showTitleSheen) {
         Brush.horizontalGradient(listOf(cardBg, cardBg))
     } else {
@@ -300,10 +300,10 @@ fun PlaylistSummaryCard(
 @Composable
 fun HomeCard(
     title: String,
-    icon: ImageVector,
+    icon: ImageVector? = null,
     modifier: Modifier = Modifier,
     isSelected: Boolean = false,
-    showIcon: Boolean = true,
+    showIcon: Boolean = false,
     showSheen: Boolean = true,
     onClick: () -> Unit
 ) {
@@ -335,7 +335,7 @@ fun HomeCard(
     Surface(
         onClick = onClick,
         modifier = modifier
-            .height(if (showIcon) 64.dp else 36.dp)
+            .height(if (showIcon && icon != null) 64.dp else 36.dp)
             .semantics { contentDescription = title },
         shape = MaterialTheme.shapes.medium,
         color = containerColor,
@@ -347,11 +347,11 @@ fun HomeCard(
         Column(
             modifier = Modifier
                 .fillMaxHeight()
-                .padding(horizontal = 12.dp, vertical = if (showIcon) 6.dp else 2.dp),
+                .padding(horizontal = 12.dp, vertical = if (showIcon && icon != null) 6.dp else 2.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            if (showIcon) {
+            if (showIcon && icon != null) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,

@@ -231,12 +231,13 @@
     <string name="view_mode_kolay">Easy View</string>
 
     <!-- Title View -->
-    <string name="title_view_setting">Title View</string>
-    <string name="title_view_icons_enabled">Icons and title text active</string>
-    <string name="title_view_icons_disabled">Only title text active</string>
-    <string name="title_sheen_setting">Header &amp; Card Gradient Sheen</string>
-    <string name="title_sheen_enabled">Soft gradient sheen overlay active on headers and media cards</string>
-    <string name="title_sheen_disabled">Solid tone surface active on headers and cards</string>
+    <string name="title_sheen_setting">Media Card View</string>
+    <string name="title_sheen_enabled">Media items listed in boxed card view</string>
+    <string name="title_sheen_disabled">Media items listed plainly on flat background</string>
+
+    <string name="search_duration_filter_setting">Search Duration &amp; Content Filter</string>
+    <string name="search_duration_filter_enabled">Previews under 35s and mixes over 10m are filtered</string>
+    <string name="search_duration_filter_disabled">All videos, albums, and mixes listed without filtering</string>
 
     <!-- Pro Settings & Extra Settings -->
     <string name="bottom_nav_setting">Bottom Navigation Bar</string>
@@ -278,7 +279,7 @@
     <string name="explore_moods_and_genres">Moods &amp; Genres</string>
     <string name="explore_moods_and_moments">Moods &amp; Moments</string>
     <string name="explore_genres">Genres</string>
-    <string name="favorite_songs_tab">Favorite Songs</string>
+    <string name="favorite_songs_tab">Favorites</string>
     <string name="no_internet_connection">No Internet Connection</string>
 
     <!-- Moods -->

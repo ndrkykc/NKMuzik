@@ -33,3 +33,6 @@ app/debug/
 /app/debug/
 release/
 mapping.txt
+
+# AI Rules
+RULES.md
