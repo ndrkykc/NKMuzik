@@ -23,6 +23,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.ColorLens
 import androidx.compose.material.icons.rounded.DarkMode
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -82,8 +84,37 @@ fun AdvancedSettingsScreen(
     val rememberSearchHistory by viewModel.rememberSearchHistory.collectAsState()
     val isSearchDurationFilterEnabled by viewModel.isSearchDurationFilterEnabled.collectAsState()
     val historyClearedMsg = stringResource(R.string.search_history_cleared)
+    val backupExportSuccessMsg = stringResource(R.string.backup_export_success)
+    val backupExportErrorMsg = stringResource(R.string.backup_export_error)
+    val backupImportErrorMsg = stringResource(R.string.backup_import_error)
 
     var showThemeDialog by remember { mutableStateOf(false) }
+    var importSummaryDialog by remember { mutableStateOf<com.nkapps.nkmuzik.data.backup.BackupImportSummary?>(null) }
+
+    val exportBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            viewModel.exportBackupToUri(uri) { result ->
+                val msg = if (result.isSuccess) backupExportSuccessMsg else backupExportErrorMsg
+                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    val importBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.importBackupFromUri(uri) { result ->
+                result.onSuccess { summary ->
+                    importSummaryDialog = summary
+                }.onFailure {
+                    Toast.makeText(context, backupImportErrorMsg, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
 
     var isNotificationPermissionGranted by remember {
         mutableStateOf(
@@ -459,6 +490,103 @@ fun AdvancedSettingsScreen(
 
 
 
+            // 5B. LİSTE VE FAVORİLERİ YEDEKLE (DIŞA AKTAR)
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = cardBackgroundColor,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        val dateStamp = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(java.util.Date())
+                        exportBackupLauncher.launch("nk_muzik_yedek_$dateStamp.json")
+                    }
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Backup,
+                            contentDescription = null,
+                            tint = cardIconTint,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(modifier = Modifier.width(16.dp))
+                        Column {
+                            Text(
+                                text = stringResource(R.string.backup_export_title),
+                                style = settingTitleStyle
+                            )
+                            Text(
+                                text = stringResource(R.string.backup_export_subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Icon(
+                        imageVector = Icons.Rounded.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            // 5C. YEDEKTEN GERİ YÜKLE (İÇE AKTAR)
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = cardBackgroundColor,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        importBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                    }
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Restore,
+                            contentDescription = null,
+                            tint = cardIconTint,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(modifier = Modifier.width(16.dp))
+                        Column {
+                            Text(
+                                text = stringResource(R.string.backup_import_title),
+                                style = settingTitleStyle
+                            )
+                            Text(
+                                text = stringResource(R.string.backup_import_subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Icon(
+                        imageVector = Icons.Rounded.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
             // 6. ARAMA GEÇMİŞİNİ TEMİZLE
             Surface(
                 shape = MaterialTheme.shapes.medium,
@@ -541,6 +669,38 @@ fun AdvancedSettingsScreen(
             dismissButton = {
                 TextButton(onClick = { showThemeDialog = false }) {
                     Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }
+
+    importSummaryDialog?.let { summary ->
+        val summaryLines = buildString {
+            append(
+                stringResource(
+                    R.string.backup_import_summary_body,
+                    summary.playlistsCreated,
+                    summary.tracksAdded,
+                    summary.favoritesAdded,
+                    summary.favoriteArtistsAdded
+                )
+            )
+            if (summary.recoveredAsOnline > 0) {
+                append("\n")
+                append(stringResource(R.string.backup_import_recovered_online, summary.recoveredAsOnline))
+            }
+            if (summary.skippedMissingLocalTracks > 0) {
+                append("\n")
+                append(stringResource(R.string.backup_import_skipped_local, summary.skippedMissingLocalTracks))
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { importSummaryDialog = null },
+            title = { Text(stringResource(R.string.backup_import_summary_title)) },
+            text = { Text(summaryLines, style = MaterialTheme.typography.bodyMedium) },
+            confirmButton = {
+                TextButton(onClick = { importSummaryDialog = null }) {
+                    Text(stringResource(R.string.ok))
                 }
             }
         )

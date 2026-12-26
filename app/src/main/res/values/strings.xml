@@ -319,4 +319,17 @@
     <string name="video_mode_online_only_warning">Video modu yalnızca çevrim içi medyalarda kullanılabilir.</string>
     <string name="video_settings_title">Video Ayarları</string>
 
+    <!-- Backup & Restore Strings -->
+    <string name="backup_export_title">Listeleri ve Favorileri Yedekle</string>
+    <string name="backup_export_subtitle">Çalma listeleri, favoriler ve favori sanatçıları JSON olarak kaydet</string>
+    <string name="backup_import_title">Yedekten Geri Yükle</string>
+    <string name="backup_import_subtitle">Mevcut verileri silmeden JSON yedeğini birleştir</string>
+    <string name="backup_export_success">Yedek dosyası başarıyla kaydedildi.</string>
+    <string name="backup_export_error">Yedek kaydedilirken bir hata oluştu.</string>
+    <string name="backup_import_error">Yedek dosyası okunamadı veya geçersiz format.</string>
+    <string name="backup_import_summary_title">Geri Yükleme Tamamlandı</string>
+    <string name="backup_import_summary_body">• %1$d yeni çalma listesi oluşturuldu\n• %2$d parça listelere eklendi\n• %3$d favori şarkı eklendi\n• %4$d favori sanatçı eklendi</string>
+    <string name="backup_import_recovered_online">• %1$d silinmiş indirilen parça çevrimiçi olarak kurtarıldı</string>
+    <string name="backup_import_skipped_local">• %1$d yerel dosya cihazda bulunamadığı için atlandı</string>
+
 </resources>

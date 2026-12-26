@@ -1,8 +1,11 @@
 package com.nkapps.nkmuzik.ui.settings
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nkapps.nkmuzik.data.analytics.AnalyticsManager
+import com.nkapps.nkmuzik.data.backup.BackupImportSummary
+import com.nkapps.nkmuzik.data.backup.PlaylistBackupManager
 import com.nkapps.nkmuzik.data.preferences.ThemePreferences
 import com.nkapps.nkmuzik.player.AudioFxManager
 import com.nkapps.nkmuzik.player.AudioFxState
@@ -25,7 +28,8 @@ class SettingsViewModel @Inject constructor(
     private val themePreferences: ThemePreferences,
     private val audioFxManager: AudioFxManager,
     private val sleepTimerController: SleepTimerController,
-    private val analyticsManager: AnalyticsManager
+    private val analyticsManager: AnalyticsManager,
+    private val playlistBackupManager: PlaylistBackupManager
 ) : ViewModel() {
 
     val themeMode: StateFlow<ThemeMode> = themePreferences.themeMode.stateIn(
@@ -252,5 +256,19 @@ class SettingsViewModel @Inject constructor(
 
     fun logFeatureUsed(featureName: String) {
         analyticsManager.logFeatureUsed(featureName)
+    }
+
+    fun exportBackupToUri(uri: Uri, onComplete: (Result<Unit>) -> Unit) {
+        viewModelScope.launch {
+            val result = playlistBackupManager.exportToUri(uri)
+            onComplete(result)
+        }
+    }
+
+    fun importBackupFromUri(uri: Uri, onComplete: (Result<BackupImportSummary>) -> Unit) {
+        viewModelScope.launch {
+            val result = playlistBackupManager.importFromUri(uri)
+            onComplete(result)
+        }
     }
 }

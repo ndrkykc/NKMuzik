@@ -319,4 +319,17 @@
     <string name="video_mode_online_only_warning">Video mode is only available for online media.</string>
     <string name="video_settings_title">Video Settings</string>
 
+    <!-- Backup & Restore Strings -->
+    <string name="backup_export_title">Backup Playlists &amp; Favorites</string>
+    <string name="backup_export_subtitle">Export playlists, favorites, and favorite artists as JSON</string>
+    <string name="backup_import_title">Restore from Backup</string>
+    <string name="backup_import_subtitle">Merge a JSON backup without deleting existing data</string>
+    <string name="backup_export_success">Backup saved successfully.</string>
+    <string name="backup_export_error">Failed to save backup file.</string>
+    <string name="backup_import_error">Could not read backup file or invalid format.</string>
+    <string name="backup_import_summary_title">Restore Completed</string>
+    <string name="backup_import_summary_body">• %1$d new playlists created\n• %2$d tracks added to playlists\n• %3$d favorite tracks added\n• %4$d favorite artists added</string>
+    <string name="backup_import_recovered_online">• %1$d deleted downloaded tracks recovered as online streams</string>
+    <string name="backup_import_skipped_local">• %1$d local files were skipped because they are not on this device</string>
+
 </resources>
