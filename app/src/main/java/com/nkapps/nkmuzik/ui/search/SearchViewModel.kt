@@ -451,6 +451,79 @@ class SearchViewModel @Inject constructor(
         }
     }
 
+    fun openTrackMix(track: OnlineSearchResultDto) {
+        val parsed = MediaTitleParser.parse(track.title, track.uploaderName)
+        val mixTitle = if (parsed.title.isNotBlank()) "${parsed.title} Mix" else "${track.title} Mix"
+        val mixSubtitle = if (parsed.artist.isNotBlank() && parsed.artist != "Sanatçı") {
+            "${parsed.artist} • Şarkı Mix'i"
+        } else {
+            "NK Müzik • Şarkı Mix'i"
+        }
+
+        val initialMix = MixDetailData(
+            title = mixTitle,
+            subtitle = mixSubtitle,
+            thumbnailUrl = track.thumbnailUrl,
+            seedTrack = track,
+            tracks = listOf(track)
+        )
+        openMixDetail(initialMix)
+
+        viewModelScope.launch {
+            _isLoadingCategoryDetail.value = true
+            try {
+                val resolvedTracks = withContext(Dispatchers.IO) {
+                    val collected = mutableListOf<OnlineSearchResultDto>()
+                    collected.add(track)
+
+                    // 1. Official YouTube Song Radio Mix (RD<videoId>)
+                    if (ArtworkUtils.isYouTubeVideoId(track.videoId)) {
+                        try {
+                            val radioTracks = searchRepository.fetchPlaylistTracks("RD${track.videoId}")
+                            collected.addAll(radioTracks)
+                        } catch (_: Exception) {}
+                    }
+
+                    // 2. Fallback: Similar tracks search by artist + title (works for local tracks too)
+                    if (collected.size < 6) {
+                        val primaryQuery = listOf(parsed.artist, parsed.title)
+                            .filter { it.isNotBlank() && it != "Sanatçı" }
+                            .joinToString(" ")
+                            .ifBlank { track.title }
+                        try {
+                            val similar = searchRepository.searchOnline(primaryQuery, enableFilter = true).first()
+                            collected.addAll(similar)
+                        } catch (_: Exception) {}
+                    }
+
+                    // 3. Secondary fallback: Artist top songs if still short
+                    if (collected.size < 8 && parsed.artist.isNotBlank() && parsed.artist != "Sanatçı") {
+                        try {
+                            val artistSongs = searchRepository.searchOnline("${parsed.artist} şarkıları", enableFilter = true).first()
+                            collected.addAll(artistSongs)
+                        } catch (_: Exception) {}
+                    }
+
+                    val seenIds = mutableSetOf<String>()
+                    val seenTitles = mutableSetOf<String>()
+                    collected.filter { item ->
+                        val idKey = item.videoId.trim().lowercase()
+                        val titleKey = item.title.trim().lowercase()
+                        val isNewId = idKey.isBlank() || seenIds.add(idKey)
+                        val isNewTitle = titleKey.isBlank() || seenTitles.add(titleKey)
+                        isNewId && isNewTitle
+                    }.take(20)
+                }
+
+                openMixDetail(initialMix.copy(tracks = resolvedTracks))
+            } catch (_: Exception) {
+                // Keep initialMix with seed track on error
+            } finally {
+                _isLoadingCategoryDetail.value = false
+            }
+        }
+    }
+
     fun closeMixDetail() {
         _isMixHeroExpanded.value = false
         _selectedMixDetail.value = null

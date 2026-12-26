@@ -1227,15 +1227,7 @@ fun NowPlayingBottomSheet(
                             Surface(
                                 onClick = {
                                     onDismiss()
-                                    viewModel.openMixDetailWithLazyFetch(
-                                        com.nkapps.nkmuzik.ui.search.MixDetailData(
-                                            title = "$parsedArtist Mix",
-                                            subtitle = "NK Müzik • Miks",
-                                            thumbnailUrl = track.thumbnailUrl,
-                                            seedTrack = track,
-                                            tracks = emptyList()
-                                        )
-                                    )
+                                    viewModel.openTrackMix(track)
                                 },
                                 shape = CircleShape,
                                 color = pillContainerColor
