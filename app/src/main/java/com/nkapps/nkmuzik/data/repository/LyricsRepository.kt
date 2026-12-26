@@ -150,7 +150,7 @@ class LyricsRepositoryImpl @Inject constructor(
         return null
     }
 
-    private fun parseLrc(lrcContent: String): List<LrcLine> {
+    internal fun parseLrc(lrcContent: String): List<LrcLine> {
         val result = mutableListOf<LrcLine>()
         val lines = lrcContent.lines()
 
@@ -200,7 +200,7 @@ class LyricsRepositoryImpl @Inject constructor(
         return result.sortedBy { it.timestampMs }
     }
 
-    private fun cleanSearchTerm(term: String): String {
+    internal fun cleanSearchTerm(term: String): String {
         return term
             .replace(Regex("(?i)\\(official.*?\\)"), "")
             .replace(Regex("(?i)\\[official.*?\\]"), "")
