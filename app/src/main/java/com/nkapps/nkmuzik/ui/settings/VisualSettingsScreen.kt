@@ -1,4 +1,5 @@
 package com.nkapps.nkmuzik.ui.settings
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 import android.os.Build
 import androidx.compose.foundation.clickable
@@ -38,7 +39,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -63,9 +63,9 @@ fun VisualSettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
     onBack: () -> Unit
 ) {
-    val themeMode by viewModel.themeMode.collectAsState()
-    val isCoverDynamicColorEnabled by viewModel.isCoverDynamicColorEnabled.collectAsState()
-    val dynamicColor by viewModel.dynamicColor.collectAsState()
+    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val isCoverDynamicColorEnabled by viewModel.isCoverDynamicColorEnabled.collectAsStateWithLifecycle()
+    val dynamicColor by viewModel.dynamicColor.collectAsStateWithLifecycle()
 
     var showThemeDialog by remember { mutableStateOf(false) }
 

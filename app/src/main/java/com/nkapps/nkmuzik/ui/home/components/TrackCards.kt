@@ -1,4 +1,5 @@
 package com.nkapps.nkmuzik.ui.home.components
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -43,7 +44,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -94,8 +94,8 @@ fun LocalTrackItemCard(
     var showInfoDialog by remember { mutableStateOf(false) }
 
     var showEditDialog by remember { mutableStateOf(false) }
-    val dbPlaylists by viewModel.dbPlaylists.collectAsState()
-    val favorites by viewModel.favorites.collectAsState()
+    val dbPlaylists by viewModel.dbPlaylists.collectAsStateWithLifecycle()
+    val favorites by viewModel.favorites.collectAsStateWithLifecycle()
     val isFav = remember(favorites, track) {
         favorites.any { fav ->
             fav.videoId == track.id.toString() || fav.url == track.uri || fav.url == (track.filePath ?: "")
@@ -106,13 +106,13 @@ fun LocalTrackItemCard(
     val coverSize = if (isKolayView) 82.dp else 64.dp
     val contentPadding = if (isKolayView) 9.dp else 8.dp
 
-    val currentPlayingTrack by viewModel.currentPlayingTrack.collectAsState()
+    val currentPlayingTrack by viewModel.currentPlayingTrack.collectAsStateWithLifecycle()
     val isCurrentlyPlayingTrack = remember(currentPlayingTrack, track) {
         val curr = currentPlayingTrack
         curr != null && (curr.videoId == track.id.toString() || curr.url == track.uri || (track.filePath != null && curr.url == track.filePath))
     }
 
-    val showTitleSheen by viewModel.showTitleSheen.collectAsState()
+    val showTitleSheen by viewModel.showTitleSheen.collectAsStateWithLifecycle()
     val isDarkTheme = MaterialTheme.colorScheme.background == DeepNightBlue
     val cardBg = if (showTitleSheen) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent
 
@@ -409,13 +409,13 @@ fun TrackCard(
 
     var showEditDialog by remember { mutableStateOf(false) }
     var isSavingEdit by remember { mutableStateOf(false) }
-    val dbPlaylists by viewModel.dbPlaylists.collectAsState()
+    val dbPlaylists by viewModel.dbPlaylists.collectAsStateWithLifecycle()
 
     val isKolayView = viewMode == 2
     val coverSize = if (isKolayView) 90.dp else 64.dp
     val contentPadding = if (isKolayView) 10.dp else 8.dp
 
-    val showTitleSheen by viewModel.showTitleSheen.collectAsState()
+    val showTitleSheen by viewModel.showTitleSheen.collectAsStateWithLifecycle()
     val isDarkTheme = MaterialTheme.colorScheme.background == DeepNightBlue
     val cardBg = if (showTitleSheen) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent
 
@@ -735,8 +735,8 @@ fun LocalTrackGridCard(
     var showAddToPlaylistDialog by remember { mutableStateOf(false) }
     var showInfoDialog by remember { mutableStateOf(false) }
 
-    val dbPlaylists by viewModel.dbPlaylists.collectAsState()
-    val showTitleSheen by viewModel.showTitleSheen.collectAsState()
+    val dbPlaylists by viewModel.dbPlaylists.collectAsStateWithLifecycle()
+    val showTitleSheen by viewModel.showTitleSheen.collectAsStateWithLifecycle()
 
     val cardBg = if (showTitleSheen) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent
     val sheenBrush = if (!showTitleSheen) {
@@ -1025,8 +1025,8 @@ fun TrackGridCard(
     var showAddToPlaylistDialog by remember { mutableStateOf(false) }
     var showInfoDialog by remember { mutableStateOf(false) }
 
-    val dbPlaylists by viewModel.dbPlaylists.collectAsState()
-    val showTitleSheen by viewModel.showTitleSheen.collectAsState()
+    val dbPlaylists by viewModel.dbPlaylists.collectAsStateWithLifecycle()
+    val showTitleSheen by viewModel.showTitleSheen.collectAsStateWithLifecycle()
 
     val cardBg = if (showTitleSheen) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent
     val sheenBrush = if (!showTitleSheen) {

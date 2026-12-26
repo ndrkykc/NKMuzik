@@ -4,6 +4,7 @@
 )
 
 package com.nkapps.nkmuzik.ui.player
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -38,7 +39,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,10 +62,10 @@ fun VideoSettingsBottomSheet(
     viewModel: SearchViewModel,
     onDismiss: () -> Unit
 ) {
-    val qualityCategory by viewModel.videoQualityCategory.collectAsState()
-    val selectedResolution by viewModel.selectedResolution.collectAsState()
-    val availableQualities by viewModel.availableQualities.collectAsState()
-    val playbackSpeed by viewModel.playbackSpeed.collectAsState()
+    val qualityCategory by viewModel.videoQualityCategory.collectAsStateWithLifecycle()
+    val selectedResolution by viewModel.selectedResolution.collectAsStateWithLifecycle()
+    val availableQualities by viewModel.availableQualities.collectAsStateWithLifecycle()
+    val playbackSpeed by viewModel.playbackSpeed.collectAsStateWithLifecycle()
 
     var activeSubMenu by remember { mutableStateOf<String?>(null) }
     var isSubtitlesEnabled by remember { mutableStateOf(false) }

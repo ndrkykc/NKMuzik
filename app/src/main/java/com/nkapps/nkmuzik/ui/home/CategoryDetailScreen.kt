@@ -81,7 +81,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -121,16 +120,16 @@ fun CategoryDetailScreen(
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    val categoryData by viewModel.categoryDetailData.collectAsState()
-    val artistHeroCardData by viewModel.artistHeroCardData.collectAsState()
-    val isLoading by viewModel.isLoadingCategoryDetail.collectAsState()
-    val toastMessage by viewModel.toastMessage.collectAsState()
+    val categoryData by viewModel.categoryDetailData.collectAsStateWithLifecycle()
+    val artistHeroCardData by viewModel.artistHeroCardData.collectAsStateWithLifecycle()
+    val isLoading by viewModel.isLoadingCategoryDetail.collectAsStateWithLifecycle()
+    val toastMessage by viewModel.toastMessage.collectAsStateWithLifecycle()
 
-    val selectedTrack by viewModel.selectedTrack.collectAsState()
+    val selectedTrack by viewModel.selectedTrack.collectAsStateWithLifecycle()
     var trackToAddToPlaylist by remember { mutableStateOf<OnlineSearchResultDto?>(null) }
-    val dbPlaylists by viewModel.dbPlaylists.collectAsState()
-    val enableOnlineFeatures by viewModel.enableOnlineFeatures.collectAsState()
-    val selectedMixDetail by viewModel.selectedMixDetail.collectAsState()
+    val dbPlaylists by viewModel.dbPlaylists.collectAsStateWithLifecycle()
+    val enableOnlineFeatures by viewModel.enableOnlineFeatures.collectAsStateWithLifecycle()
+    val selectedMixDetail by viewModel.selectedMixDetail.collectAsStateWithLifecycle()
     val favoriteArtists by viewModel.favoriteArtists.collectAsStateWithLifecycle()
     val isFavoriteArtist = remember(favoriteArtists, categoryName) {
         val normalized = categoryName.trim()
@@ -158,37 +157,18 @@ fun CategoryDetailScreen(
     )
 
     LaunchedEffect(heroProfileUrl) {
-        if (heroProfileUrl.isNotBlank()) {
-            withContext(Dispatchers.IO) {
-                try {
-                    val request = ImageRequest.Builder(context)
-                        .data(heroProfileUrl)
-                        .allowHardware(false)
-                        .build()
-                    val result = context.imageLoader.execute(request)
-                    if (result is SuccessResult) {
-                        val bitmap = (result.drawable as? BitmapDrawable)?.bitmap
-                        bitmap?.let { b ->
-                            val palette = Palette.from(b).generate()
-                            val swatch = palette.darkVibrantSwatch ?: palette.dominantSwatch ?: palette.mutedSwatch
-                            val intColor = swatch?.rgb ?: palette.getDarkVibrantColor(palette.getDominantColor(0))
-                            if (intColor != 0) {
-                                headerBgColor = Color(intColor)
-                            } else {
-                                headerBgColor = null
-                            }
-                        }
-                    }
-                } catch (_: Exception) {
-                    headerBgColor = null
-                }
-            }
+        headerBgColor = if (heroProfileUrl.isNotBlank()) {
+            com.nkapps.nkmuzik.utils.ArtworkPaletteCache.extractColor(
+                context = context,
+                model = heroProfileUrl,
+                cacheKey = "artist:$heroProfileUrl"
+            )
         } else {
-            headerBgColor = null
+            null
         }
     }
 
-    val isCoverDynamicColorEnabled by viewModel.isCoverDynamicColorEnabled.collectAsState()
+    val isCoverDynamicColorEnabled by viewModel.isCoverDynamicColorEnabled.collectAsStateWithLifecycle()
     val dynamicArtistHeaderBrush = remember(isCoverDynamicColorEnabled, headerBgColor, dominantColorAnim, defaultBg) {
         if (isCoverDynamicColorEnabled && headerBgColor != null) {
             Brush.verticalGradient(

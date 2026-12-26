@@ -1,4 +1,5 @@
 package com.nkapps.nkmuzik.ui.settings
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 import android.Manifest
 import android.content.Intent
@@ -59,11 +60,11 @@ fun SettingsScreen(
     val viewModel: SettingsViewModel = hiltViewModel()
     val context = LocalContext.current
 
-    val themeMode by viewModel.themeMode.collectAsState()
-    val usageMode by viewModel.usageMode.collectAsState()
-    val language by viewModel.language.collectAsState()
-    val isCoverDynamicColorEnabled by viewModel.isCoverDynamicColorEnabled.collectAsState()
-    val dynamicColor by viewModel.dynamicColor.collectAsState()
+    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val usageMode by viewModel.usageMode.collectAsStateWithLifecycle()
+    val language by viewModel.language.collectAsStateWithLifecycle()
+    val isCoverDynamicColorEnabled by viewModel.isCoverDynamicColorEnabled.collectAsStateWithLifecycle()
+    val dynamicColor by viewModel.dynamicColor.collectAsStateWithLifecycle()
 
     var showUsageModeDialog by remember { mutableStateOf(false) }
     var showSwitchToKolayConfirmDialog by remember { mutableStateOf(false) }

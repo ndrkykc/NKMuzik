@@ -1,4 +1,5 @@
 package com.nkapps.nkmuzik.ui.home.components
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -36,7 +37,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -71,7 +71,7 @@ fun PlaylistSummaryCard(
     viewModel: SearchViewModel,
     onClick: () -> Unit
 ) {
-    val playlistTracks by viewModel.getPlaylistTracks(playlist.id).collectAsState(emptyList())
+    val playlistTracks by viewModel.getPlaylistTracks(playlist.id).collectAsStateWithLifecycle(initialValue = emptyList())
     val context = LocalContext.current
 
     var showMenu by remember { mutableStateOf(false) }
@@ -80,7 +80,7 @@ fun PlaylistSummaryCard(
     var showDeleteDialog by remember { mutableStateOf(false) }
     var renameText by remember(playlist.name) { mutableStateOf(playlist.name) }
 
-    val showTitleSheen by viewModel.showTitleSheen.collectAsState()
+    val showTitleSheen by viewModel.showTitleSheen.collectAsStateWithLifecycle()
     val cardBg = if (showTitleSheen) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent
     val sheenBrush = if (!showTitleSheen) {
         Brush.horizontalGradient(listOf(cardBg, cardBg))

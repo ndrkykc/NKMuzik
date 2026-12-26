@@ -1,4 +1,5 @@
 package com.nkapps.nkmuzik.ui.home
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 import android.app.Activity
 import android.content.Intent
@@ -116,7 +117,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -198,19 +198,19 @@ fun HomeScreen(
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    val localTracks by viewModel.localTracks.collectAsState()
-    val favorites by viewModel.favorites.collectAsState()
-    val playCounts by viewModel.playCounts.collectAsState()
-    val toastMessage by viewModel.toastMessage.collectAsState()
-    val selectedTrack by viewModel.selectedTrack.collectAsState()
+    val localTracks by viewModel.localTracks.collectAsStateWithLifecycle()
+    val favorites by viewModel.favorites.collectAsStateWithLifecycle()
+    val playCounts by viewModel.playCounts.collectAsStateWithLifecycle()
+    val toastMessage by viewModel.toastMessage.collectAsStateWithLifecycle()
+    val selectedTrack by viewModel.selectedTrack.collectAsStateWithLifecycle()
     var trackToAddToPlaylist by remember { mutableStateOf<OnlineSearchResultDto?>(null) }
-    val dbPlaylists by viewModel.dbPlaylists.collectAsState()
-    val enableOnlineFeatures by viewModel.enableOnlineFeatures.collectAsState()
-    val greatestHitsSections by viewModel.greatestHitsSections.collectAsState()
-    val isProOnboardingCompleted by viewModel.isProOnboardingCompleted.collectAsState()
-    val usageMode by viewModel.usageMode.collectAsState()
-    val themeMode by viewModel.themeMode.collectAsState()
-    val showTitleSheen by viewModel.showTitleSheen.collectAsState()
+    val dbPlaylists by viewModel.dbPlaylists.collectAsStateWithLifecycle()
+    val enableOnlineFeatures by viewModel.enableOnlineFeatures.collectAsStateWithLifecycle()
+    val greatestHitsSections by viewModel.greatestHitsSections.collectAsStateWithLifecycle()
+    val isProOnboardingCompleted by viewModel.isProOnboardingCompleted.collectAsStateWithLifecycle()
+    val usageMode by viewModel.usageMode.collectAsStateWithLifecycle()
+    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val showTitleSheen by viewModel.showTitleSheen.collectAsStateWithLifecycle()
     var showComingSoonDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(toastMessage) {
@@ -245,10 +245,10 @@ fun HomeScreen(
         if (sorted.isEmpty()) localOnlyCombined.take(10) else sorted.take(15)
     }
 
-    val recentTracks by viewModel.recentTracks.collectAsState()
+    val recentTracks by viewModel.recentTracks.collectAsStateWithLifecycle()
 
-    val isCoverDynamicColorEnabled by viewModel.isCoverDynamicColorEnabled.collectAsState()
-    val currentPlayingTrack by viewModel.currentPlayingTrack.collectAsState()
+    val isCoverDynamicColorEnabled by viewModel.isCoverDynamicColorEnabled.collectAsStateWithLifecycle()
+    val currentPlayingTrack by viewModel.currentPlayingTrack.collectAsStateWithLifecycle()
     var homeCoverPaletteColor by remember { mutableStateOf<Color?>(null) }
 
     val activeHomeCoverTrack = remember(currentPlayingTrack, recentTracks) {
@@ -266,37 +266,14 @@ fun HomeScreen(
                 activeHomeCoverTrack.durationString,
                 activeHomeCoverTrack.uploaderName
             )
-            if (rawModel != null) {
-                withContext(Dispatchers.IO) {
-                    try {
-                        val request = ImageRequest.Builder(context)
-                            .data(rawModel)
-                            .allowHardware(false)
-                            .build()
-                        val result = context.imageLoader.execute(request)
-                        if (result is SuccessResult) {
-                            val bitmap = (result.drawable as? BitmapDrawable)?.bitmap
-                            if (bitmap != null) {
-                                val palette = Palette.from(bitmap).generate()
-                                val swatch = palette.darkVibrantSwatch ?: palette.dominantSwatch ?: palette.mutedSwatch
-                                val intColor = swatch?.rgb ?: palette.getDarkVibrantColor(palette.getDominantColor(0))
-                                if (intColor != 0) {
-                                    homeCoverPaletteColor = Color(intColor)
-                                } else {
-                                    homeCoverPaletteColor = null
-                                }
-                            } else {
-                                homeCoverPaletteColor = null
-                            }
-                        } else {
-                            homeCoverPaletteColor = null
-                        }
-                    } catch (_: Exception) {
-                        homeCoverPaletteColor = null
-                    }
-                }
+            homeCoverPaletteColor = if (rawModel != null) {
+                com.nkapps.nkmuzik.utils.ArtworkPaletteCache.extractColor(
+                    context = context,
+                    model = rawModel,
+                    cacheKey = "home:${activeHomeCoverTrack.videoId}:${thumbUrl.ifBlank { activeHomeCoverTrack.title }}"
+                )
             } else {
-                homeCoverPaletteColor = null
+                null
             }
         } else {
             homeCoverPaletteColor = null
@@ -347,19 +324,19 @@ fun HomeScreen(
         }
     }
 
-    val selectedMood by viewModel.selectedMood.collectAsState()
-    val moodContentSections by viewModel.moodContentSections.collectAsState()
-    val moodAlbums by viewModel.moodAlbums.collectAsState()
-    val isLoadingMoodContent by viewModel.isLoadingMoodContent.collectAsState()
+    val selectedMood by viewModel.selectedMood.collectAsStateWithLifecycle()
+    val moodContentSections by viewModel.moodContentSections.collectAsStateWithLifecycle()
+    val moodAlbums by viewModel.moodAlbums.collectAsStateWithLifecycle()
+    val isLoadingMoodContent by viewModel.isLoadingMoodContent.collectAsStateWithLifecycle()
     var expandedMoodSections by remember { mutableStateOf(setOf<String>()) }
 
     val moodList = listOf("Tümü", "Enerjik", "Keyifli", "Rahatlama", "Parti", "Hüzünlü", "Antrenman")
 
-    val seedMixSectionsState by viewModel.seedMixSections.collectAsState()
-    val radioMixSectionsState by viewModel.radioMixSections.collectAsState()
+    val seedMixSectionsState by viewModel.seedMixSections.collectAsStateWithLifecycle()
+    val radioMixSectionsState by viewModel.radioMixSections.collectAsStateWithLifecycle()
 
-    val proOnboardingTimestamp by viewModel.proOnboardingTimestamp.collectAsState()
-    val onlineTrackPlayCount by viewModel.onlineTrackPlayCount.collectAsState()
+    val proOnboardingTimestamp by viewModel.proOnboardingTimestamp.collectAsStateWithLifecycle()
+    val onlineTrackPlayCount by viewModel.onlineTrackPlayCount.collectAsStateWithLifecycle()
 
     // 3-Phase Progressive Evolution Online Quick Picks (Excluding Local MP3s)
     val quickPicks = remember(
@@ -468,12 +445,12 @@ fun HomeScreen(
         }
     }
 
-    val isNetworkAvailable by viewModel.isNetworkAvailable.collectAsState()
-    val seedMixSections by viewModel.seedMixSections.collectAsState()
-    val radioMixSections by viewModel.radioMixSections.collectAsState()
-    val artistMixSections by viewModel.artistMixSections.collectAsState()
-    val selectedMixDetail by viewModel.selectedMixDetail.collectAsState()
-    val isLoadingProHomeContent by viewModel.isLoadingProHomeContent.collectAsState()
+    val isNetworkAvailable by viewModel.isNetworkAvailable.collectAsStateWithLifecycle()
+    val seedMixSections by viewModel.seedMixSections.collectAsStateWithLifecycle()
+    val radioMixSections by viewModel.radioMixSections.collectAsStateWithLifecycle()
+    val artistMixSections by viewModel.artistMixSections.collectAsStateWithLifecycle()
+    val selectedMixDetail by viewModel.selectedMixDetail.collectAsStateWithLifecycle()
+    val isLoadingProHomeContent by viewModel.isLoadingProHomeContent.collectAsStateWithLifecycle()
 
     // Top online track for seed selection (calculated from recent played online tracks + favorites)
     val topOnlineTrack = remember(recentTracks, favorites, playCounts) {

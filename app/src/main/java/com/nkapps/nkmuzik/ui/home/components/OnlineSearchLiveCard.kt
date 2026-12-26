@@ -1,4 +1,5 @@
 package com.nkapps.nkmuzik.ui.home.components
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -49,7 +50,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -98,9 +98,9 @@ fun OnlineSearchLiveCard(
     var showAddToPlaylistDialog by remember { mutableStateOf(false) }
     var showInfoDialog by remember { mutableStateOf(false) }
 
-    val dbPlaylists by viewModel.dbPlaylists.collectAsState()
-    val currentPlayingTrack by viewModel.currentPlayingTrack.collectAsState()
-    val isPlaying by viewModel.isPlaying.collectAsState()
+    val dbPlaylists by viewModel.dbPlaylists.collectAsStateWithLifecycle()
+    val currentPlayingTrack by viewModel.currentPlayingTrack.collectAsStateWithLifecycle()
+    val isPlaying by viewModel.isPlaying.collectAsStateWithLifecycle()
     val isCurrentlyPlayingTrack = remember(currentPlayingTrack, track) {
         val curr = currentPlayingTrack
         curr != null && (
@@ -121,10 +121,10 @@ fun OnlineSearchLiveCard(
         onPlayStream()
     }
 
-    val showTitleSheen by viewModel.showTitleSheen.collectAsState()
-    val usageMode by viewModel.usageMode.collectAsState()
-    val useBottomNavBar by viewModel.useBottomNavBar.collectAsState()
-    val miniPlayerFullStyle by viewModel.miniPlayerFullStyle.collectAsState()
+    val showTitleSheen by viewModel.showTitleSheen.collectAsStateWithLifecycle()
+    val usageMode by viewModel.usageMode.collectAsStateWithLifecycle()
+    val useBottomNavBar by viewModel.useBottomNavBar.collectAsStateWithLifecycle()
+    val miniPlayerFullStyle by viewModel.miniPlayerFullStyle.collectAsStateWithLifecycle()
 
     val isDarkTheme = MaterialTheme.colorScheme.background == DeepNightBlue
     

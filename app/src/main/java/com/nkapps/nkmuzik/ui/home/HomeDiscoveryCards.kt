@@ -32,7 +32,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,7 +59,7 @@ fun MostPlayedCard(
     onArtistClick: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
-    val showTitleSheen by viewModel.showTitleSheen.collectAsState()
+    val showTitleSheen by viewModel.showTitleSheen.collectAsStateWithLifecycle()
     val cardBg = if (showTitleSheen) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent
 
     Column(

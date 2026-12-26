@@ -4,6 +4,7 @@
 )
 
 package com.nkapps.nkmuzik.ui.player
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -45,7 +46,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -91,12 +91,12 @@ fun LandscapeFullScreenPlayer(
     onDismiss: () -> Unit,
     onPlayPauseToggle: () -> Unit
 ) {
-    val activePlayer by viewModel.activePlayer.collectAsState()
-    val isVideoMode by viewModel.isVideoMode.collectAsState()
+    val activePlayer by viewModel.activePlayer.collectAsStateWithLifecycle()
+    val isVideoMode by viewModel.isVideoMode.collectAsStateWithLifecycle()
     val yellowColor = Color(0xFFFFB300)
 
-    val localTracks by viewModel.localTracks.collectAsState()
-    val isBuffering by viewModel.isBuffering.collectAsState()
+    val localTracks by viewModel.localTracks.collectAsStateWithLifecycle()
+    val isBuffering by viewModel.isBuffering.collectAsStateWithLifecycle()
     val isLocalTrack = remember(localTracks, track) {
         track.url.startsWith("content://") ||
         track.url.startsWith("file://") ||
@@ -412,7 +412,7 @@ fun LandscapeFullScreenPlayer(
                         }
 
                         if (isVideoActive) {
-                            val selectedResolution by viewModel.selectedResolution.collectAsState()
+                            val selectedResolution by viewModel.selectedResolution.collectAsStateWithLifecycle()
                             Surface(
                                 shape = CircleShape,
                                 color = Color.Black.copy(alpha = 0.6f),

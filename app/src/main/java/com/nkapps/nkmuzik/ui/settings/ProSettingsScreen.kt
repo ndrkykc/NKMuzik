@@ -1,4 +1,5 @@
 package com.nkapps.nkmuzik.ui.settings
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -41,7 +42,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,15 +65,15 @@ fun ProSettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
     onBack: () -> Unit
 ) {
-    val dynamicColor by viewModel.dynamicColor.collectAsState()
-    val usageMode by viewModel.usageMode.collectAsState()
-    val themeMode by viewModel.themeMode.collectAsState()
-    val isProOnboardingCompleted by viewModel.isProOnboardingCompleted.collectAsState()
-    val useBottomNavBar by viewModel.useBottomNavBar.collectAsState()
-    val showTitleSheen by viewModel.showTitleSheen.collectAsState()
-    val miniPlayerFullStyle by viewModel.miniPlayerFullStyle.collectAsState()
-    val isOnlineHomeLayoutEnabled by viewModel.isOnlineHomeLayoutEnabled.collectAsState()
-    val showSearchArtistHeroCard by viewModel.showSearchArtistHeroCard.collectAsState()
+    val dynamicColor by viewModel.dynamicColor.collectAsStateWithLifecycle()
+    val usageMode by viewModel.usageMode.collectAsStateWithLifecycle()
+    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val isProOnboardingCompleted by viewModel.isProOnboardingCompleted.collectAsStateWithLifecycle()
+    val useBottomNavBar by viewModel.useBottomNavBar.collectAsStateWithLifecycle()
+    val showTitleSheen by viewModel.showTitleSheen.collectAsStateWithLifecycle()
+    val miniPlayerFullStyle by viewModel.miniPlayerFullStyle.collectAsStateWithLifecycle()
+    val isOnlineHomeLayoutEnabled by viewModel.isOnlineHomeLayoutEnabled.collectAsStateWithLifecycle()
+    val showSearchArtistHeroCard by viewModel.showSearchArtistHeroCard.collectAsStateWithLifecycle()
 
     var showProOnboardingDialog by remember { mutableStateOf(false) }
 
@@ -498,7 +498,7 @@ fun ProSettingsScreen(
                 }
 
                 // 4. ANA SAYFA İÇERİK YENİLEME SIKLIĞI (HOME REFRESH INTERVAL)
-                val homeRefreshInterval by viewModel.homeRefreshInterval.collectAsState()
+                val homeRefreshInterval by viewModel.homeRefreshInterval.collectAsStateWithLifecycle()
                 var showRefreshDialog by remember { mutableStateOf(false) }
 
                 Surface(

@@ -1,4 +1,5 @@
 package com.nkapps.nkmuzik.ui.permission
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 import android.Manifest
 import android.content.Context
@@ -44,7 +45,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -179,8 +179,8 @@ fun PermissionHandler(
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
-    val isFirstLaunchModeSelected by settingsViewModel.isFirstLaunchModeSelected.collectAsState()
-    val themeMode by settingsViewModel.themeMode.collectAsState()
+    val isFirstLaunchModeSelected by settingsViewModel.isFirstLaunchModeSelected.collectAsStateWithLifecycle()
+    val themeMode by settingsViewModel.themeMode.collectAsStateWithLifecycle()
 
     var hasCoreAudioPermission by remember { mutableStateOf(hasAudioPermissionGranted(context)) }
     var showPermissionDialog by remember { mutableStateOf(false) }

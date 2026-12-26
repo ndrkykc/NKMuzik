@@ -1,4 +1,5 @@
 package com.nkapps.nkmuzik.ui.library
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 import android.content.Context
 import android.media.MediaMetadataRetriever
@@ -134,20 +135,20 @@ fun LibraryScreen(
     val focusManager = LocalFocusManager.current
     val context = LocalContext.current
 
-    val favoriteArtists by searchViewModel.favoriteArtists.collectAsState()
-    val favoriteArtistImages by searchViewModel.favoriteArtistImages.collectAsState()
-    val useBottomNavBar by searchViewModel.useBottomNavBar.collectAsState()
-    val showTitleSheen by searchViewModel.showTitleSheen.collectAsState()
-    val themeMode by searchViewModel.themeMode.collectAsState()
-    val enableOnlineFeatures by searchViewModel.enableOnlineFeatures.collectAsState()
-    val onlineTabLabel by searchViewModel.onlineTabLabel.collectAsState()
-    val usageMode by searchViewModel.usageMode.collectAsState()
-    val homeViewMode by searchViewModel.homeViewMode.collectAsState()
-    val selectedTrackIds by searchViewModel.selectedTrackIds.collectAsState()
-    val selectedFavoriteVideoIds by searchViewModel.selectedFavoriteVideoIds.collectAsState()
-    val playCounts by searchViewModel.playCounts.collectAsState()
-    val downloadStates by searchViewModel.downloadStates.collectAsState()
-    val onlineResults by searchViewModel.onlineResults.collectAsState()
+    val favoriteArtists by searchViewModel.favoriteArtists.collectAsStateWithLifecycle()
+    val favoriteArtistImages by searchViewModel.favoriteArtistImages.collectAsStateWithLifecycle()
+    val useBottomNavBar by searchViewModel.useBottomNavBar.collectAsStateWithLifecycle()
+    val showTitleSheen by searchViewModel.showTitleSheen.collectAsStateWithLifecycle()
+    val themeMode by searchViewModel.themeMode.collectAsStateWithLifecycle()
+    val enableOnlineFeatures by searchViewModel.enableOnlineFeatures.collectAsStateWithLifecycle()
+    val onlineTabLabel by searchViewModel.onlineTabLabel.collectAsStateWithLifecycle()
+    val usageMode by searchViewModel.usageMode.collectAsStateWithLifecycle()
+    val homeViewMode by searchViewModel.homeViewMode.collectAsStateWithLifecycle()
+    val selectedTrackIds by searchViewModel.selectedTrackIds.collectAsStateWithLifecycle()
+    val selectedFavoriteVideoIds by searchViewModel.selectedFavoriteVideoIds.collectAsStateWithLifecycle()
+    val playCounts by searchViewModel.playCounts.collectAsStateWithLifecycle()
+    val downloadStates by searchViewModel.downloadStates.collectAsStateWithLifecycle()
+    val onlineResults by searchViewModel.onlineResults.collectAsStateWithLifecycle()
 
     val isKolayAppMode = usageMode == AppUsageMode.KOLAY
     val currentViewMode = if (isKolayAppMode) 2 else homeViewMode
@@ -173,18 +174,18 @@ fun LibraryScreen(
         libraryViewModel.loadDownloadedFiles()
     }
 
-    val tracks by libraryViewModel.tracks.collectAsState()
-    val downloadedFiles by libraryViewModel.downloadedFiles.collectAsState()
-    val activeDownloads by libraryViewModel.activeDownloads.collectAsState()
-    val dbPlaylists by searchViewModel.dbPlaylists.collectAsState()
-    val favorites by searchViewModel.favorites.collectAsState()
+    val tracks by libraryViewModel.tracks.collectAsStateWithLifecycle()
+    val downloadedFiles by libraryViewModel.downloadedFiles.collectAsStateWithLifecycle()
+    val activeDownloads by libraryViewModel.activeDownloads.collectAsStateWithLifecycle()
+    val dbPlaylists by searchViewModel.dbPlaylists.collectAsStateWithLifecycle()
+    val favorites by searchViewModel.favorites.collectAsStateWithLifecycle()
 
-    val searchCompletions by searchViewModel.searchCompletions.collectAsState()
-    val showSuggestions by searchViewModel.showSuggestions.collectAsState()
-    val searchHistory by searchViewModel.searchHistory.collectAsState()
-    val rememberSearchHistory by searchViewModel.rememberSearchHistory.collectAsState()
-    val isSearchingOnline by searchViewModel.isSearchingOnline.collectAsState()
-    val uiState by searchViewModel.uiState.collectAsState()
+    val searchCompletions by searchViewModel.searchCompletions.collectAsStateWithLifecycle()
+    val showSuggestions by searchViewModel.showSuggestions.collectAsStateWithLifecycle()
+    val searchHistory by searchViewModel.searchHistory.collectAsStateWithLifecycle()
+    val rememberSearchHistory by searchViewModel.rememberSearchHistory.collectAsStateWithLifecycle()
+    val isSearchingOnline by searchViewModel.isSearchingOnline.collectAsStateWithLifecycle()
+    val uiState by searchViewModel.uiState.collectAsStateWithLifecycle()
 
     var selectedTab by remember { mutableIntStateOf(0) }
     var searchQuery by remember { mutableStateOf("") }
@@ -226,7 +227,7 @@ fun LibraryScreen(
     var showCreatePlaylistDialog by remember { mutableStateOf(false) }
     var newPlaylistName by remember { mutableStateOf("") }
 
-    val localTracks by searchViewModel.localTracks.collectAsState()
+    val localTracks by searchViewModel.localTracks.collectAsStateWithLifecycle()
 
     val allTracks = remember(localTracks, tracks, downloadedFiles) {
         try {

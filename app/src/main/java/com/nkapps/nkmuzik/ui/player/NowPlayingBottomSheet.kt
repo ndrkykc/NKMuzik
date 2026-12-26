@@ -4,6 +4,7 @@
 )
 
 package com.nkapps.nkmuzik.ui.player
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 import androidx.compose.foundation.basicMarquee
 
@@ -163,8 +164,8 @@ fun NowPlayingBottomSheet(
     var activeArrowStep by remember { mutableIntStateOf(-1) }
     var sweepTrigger by remember { mutableIntStateOf(0) }
 
-    val currentPosition by viewModel.currentPosition.collectAsState()
-    val duration by viewModel.duration.collectAsState()
+    val currentPosition by viewModel.currentPosition.collectAsStateWithLifecycle()
+    val duration by viewModel.duration.collectAsStateWithLifecycle()
 
     LaunchedEffect(sweepTrigger) {
         if (sweepTrigger > 0) {
@@ -187,8 +188,8 @@ fun NowPlayingBottomSheet(
             activeArrowStep = -1
         }
     }
-    val repeatMode by viewModel.repeatMode.collectAsState()
-    val isShuffleEnabled by viewModel.isShuffleEnabled.collectAsState()
+    val repeatMode by viewModel.repeatMode.collectAsStateWithLifecycle()
+    val isShuffleEnabled by viewModel.isShuffleEnabled.collectAsStateWithLifecycle()
 
     val currentMode = when {
         isShuffleEnabled -> "Shuffle"
@@ -196,11 +197,11 @@ fun NowPlayingBottomSheet(
         repeatMode == Player.REPEAT_MODE_ONE -> "RepeatOne"
         else -> "Sequential"
     }
-    val dbPlaylists by viewModel.dbPlaylists.collectAsState()
-    val localTracks by viewModel.localTracks.collectAsState()
-    val enableOnlineFeatures by viewModel.enableOnlineFeatures.collectAsState()
-    val isOnlineHomeLayoutEnabled by viewModel.isOnlineHomeLayoutEnabled.collectAsState()
-    val usageMode by viewModel.usageMode.collectAsState()
+    val dbPlaylists by viewModel.dbPlaylists.collectAsStateWithLifecycle()
+    val localTracks by viewModel.localTracks.collectAsStateWithLifecycle()
+    val enableOnlineFeatures by viewModel.enableOnlineFeatures.collectAsStateWithLifecycle()
+    val isOnlineHomeLayoutEnabled by viewModel.isOnlineHomeLayoutEnabled.collectAsStateWithLifecycle()
+    val usageMode by viewModel.usageMode.collectAsStateWithLifecycle()
     val isKolayAppMode = usageMode == com.nkapps.nkmuzik.data.preferences.AppUsageMode.KOLAY
 
     val parsedArtist = remember(track.title, track.uploaderName) {
@@ -217,8 +218,8 @@ fun NowPlayingBottomSheet(
     }
 
     val isArtistClickable = (usageMode == com.nkapps.nkmuzik.data.preferences.AppUsageMode.PRO) && isOnlineHomeLayoutEnabled && isValidArtist
-    val lyricsData by viewModel.lyricsData.collectAsState()
-    val isFetchingLyrics by viewModel.isFetchingLyrics.collectAsState()
+    val lyricsData by viewModel.lyricsData.collectAsStateWithLifecycle()
+    val isFetchingLyrics by viewModel.isFetchingLyrics.collectAsStateWithLifecycle()
 
     LaunchedEffect(showLyrics, track.videoId, track.title) {
         if (showLyrics && !isFetchingLyrics && lyricsData.lines.isEmpty() && lyricsData.plainText.isBlank()) {
@@ -232,10 +233,10 @@ fun NowPlayingBottomSheet(
         }
     }
 
-    val queueItems by viewModel.queueItems.collectAsState()
-    val currentQueueIndex by viewModel.currentQueueIndex.collectAsState()
-    val activePlayer by viewModel.activePlayer.collectAsState()
-    val isBuffering by viewModel.isBuffering.collectAsState()
+    val queueItems by viewModel.queueItems.collectAsStateWithLifecycle()
+    val currentQueueIndex by viewModel.currentQueueIndex.collectAsStateWithLifecycle()
+    val activePlayer by viewModel.activePlayer.collectAsStateWithLifecycle()
+    val isBuffering by viewModel.isBuffering.collectAsStateWithLifecycle()
 
     val isDownloaded = remember(localTracks, track) {
         localTracks.any { (it.videoId != null && it.videoId == track.videoId) || it.id.toString() == track.videoId || it.uri == track.url } ||
@@ -251,9 +252,9 @@ fun NowPlayingBottomSheet(
     }
     val isUndownloadedOnlineTrack = !isDownloaded && track.videoId.isNotBlank()
 
-    val sleepTimerFormatted by viewModel.sleepTimerFormatted.collectAsState()
-    val sleepTimerMode by viewModel.sleepTimerMode.collectAsState()
-    val fxState by viewModel.audioFxState.collectAsState()
+    val sleepTimerFormatted by viewModel.sleepTimerFormatted.collectAsStateWithLifecycle()
+    val sleepTimerMode by viewModel.sleepTimerMode.collectAsStateWithLifecycle()
+    val fxState by viewModel.audioFxState.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
 
@@ -261,7 +262,7 @@ fun NowPlayingBottomSheet(
     val sliderMax = if (duration > 0) duration.toFloat() else 100f
 
     val yellowColor = Color(0xFFFFB300)
-    val isVideoMode by viewModel.isVideoMode.collectAsState()
+    val isVideoMode by viewModel.isVideoMode.collectAsStateWithLifecycle()
     var isFullScreenVideo by remember { mutableStateOf(false) }
     var selectedVideoQuality by remember { mutableStateOf("1080p HD") }
 
@@ -269,8 +270,8 @@ fun NowPlayingBottomSheet(
     val modeTransitionAlpha = remember { androidx.compose.animation.core.Animatable(1f) }
     val modeTransitionScope = rememberCoroutineScope()
 
-    val isCoverDynamicColorEnabled by viewModel.isCoverDynamicColorEnabled.collectAsState()
-    val isMaterialYouEnabled by viewModel.dynamicColor.collectAsState()
+    val isCoverDynamicColorEnabled by viewModel.isCoverDynamicColorEnabled.collectAsStateWithLifecycle()
+    val isMaterialYouEnabled by viewModel.dynamicColor.collectAsStateWithLifecycle()
 
     var artworkPaletteColor by remember { mutableStateOf<Color?>(null) }
 
@@ -284,46 +285,15 @@ fun NowPlayingBottomSheet(
                 track.durationString,
                 track.uploaderName
             )
-            if (rawModel != null) {
-                withContext(Dispatchers.IO) {
-                    try {
-                        val request = ImageRequest.Builder(context)
-                            .data(rawModel)
-                            .allowHardware(false)
-                            .build()
-                        val result = context.imageLoader.execute(request)
-                        if (result is SuccessResult) {
-                            val bitmap = (result.drawable as? BitmapDrawable)?.bitmap
-                            if (bitmap != null) {
-                                val palette = Palette.from(bitmap).generate()
-                                val swatch = palette.darkVibrantSwatch
-                                    ?: palette.darkMutedSwatch
-                                    ?: palette.dominantSwatch
-                                val rawIntColor = swatch?.rgb
-                                    ?: palette.getDarkVibrantColor(palette.getDominantColor(0))
-                                if (rawIntColor != 0) {
-                                    val hsl = FloatArray(3)
-                                    androidx.core.graphics.ColorUtils.colorToHSL(rawIntColor, hsl)
-                                    if (hsl[2] > 0.26f) {
-                                        hsl[2] = 0.26f
-                                    }
-                                    val clampedColor = androidx.core.graphics.ColorUtils.HSLToColor(hsl)
-                                    artworkPaletteColor = Color(clampedColor)
-                                } else {
-                                    artworkPaletteColor = null
-                                }
-                            } else {
-                                artworkPaletteColor = null
-                            }
-                        } else {
-                            artworkPaletteColor = null
-                        }
-                    } catch (_: Exception) {
-                        artworkPaletteColor = null
-                    }
-                }
+            artworkPaletteColor = if (rawModel != null) {
+                com.nkapps.nkmuzik.utils.ArtworkPaletteCache.extractColor(
+                    context = context,
+                    model = rawModel,
+                    cacheKey = "player:${track.videoId}:${track.thumbnailUrl.ifBlank { track.title }}",
+                    maxLightness = 0.26f
+                )
             } else {
-                artworkPaletteColor = null
+                null
             }
         } else {
             artworkPaletteColor = null
@@ -443,7 +413,7 @@ fun NowPlayingBottomSheet(
                     }
                 } else {
                     val isCurrentOnlineMedia = !isLocalTrack && (track.url.startsWith("http://") || track.url.startsWith("https://"))
-                    val usageMode by viewModel.usageMode.collectAsState()
+                    val usageMode by viewModel.usageMode.collectAsStateWithLifecycle()
                     if ((isCurrentOnlineMedia || isLocalTrack) && usageMode == com.nkapps.nkmuzik.data.preferences.AppUsageMode.PRO) {
                         val activeBgColor = if (isDarkTheme) Color.White else Color.Black
                         val activeIconTint = if (isDarkTheme) Color.Black else Color.White
@@ -937,7 +907,7 @@ fun NowPlayingBottomSheet(
                                                         }
                                                         
                                                         // Top Right: Quality
-                                                        val selectedResolution by viewModel.selectedResolution.collectAsState()
+                                                        val selectedResolution by viewModel.selectedResolution.collectAsStateWithLifecycle()
                                                         Box(
                                                             modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
                                                         ) {

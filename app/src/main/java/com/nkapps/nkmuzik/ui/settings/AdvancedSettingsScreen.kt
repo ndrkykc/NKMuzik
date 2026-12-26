@@ -1,4 +1,5 @@
 package com.nkapps.nkmuzik.ui.settings
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -53,7 +54,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -81,14 +81,14 @@ fun AdvancedSettingsScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
-    val themeMode by viewModel.themeMode.collectAsState()
-    val isCoverDynamicColorEnabled by viewModel.isCoverDynamicColorEnabled.collectAsState()
-    val dynamicColor by viewModel.dynamicColor.collectAsState()
-    val rememberSearchHistory by viewModel.rememberSearchHistory.collectAsState()
-    val isSearchDurationFilterEnabled by viewModel.isSearchDurationFilterEnabled.collectAsState()
-    val minTrackDurationSeconds by viewModel.minTrackDurationSeconds.collectAsState()
-    val excludedFolders by viewModel.excludedFolders.collectAsState()
-    val availableAudioFolders by viewModel.availableAudioFolders.collectAsState()
+    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val isCoverDynamicColorEnabled by viewModel.isCoverDynamicColorEnabled.collectAsStateWithLifecycle()
+    val dynamicColor by viewModel.dynamicColor.collectAsStateWithLifecycle()
+    val rememberSearchHistory by viewModel.rememberSearchHistory.collectAsStateWithLifecycle()
+    val isSearchDurationFilterEnabled by viewModel.isSearchDurationFilterEnabled.collectAsStateWithLifecycle()
+    val minTrackDurationSeconds by viewModel.minTrackDurationSeconds.collectAsStateWithLifecycle()
+    val excludedFolders by viewModel.excludedFolders.collectAsStateWithLifecycle()
+    val availableAudioFolders by viewModel.availableAudioFolders.collectAsStateWithLifecycle()
     val historyClearedMsg = stringResource(R.string.search_history_cleared)
     val backupExportSuccessMsg = stringResource(R.string.backup_export_success)
     val backupExportErrorMsg = stringResource(R.string.backup_export_error)

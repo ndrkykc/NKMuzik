@@ -4,6 +4,7 @@
 )
 
 package com.nkapps.nkmuzik.ui.player
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -45,7 +46,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -84,10 +84,10 @@ fun QueueBottomSheet(
     onDismiss: () -> Unit,
     onAddToPlaylist: ((OnlineSearchResultDto) -> Unit)? = null
 ) {
-    val queueItems by viewModel.queueItems.collectAsState()
-    val currentQueueIndex by viewModel.currentQueueIndex.collectAsState()
-    val isShuffleEnabled by viewModel.isShuffleEnabled.collectAsState()
-    val repeatMode by viewModel.repeatMode.collectAsState()
+    val queueItems by viewModel.queueItems.collectAsStateWithLifecycle()
+    val currentQueueIndex by viewModel.currentQueueIndex.collectAsStateWithLifecycle()
+    val isShuffleEnabled by viewModel.isShuffleEnabled.collectAsStateWithLifecycle()
+    val repeatMode by viewModel.repeatMode.collectAsStateWithLifecycle()
 
     val currentMode = when {
         isShuffleEnabled -> "Shuffle"

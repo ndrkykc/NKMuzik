@@ -1,4 +1,5 @@
 package com.nkapps.nkmuzik.ui.home.components
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
@@ -91,7 +92,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -142,16 +142,16 @@ fun MixDetailScreen(
     val isDarkTheme = isSystemInDarkTheme()
     val coroutineScope = rememberCoroutineScope()
 
-    val currentPlayingTrack by viewModel.currentPlayingTrack.collectAsState()
-    val isPlaying by viewModel.isPlaying.collectAsState()
-    val isShuffleEnabled by viewModel.isShuffleEnabled.collectAsState()
-    val repeatMode by viewModel.repeatMode.collectAsState()
-    val currentPosition by viewModel.currentPosition.collectAsState()
-    val duration by viewModel.duration.collectAsState()
-    val isHeroExpanded by viewModel.isMixHeroExpanded.collectAsState()
+    val currentPlayingTrack by viewModel.currentPlayingTrack.collectAsStateWithLifecycle()
+    val isPlaying by viewModel.isPlaying.collectAsStateWithLifecycle()
+    val isShuffleEnabled by viewModel.isShuffleEnabled.collectAsStateWithLifecycle()
+    val repeatMode by viewModel.repeatMode.collectAsStateWithLifecycle()
+    val currentPosition by viewModel.currentPosition.collectAsStateWithLifecycle()
+    val duration by viewModel.duration.collectAsStateWithLifecycle()
+    val isHeroExpanded by viewModel.isMixHeroExpanded.collectAsStateWithLifecycle()
     var activeTrackForSheet by remember { mutableStateOf<OnlineSearchResultDto?>(null) }
-    val enableOnlineFeatures by viewModel.enableOnlineFeatures.collectAsState()
-    val dbPlaylists by viewModel.dbPlaylists.collectAsState()
+    val enableOnlineFeatures by viewModel.enableOnlineFeatures.collectAsStateWithLifecycle()
+    val dbPlaylists by viewModel.dbPlaylists.collectAsStateWithLifecycle()
     var trackToAddToPlaylist by remember { mutableStateOf<OnlineSearchResultDto?>(null) }
 
     val isMixActive = currentPlayingTrack != null && mixData.tracks.any { it.videoId == currentPlayingTrack?.videoId }
@@ -229,7 +229,7 @@ fun MixDetailScreen(
         }
     }
 
-    val isCoverDynamicColorEnabled by viewModel.isCoverDynamicColorEnabled.collectAsState()
+    val isCoverDynamicColorEnabled by viewModel.isCoverDynamicColorEnabled.collectAsStateWithLifecycle()
     var coverPaletteColor by remember { mutableStateOf<Color?>(null) }
 
     LaunchedEffect(mixData.thumbnailUrl, mixData.seedTrack?.videoId, isCoverDynamicColorEnabled) {
@@ -243,37 +243,14 @@ fun MixDetailScreen(
                 "",
                 mixData.subtitle
             )
-            if (rawModel != null) {
-                withContext(Dispatchers.IO) {
-                    try {
-                        val request = ImageRequest.Builder(context)
-                            .data(rawModel)
-                            .allowHardware(false)
-                            .build()
-                        val result = context.imageLoader.execute(request)
-                        if (result is SuccessResult) {
-                            val bitmap = (result.drawable as? BitmapDrawable)?.bitmap
-                            if (bitmap != null) {
-                                val palette = Palette.from(bitmap).generate()
-                                val swatch = palette.darkVibrantSwatch ?: palette.dominantSwatch ?: palette.mutedSwatch
-                                val intColor = swatch?.rgb ?: palette.getDarkVibrantColor(palette.getDominantColor(0))
-                                if (intColor != 0) {
-                                    coverPaletteColor = Color(intColor)
-                                } else {
-                                    coverPaletteColor = null
-                                }
-                            } else {
-                                coverPaletteColor = null
-                            }
-                        } else {
-                            coverPaletteColor = null
-                        }
-                    } catch (_: Exception) {
-                        coverPaletteColor = null
-                    }
-                }
+            coverPaletteColor = if (rawModel != null) {
+                com.nkapps.nkmuzik.utils.ArtworkPaletteCache.extractColor(
+                    context = context,
+                    model = rawModel,
+                    cacheKey = "mix:${mixData.seedTrack?.videoId ?: ""}:${thumbUrl.ifBlank { mixData.title }}"
+                )
             } else {
-                coverPaletteColor = null
+                null
             }
         } else {
             coverPaletteColor = null

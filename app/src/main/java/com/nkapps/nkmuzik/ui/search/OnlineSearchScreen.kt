@@ -84,19 +84,19 @@ fun OnlineSearchScreen(
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
-    val searchQuery by viewModel.searchQuery.collectAsState()
-    val uiState by viewModel.uiState.collectAsState()
-    val selectedTrack by viewModel.selectedTrack.collectAsState()
-    val selectedMixDetail by viewModel.selectedMixDetail.collectAsState()
-    val dbPlaylists by viewModel.dbPlaylists.collectAsState()
-    val toastMessage by viewModel.toastMessage.collectAsState()
-    val downloadStates by viewModel.downloadStates.collectAsState()
-    val localTracks by viewModel.localTracks.collectAsState()
-    val showSuggestions by viewModel.showSuggestions.collectAsState()
-    val enableOnlineFeatures by viewModel.enableOnlineFeatures.collectAsState()
-    val isOnlineSearchSource by viewModel.isOnlineSearchSource.collectAsState()
-    val searchHistory by viewModel.searchHistory.collectAsState()
-    val rememberSearchHistory by viewModel.rememberSearchHistory.collectAsState()
+    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val selectedTrack by viewModel.selectedTrack.collectAsStateWithLifecycle()
+    val selectedMixDetail by viewModel.selectedMixDetail.collectAsStateWithLifecycle()
+    val dbPlaylists by viewModel.dbPlaylists.collectAsStateWithLifecycle()
+    val toastMessage by viewModel.toastMessage.collectAsStateWithLifecycle()
+    val downloadStates by viewModel.downloadStates.collectAsStateWithLifecycle()
+    val localTracks by viewModel.localTracks.collectAsStateWithLifecycle()
+    val showSuggestions by viewModel.showSuggestions.collectAsStateWithLifecycle()
+    val enableOnlineFeatures by viewModel.enableOnlineFeatures.collectAsStateWithLifecycle()
+    val isOnlineSearchSource by viewModel.isOnlineSearchSource.collectAsStateWithLifecycle()
+    val searchHistory by viewModel.searchHistory.collectAsStateWithLifecycle()
+    val rememberSearchHistory by viewModel.rememberSearchHistory.collectAsStateWithLifecycle()
 
     var trackToAddToPlaylist by remember { mutableStateOf<OnlineSearchResultDto?>(null) }
 
@@ -247,7 +247,7 @@ fun OnlineSearchScreen(
                         )
                     )
 
-                    val searchCompletions by viewModel.searchCompletions.collectAsState()
+                    val searchCompletions by viewModel.searchCompletions.collectAsStateWithLifecycle()
                     val displayCompletions = searchQuery.isNotBlank() && searchCompletions.isNotEmpty()
 
                     if (showSuggestions && displayCompletions) {
@@ -456,12 +456,12 @@ fun OnlineSearchScreen(
                             }
                         }
                         is SearchUiState.Success -> {
-                            val usageMode by viewModel.usageMode.collectAsState()
-                            val homeViewMode by viewModel.homeViewMode.collectAsState()
-                            val showTitleSheen by viewModel.showTitleSheen.collectAsState()
-                            val useBottomNavBar by viewModel.useBottomNavBar.collectAsState()
-                            val showSearchArtistHeroCard by viewModel.showSearchArtistHeroCard.collectAsState()
-                            val artistHeroCardData by viewModel.artistHeroCardData.collectAsState()
+                            val usageMode by viewModel.usageMode.collectAsStateWithLifecycle()
+                            val homeViewMode by viewModel.homeViewMode.collectAsStateWithLifecycle()
+                            val showTitleSheen by viewModel.showTitleSheen.collectAsStateWithLifecycle()
+                            val useBottomNavBar by viewModel.useBottomNavBar.collectAsStateWithLifecycle()
+                            val showSearchArtistHeroCard by viewModel.showSearchArtistHeroCard.collectAsStateWithLifecycle()
+                            val artistHeroCardData by viewModel.artistHeroCardData.collectAsStateWithLifecycle()
                             val isKolayAppMode = usageMode == AppUsageMode.KOLAY
                             val currentViewMode = if (isKolayAppMode) 2 else homeViewMode
 
