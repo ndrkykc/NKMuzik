@@ -133,7 +133,10 @@ fun NowPlayingBottomSheet(
     onDismiss: () -> Unit,
     onPlayPauseToggle: () -> Unit,
     onToggleFavorite: () -> Unit,
-    onNavigateToCategoryDetail: ((String) -> Unit)? = null
+    onNavigateToCategoryDetail: ((String) -> Unit)? = null,
+    isLyricsExpanded: Boolean = false,
+    onLyricsExpandedChange: (Boolean) -> Unit = {},
+    bottomBarReservedPadding: androidx.compose.ui.unit.Dp = 0.dp
 ) {
     var showOptionsMenu by remember { mutableStateOf(false) }
     var showSleepTimerDialog by remember { mutableStateOf(false) }
@@ -145,6 +148,11 @@ fun NowPlayingBottomSheet(
     var showEditDialog by remember { mutableStateOf(false) }
     var showVideoSettingsSheet by remember { mutableStateOf(false) }
     var showLyrics by remember { mutableStateOf(false) }
+    LaunchedEffect(showLyrics) {
+        if (!showLyrics && isLyricsExpanded) {
+            onLyricsExpandedChange(false)
+        }
+    }
     var showLyricsSourceDialog by remember { mutableStateOf(false) }
     var selectedLyricsSource by remember { mutableStateOf("Otomatik (Varsayılan)") }
     var showQueueBottomSheet by remember { mutableStateOf(false) }
@@ -347,6 +355,25 @@ fun NowPlayingBottomSheet(
         Brush.verticalGradient(listOf(animatedBgColor, defaultBg))
     )
 
+    val effectiveIsVideoMode = isVideoMode && !isLocalTrack
+    val isFullscreenLyrics = showLyrics && isLyricsExpanded && !effectiveIsVideoMode
+    val lyricsMotionEasing = remember { CubicBezierEasing(0.2f, 0.0f, 0.0f, 1.0f) }
+    val navBarsBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val targetRootBottomPadding = if (isFullscreenLyrics) {
+        maxOf(bottomBarReservedPadding, navBarsBottom)
+    } else {
+        navBarsBottom + 12.dp
+    }
+    val animatedRootBottomPadding by animateDpAsState(
+        targetValue = targetRootBottomPadding,
+        animationSpec = tween(durationMillis = 360, easing = lyricsMotionEasing),
+        label = "lyricsRootBottomPadding"
+    )
+
+    BackHandler(enabled = isFullscreenLyrics) {
+        onLyricsExpandedChange(false)
+    }
+
     Surface(
         modifier = Modifier
             .fillMaxSize()
@@ -356,12 +383,24 @@ fun NowPlayingBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .systemBarsPadding()
-                .padding(top = 2.dp, bottom = 12.dp),
+                .statusBarsPadding()
+                .padding(top = 2.dp, bottom = animatedRootBottomPadding),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Top
         ) {
             // Top Action Bar - Perfectly Centered Center Widget
+            androidx.compose.animation.AnimatedVisibility(
+                visible = !isFullscreenLyrics,
+                enter = fadeIn(tween(durationMillis = 320, easing = lyricsMotionEasing)) +
+                    androidx.compose.animation.expandVertically(
+                        animationSpec = tween(durationMillis = 360, easing = lyricsMotionEasing)
+                    ),
+                exit = fadeOut(tween(durationMillis = 240, easing = lyricsMotionEasing)) +
+                    androidx.compose.animation.shrinkVertically(
+                        animationSpec = tween(durationMillis = 360, easing = lyricsMotionEasing)
+                    )
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -384,7 +423,17 @@ fun NowPlayingBottomSheet(
                 }
 
                 // Exact Screen Center: Mode Toggle Widget OR "Söz Kaynağı" Icon (When Lyrics Active)
-                if (showLyrics) {
+                AnimatedContent(
+                    targetState = showLyrics,
+                    transitionSpec = {
+                        (fadeIn(tween(durationMillis = 260, easing = lyricsMotionEasing)) +
+                            scaleIn(initialScale = 0.92f, animationSpec = tween(durationMillis = 260, easing = lyricsMotionEasing))) togetherWith
+                            (fadeOut(tween(durationMillis = 200, easing = lyricsMotionEasing)) +
+                                scaleOut(targetScale = 0.92f, animationSpec = tween(durationMillis = 200, easing = lyricsMotionEasing)))
+                    },
+                    label = "TopBarCenterTransition"
+                ) { lyricsCenterActive ->
+                if (lyricsCenterActive) {
                     IconButton(onClick = { showLyricsSourceDialog = true }) {
                         Icon(
                             imageVector = Icons.Rounded.Lyrics,
@@ -460,6 +509,7 @@ fun NowPlayingBottomSheet(
                             colors = AssistChipDefaults.assistChipColors(containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f))
                         )
                     }
+                }
                 }
 
                 // Right: Action Buttons (Lyrics & Options Menu)
@@ -641,10 +691,20 @@ fun NowPlayingBottomSheet(
                 }
 
             Spacer(modifier = Modifier.height(6.dp))
+                }
+            }
 
-            val effectiveIsVideoMode = isVideoMode && !isLocalTrack
+            // 1. Media Artwork (Full-Width HorizontalPager for Album Covers OR Animated Lyrics View)
+            val configuration = LocalConfiguration.current
+            val coverSquareSize = (configuration.screenWidthDp.dp - 48.dp).coerceAtLeast(220.dp)
+            val expandedLyricsHeight = (configuration.screenHeightDp.dp - animatedRootBottomPadding - 32.dp)
+                .coerceAtLeast(coverSquareSize)
+            val animatedLyricsHeight by animateDpAsState(
+                targetValue = if (isFullscreenLyrics) expandedLyricsHeight else coverSquareSize,
+                animationSpec = tween(durationMillis = 360, easing = lyricsMotionEasing),
+                label = "animatedLyricsHeight"
+            )
 
-            // 1. Media Artwork (Full-Width HorizontalPager for Album Covers OR Crossfaded Lyrics View)
             Box(
                 modifier = Modifier
                     .weight(1f, fill = false)
@@ -652,17 +712,28 @@ fun NowPlayingBottomSheet(
                     .padding(vertical = 4.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Crossfade(
+                AnimatedContent(
                     targetState = showLyrics,
-                    animationSpec = tween(durationMillis = 300),
-                    label = "ArtworkLyricsCrossfade",
+                    transitionSpec = {
+                        (fadeIn(tween(durationMillis = 320, easing = lyricsMotionEasing)) +
+                            scaleIn(initialScale = 0.96f, animationSpec = tween(durationMillis = 320, easing = lyricsMotionEasing))) togetherWith
+                            (fadeOut(tween(durationMillis = 220, easing = lyricsMotionEasing)) +
+                                scaleOut(targetScale = 0.96f, animationSpec = tween(durationMillis = 220, easing = lyricsMotionEasing)))
+                    },
+                    label = "ArtworkLyricsTransition",
                     modifier = Modifier.fillMaxWidth()
                 ) { lyricsActive ->
                     if (lyricsActive) {
+                        val lyricsHorizontalPadding by animateDpAsState(
+                            targetValue = if (isFullscreenLyrics) 12.dp else 24.dp,
+                            animationSpec = tween(durationMillis = 360, easing = lyricsMotionEasing),
+                            label = "lyricsHorizontalPadding"
+                        )
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 24.dp, vertical = 8.dp),
+                                .padding(horizontal = lyricsHorizontalPadding)
+                                .height(animatedLyricsHeight),
                             contentAlignment = Alignment.Center
                         ) {
                             InlineLyricsView(
@@ -670,6 +741,8 @@ fun NowPlayingBottomSheet(
                                 isFetchingLyrics = isFetchingLyrics,
                                 currentPosition = currentPosition,
                                 onSeekTo = { pos -> viewModel.seekTo(pos) },
+                                isExpanded = isFullscreenLyrics,
+                                onToggleExpand = { onLyricsExpandedChange(!isLyricsExpanded) },
                                 modifier = Modifier.fillMaxSize()
                             )
                         }
@@ -997,9 +1070,20 @@ fun NowPlayingBottomSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
-
             // 2. Track Title, Artist Name & Favorite Button
+            androidx.compose.animation.AnimatedVisibility(
+                visible = !isFullscreenLyrics,
+                enter = fadeIn(tween(durationMillis = 320, easing = lyricsMotionEasing)) +
+                    androidx.compose.animation.expandVertically(
+                        animationSpec = tween(durationMillis = 360, easing = lyricsMotionEasing)
+                    ),
+                exit = fadeOut(tween(durationMillis = 240, easing = lyricsMotionEasing)) +
+                    androidx.compose.animation.shrinkVertically(
+                        animationSpec = tween(durationMillis = 360, easing = lyricsMotionEasing)
+                    )
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Spacer(modifier = Modifier.height(12.dp))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1079,6 +1163,8 @@ fun NowPlayingBottomSheet(
                     }
                 }
             }
+                }
+            }
 
             // Up Next List when Video is playing
             androidx.compose.animation.AnimatedVisibility(
@@ -1121,16 +1207,22 @@ fun NowPlayingBottomSheet(
             }
 
             androidx.compose.animation.AnimatedVisibility(
-                visible = !effectiveIsVideoMode,
-                enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.expandVertically(),
-                exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.shrinkVertically(),
+                visible = !effectiveIsVideoMode && !isFullscreenLyrics,
+                enter = fadeIn(tween(durationMillis = 320, easing = lyricsMotionEasing)) +
+                    androidx.compose.animation.expandVertically(
+                        animationSpec = tween(durationMillis = 360, easing = lyricsMotionEasing)
+                    ),
+                exit = fadeOut(tween(durationMillis = 240, easing = lyricsMotionEasing)) +
+                    androidx.compose.animation.shrinkVertically(
+                        animationSpec = tween(durationMillis = 360, easing = lyricsMotionEasing)
+                    ),
                 modifier = Modifier
-                    .weight(1f)
+                    .fillMaxWidth()
                     .padding(horizontal = 24.dp)
                     .graphicsLayer { alpha = modeTransitionAlpha.value }
             ) {
                 Column(
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     if (!isKolayAppMode) {
                         Spacer(modifier = Modifier.height(14.dp))

@@ -1,9 +1,15 @@
 package com.nkapps.nkmuzik.ui.player
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,9 +27,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.rounded.CloseFullscreen
+import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -54,7 +63,9 @@ fun InlineLyricsView(
     isFetchingLyrics: Boolean,
     currentPosition: Long,
     onSeekTo: (Long) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isExpanded: Boolean = false,
+    onToggleExpand: (() -> Unit)? = null
 ) {
     Surface(
         modifier = modifier,
@@ -108,7 +119,12 @@ fun InlineLyricsView(
                     modifier = Modifier.fillMaxSize(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(start = 12.dp, top = 20.dp, end = 12.dp, bottom = 140.dp)
+                    contentPadding = PaddingValues(
+                        start = 12.dp,
+                        top = if (onToggleExpand != null) 42.dp else 20.dp,
+                        end = 12.dp,
+                        bottom = 140.dp
+                    )
                 ) {
                     itemsIndexed(
                         items = lyricsData.lines,
@@ -205,6 +221,44 @@ fun InlineLyricsView(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
                         )
+                    }
+                }
+            }
+
+            if (onToggleExpand != null) {
+                val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
+                val buttonContainerColor = if (isDarkTheme) {
+                    Color.Black.copy(alpha = 0.34f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f)
+                }
+                val buttonContentColor = if (isDarkTheme) Color.White else MaterialTheme.colorScheme.onSurface
+
+                Surface(
+                    onClick = onToggleExpand,
+                    shape = CircleShape,
+                    color = buttonContainerColor,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(4.dp)
+                        .size(36.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        AnimatedContent(
+                            targetState = isExpanded,
+                            transitionSpec = {
+                                (fadeIn(tween(220)) + scaleIn(initialScale = 0.82f, animationSpec = tween(220))) togetherWith
+                                    (fadeOut(tween(180)) + scaleOut(targetScale = 0.82f, animationSpec = tween(180)))
+                            },
+                            label = "LyricsExpandIcon"
+                        ) { expanded ->
+                            Icon(
+                                imageVector = if (expanded) Icons.Rounded.CloseFullscreen else Icons.Rounded.OpenInFull,
+                                contentDescription = if (expanded) "Küçült" else "Tam Ekran",
+                                tint = buttonContentColor,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
                 }
             }

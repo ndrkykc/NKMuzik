@@ -129,7 +129,14 @@ fun MainScreen(viewModel: SearchViewModel = hiltViewModel()) {
         }
         val toastMessage by viewModel.toastMessage.collectAsStateWithLifecycle()
         var showNowPlaying by rememberSaveable { mutableStateOf(false) }
+        var isLyricsFullscreen by rememberSaveable { mutableStateOf(false) }
         var showLyricsOverlay by rememberSaveable { mutableStateOf(false) }
+
+        LaunchedEffect(showNowPlaying) {
+            if (!showNowPlaying) {
+                isLyricsFullscreen = false
+            }
+        }
 
         val context = LocalContext.current
         val focusManager = LocalFocusManager.current
@@ -142,6 +149,8 @@ fun MainScreen(viewModel: SearchViewModel = hiltViewModel()) {
             if (showLyricsOverlay) {
                 showLyricsOverlay = false
                 showNowPlaying = true
+            } else if (isLyricsFullscreen) {
+                isLyricsFullscreen = false
             } else if (showNowPlaying) {
                 showNowPlaying = false
             } else if (navController.previousBackStackEntry != null) {
@@ -229,7 +238,7 @@ fun MainScreen(viewModel: SearchViewModel = hiltViewModel()) {
                     ) {
                         effectiveTrack?.let { track ->
                             AnimatedVisibility(
-                                visible = !showNowPlaying && selectedMixDetail == null,
+                                visible = (!showNowPlaying || isLyricsFullscreen) && selectedMixDetail == null,
                                 enter = miniPlayerEnter,
                                 exit = miniPlayerExit
                             ) {
@@ -254,7 +263,9 @@ fun MainScreen(viewModel: SearchViewModel = hiltViewModel()) {
                                     onSkipNext = { viewModel.skipToNext() },
                                     onClick = {
                                         if (activeDownloadInfo == null) {
-                                            if (viewModel.handleMiniPlayerClick()) {
+                                            if (isLyricsFullscreen) {
+                                                isLyricsFullscreen = false
+                                            } else if (viewModel.handleMiniPlayerClick()) {
                                                 if (currentRoute?.contains("Home") == false) {
                                                     navController.navigate(Screen.Home) {
                                                         popUpTo(navController.graph.startDestinationId) {
@@ -288,6 +299,7 @@ fun MainScreen(viewModel: SearchViewModel = hiltViewModel()) {
                             onNavigate = { screen ->
                                 viewModel.closeMixDetail()
                                 showLyricsOverlay = false
+                                isLyricsFullscreen = false
                                 val wasNowPlayingOpen = showNowPlaying
                                 if (showNowPlaying) {
                                     showNowPlaying = false
@@ -344,7 +356,7 @@ fun MainScreen(viewModel: SearchViewModel = hiltViewModel()) {
                 } else {
                     effectiveTrack?.let { track ->
                         AnimatedVisibility(
-                            visible = !showNowPlaying && selectedMixDetail == null,
+                            visible = (!showNowPlaying || isLyricsFullscreen) && selectedMixDetail == null,
                             enter = miniPlayerEnter,
                             exit = miniPlayerExit
                         ) {
@@ -383,7 +395,9 @@ fun MainScreen(viewModel: SearchViewModel = hiltViewModel()) {
                                     onSkipNext = { viewModel.skipToNext() },
                                     onClick = {
                                         if (activeDownloadInfo == null) {
-                                            if (viewModel.handleMiniPlayerClick()) {
+                                            if (isLyricsFullscreen) {
+                                                isLyricsFullscreen = false
+                                            } else if (viewModel.handleMiniPlayerClick()) {
                                                 if (currentRoute?.contains("Home") == false) {
                                                     navController.navigate(Screen.Home) {
                                                         popUpTo(navController.graph.startDestinationId) {
@@ -434,14 +448,21 @@ fun MainScreen(viewModel: SearchViewModel = hiltViewModel()) {
                         isPlaying = isPlaying,
                         isFavorite = viewModel.isFavorite(track),
                         viewModel = viewModel,
-                        onDismiss = { showNowPlaying = false },
+                        onDismiss = {
+                            isLyricsFullscreen = false
+                            showNowPlaying = false
+                        },
                         onPlayPauseToggle = { viewModel.togglePlayPause() },
                         onToggleFavorite = { viewModel.toggleFavorite(track) },
                         onNavigateToCategoryDetail = { artistName ->
+                            isLyricsFullscreen = false
                             showNowPlaying = false
                             viewModel.loadCategoryDetail(artistName)
                             navController.navigate(com.nkapps.nkmuzik.ui.navigation.Screen.CategoryDetail(artistName))
-                        }
+                        },
+                        isLyricsExpanded = isLyricsFullscreen,
+                        onLyricsExpandedChange = { isLyricsFullscreen = it },
+                        bottomBarReservedPadding = innerPadding.calculateBottomPadding()
                     )
                 }
             }
