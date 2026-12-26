@@ -1041,27 +1041,40 @@ fun NowPlayingBottomSheet(
                         )
                     )
                     Spacer(modifier = Modifier.height(3.dp))
-                    Text(
-                        text = track.uploaderName,
-                        fontSize = artistSize.sp,
-                        lineHeight = (artistSize * 1.2f).sp,
-                        color = if (isArtistClickable) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier
-                            .then(
-                                if (isArtistClickable) {
-                                    Modifier.clickable {
-                                        onDismiss()
-                                        onNavigateToCategoryDetail?.invoke(parsedArtist)
-                                    }
-                                } else Modifier
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.then(
+                            if (isArtistClickable) {
+                                Modifier.clickable {
+                                    onDismiss()
+                                    onNavigateToCategoryDetail?.invoke(parsedArtist)
+                                }
+                            } else Modifier
+                        )
+                    ) {
+                        Text(
+                            text = track.uploaderName,
+                            fontSize = artistSize.sp,
+                            lineHeight = (artistSize * 1.2f).sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier
+                                .weight(1f, fill = false)
+                                .basicMarquee(
+                                    iterations = Int.MAX_VALUE,
+                                    repeatDelayMillis = 1200
+                                )
+                        )
+                        if (isArtistClickable) {
+                            Icon(
+                                imageVector = Icons.Rounded.ChevronRight,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+                                modifier = Modifier.size(18.dp)
                             )
-                            .basicMarquee(
-                                iterations = Int.MAX_VALUE,
-                                repeatDelayMillis = 1200
-                            )
-                    )
+                        }
+                    }
                 }
 
                 IconButton(
