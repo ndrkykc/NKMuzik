@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -114,13 +115,12 @@ fun InlineLyricsView(
                         key = { index, line -> "${line.timestampMs}_$index" }
                     ) { index, line ->
                         val isActive = index == activeLineIndex
-                        val isDarkTheme = MaterialTheme.colorScheme.background == DeepNightBlue || MaterialTheme.colorScheme.background == Color.Black || MaterialTheme.colorScheme.background == Color(0xFF000000)
-                        
-                        // Ultra High-Contrast Readable Colors: Crisp Pure White / Vibrant Gold for Active, High-Contrast Soft White for Inactive
+                        val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
+
                         val targetColor = if (isDarkTheme) {
-                            if (isActive) Color(0xFFFFD700) else Color.White.copy(alpha = 0.85f)
+                            if (isActive) Color(0xFFFFD700) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
                         } else {
-                            if (isActive) Color(0xFF000000) else Color(0xFF222222)
+                            if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.82f)
                         }
                         val animatedColor by animateColorAsState(
                             targetValue = targetColor,
@@ -165,7 +165,7 @@ fun InlineLyricsView(
                         fontSize = 17.sp,
                         lineHeight = 23.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White.copy(alpha = 0.92f),
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.92f),
                         textAlign = TextAlign.Center
                     )
                 }
@@ -182,7 +182,7 @@ fun InlineLyricsView(
                         fontSize = 18.sp,
                         lineHeight = 25.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White.copy(alpha = 0.95f),
+                        color = MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.height(10.dp))
@@ -194,7 +194,7 @@ fun InlineLyricsView(
                             imageVector = Icons.Default.Tune,
                             contentDescription = "Söz Kaynağı",
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp)
+                            modifier = Modifier.size(22.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
@@ -202,7 +202,7 @@ fun InlineLyricsView(
                             fontSize = 16.sp,
                             lineHeight = 22.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = Color.White.copy(alpha = 0.88f),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
                         )
                     }

@@ -2369,12 +2369,28 @@ class SearchViewModel @Inject constructor(
         }
     }
 
-    fun loadLyricsForTrack(track: OnlineSearchResultDto, source: String = "musixmatch") {
+    private var lyricsJob: Job? = null
+
+    fun loadLyricsForTrack(track: OnlineSearchResultDto, source: String = "auto") {
         analyticsManager.logFeatureUsed("lyrics")
-        viewModelScope.launch {
+        lyricsJob?.cancel()
+        lyricsJob = viewModelScope.launch {
             _isFetchingLyrics.value = true
-            _lyricsData.value = LyricsData(plainText = "Şarkı sözleri yükleniyor ($source)...")
-            val fetchedData = lyricsRepository.getLyrics(track.title, track.uploaderName, source)
+            _lyricsData.value = LyricsData()
+            val matchingLocal = _localTracks.value.firstOrNull {
+                it.id.toString() == track.videoId ||
+                    it.uri == track.url ||
+                    (it.videoId != null && it.videoId == track.videoId)
+            }
+            val localFilePath = matchingLocal?.filePath
+                ?: track.url.takeIf { it.startsWith("/") || it.startsWith("file://") }
+            val fetchedData = lyricsRepository.getLyrics(
+                title = track.title,
+                artist = track.uploaderName,
+                source = source,
+                videoId = track.videoId,
+                localFilePath = localFilePath
+            )
             _lyricsData.value = fetchedData
             _isFetchingLyrics.value = false
         }

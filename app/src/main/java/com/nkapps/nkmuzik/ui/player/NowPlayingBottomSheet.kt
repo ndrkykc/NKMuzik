@@ -145,7 +145,7 @@ fun NowPlayingBottomSheet(
     var showVideoSettingsSheet by remember { mutableStateOf(false) }
     var showLyrics by remember { mutableStateOf(false) }
     var showLyricsSourceDialog by remember { mutableStateOf(false) }
-    var selectedLyricsSource by remember { mutableStateOf("Musixmatch") }
+    var selectedLyricsSource by remember { mutableStateOf("Otomatik (Varsayılan)") }
     var showQueueBottomSheet by remember { mutableStateOf(false) }
 
     var seekSide by remember { mutableStateOf<SeekSide?>(null) }
@@ -211,6 +211,18 @@ fun NowPlayingBottomSheet(
     val isArtistClickable = (usageMode == com.nkapps.nkmuzik.data.preferences.AppUsageMode.PRO) && isOnlineHomeLayoutEnabled && isValidArtist
     val lyricsData by viewModel.lyricsData.collectAsState()
     val isFetchingLyrics by viewModel.isFetchingLyrics.collectAsState()
+
+    LaunchedEffect(showLyrics, track.videoId, track.title) {
+        if (showLyrics && !isFetchingLyrics && lyricsData.lines.isEmpty() && lyricsData.plainText.isBlank()) {
+            val sourceValue = when (selectedLyricsSource) {
+                "LRCLIB (Senkronize)" -> "lrclib"
+                "Lyrics.ovh" -> "lyrics_ovh"
+                "YouTube Altyazıları (Senkronize)" -> "youtube_cc"
+                else -> "auto"
+            }
+            viewModel.loadLyricsForTrack(track, sourceValue)
+        }
+    }
 
     val queueItems by viewModel.queueItems.collectAsState()
     val currentQueueIndex by viewModel.currentQueueIndex.collectAsState()
@@ -1262,9 +1274,10 @@ fun NowPlayingBottomSheet(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val sources = listOf(
-                        "Musixmatch" to "musixmatch",
-                        "LRCLIB" to "lrclib",
-                        "Genius" to "genius"
+                        "Otomatik (Varsayılan)" to "auto",
+                        "LRCLIB (Senkronize)" to "lrclib",
+                        "Lyrics.ovh" to "lyrics_ovh",
+                        "YouTube Altyazıları (Senkronize)" to "youtube_cc"
                     )
                     sources.forEach { (label, value) ->
                         val isSelected = selectedLyricsSource == label
