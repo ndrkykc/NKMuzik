@@ -112,6 +112,15 @@ fun MainScreen(viewModel: SearchViewModel = hiltViewModel()) {
         val miniPlayerFullStyle by viewModel.miniPlayerFullStyle.collectAsStateWithLifecycle()
         val activePlayer by viewModel.activePlayer.collectAsStateWithLifecycle()
         val isVideoMode by viewModel.isVideoMode.collectAsStateWithLifecycle()
+        val favorites by viewModel.favorites.collectAsStateWithLifecycle()
+
+        val isCurrentTrackFavorite = remember(favorites, currentPlayingTrack) {
+            val t = currentPlayingTrack ?: return@remember false
+            favorites.any { fav ->
+                (t.videoId.isNotBlank() && fav.videoId == t.videoId) ||
+                    (t.url.isNotBlank() && fav.url == t.url)
+            }
+        }
 
         val effectiveTrack = remember(activeDownloadInfo, currentPlayingTrack) {
             if (activeDownloadInfo != null) {
@@ -247,7 +256,7 @@ fun MainScreen(viewModel: SearchViewModel = hiltViewModel()) {
                                     isPlaying = isPlaying,
                                     currentPosition = currentPosition,
                                     duration = duration,
-                                    isFavorite = if (activeDownloadInfo != null) false else viewModel.isFavorite(track),
+                                    isFavorite = if (activeDownloadInfo != null) false else isCurrentTrackFavorite,
                                     isFullStyle = miniPlayerFullStyle,
                                     activePlayer = activePlayer,
                                     isVideoMode = isVideoMode,
@@ -379,7 +388,7 @@ fun MainScreen(viewModel: SearchViewModel = hiltViewModel()) {
                                     isPlaying = isPlaying,
                                     currentPosition = currentPosition,
                                     duration = duration,
-                                    isFavorite = if (activeDownloadInfo != null) false else viewModel.isFavorite(track),
+                                    isFavorite = if (activeDownloadInfo != null) false else isCurrentTrackFavorite,
                                     isFullStyle = miniPlayerFullStyle,
                                     activePlayer = activePlayer,
                                     isVideoMode = isVideoMode,
@@ -446,7 +455,7 @@ fun MainScreen(viewModel: SearchViewModel = hiltViewModel()) {
                     NowPlayingBottomSheet(
                         track = track,
                         isPlaying = isPlaying,
-                        isFavorite = viewModel.isFavorite(track),
+                        isFavorite = isCurrentTrackFavorite,
                         viewModel = viewModel,
                         onDismiss = {
                             isLyricsFullscreen = false
