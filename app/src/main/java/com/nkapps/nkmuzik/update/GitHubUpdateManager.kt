@@ -41,7 +41,8 @@ sealed class UpdateState {
 
 @Singleton
 class GitHubUpdateManager @Inject constructor(
-    @param:ApplicationContext private val context: Context
+    @param:ApplicationContext private val context: Context,
+    baseOkHttpClient: OkHttpClient
 ) {
     companion object {
         private const val TAG = "GitHubUpdateManager"
@@ -51,7 +52,7 @@ class GitHubUpdateManager @Inject constructor(
         var GITHUB_REPO = "NKMuzik"
     }
 
-    private val client = OkHttpClient.Builder()
+    private val client = baseOkHttpClient.newBuilder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .build()

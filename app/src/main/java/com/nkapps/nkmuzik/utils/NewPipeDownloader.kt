@@ -8,9 +8,11 @@ import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.concurrent.TimeUnit
 
-class NewPipeDownloader : Downloader() {
+class NewPipeDownloader(
+    baseOkHttpClient: OkHttpClient = OkHttpClient()
+) : Downloader() {
 
-    private val client = OkHttpClient.Builder()
+    private val client = baseOkHttpClient.newBuilder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(15, TimeUnit.SECONDS)
         .build()
@@ -41,21 +43,21 @@ class NewPipeDownloader : Downloader() {
             }
         }
 
-        val okResponse = client.newCall(reqBuilder.build()).execute()
+        return client.newCall(reqBuilder.build()).execute().use { okResponse ->
+            val responseHeaders = mutableMapOf<String, List<String>>()
+            okResponse.headers.names().forEach { name ->
+                responseHeaders[name] = okResponse.headers.values(name)
+            }
 
-        val responseHeaders = mutableMapOf<String, List<String>>()
-        okResponse.headers.names().forEach { name ->
-            responseHeaders[name] = okResponse.headers.values(name)
+            val body = okResponse.body?.string() ?: ""
+
+            Response(
+                okResponse.code,
+                okResponse.message,
+                responseHeaders,
+                body,
+                request.url()
+            )
         }
-
-        val body = okResponse.body?.string() ?: ""
-
-        return Response(
-            okResponse.code,
-            okResponse.message,
-            responseHeaders,
-            body,
-            request.url()
-        )
     }
 }

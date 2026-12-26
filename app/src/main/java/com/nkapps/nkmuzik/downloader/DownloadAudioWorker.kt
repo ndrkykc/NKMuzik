@@ -17,8 +17,11 @@ import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
-import com.nkapps.nkmuzik.data.repository.OnlineSearchRepositoryImpl
-import com.nkapps.nkmuzik.data.preferences.ThemePreferences
+import com.nkapps.nkmuzik.data.repository.OnlineSearchRepository
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -122,7 +125,12 @@ class DownloadAudioWorker(
         // Android 12/13/14 Foreground Service kısıtlamalarına takılmamak için 
         // kısa süreli indirme işleminde setForeground çağrısını devre dışı bırakıyoruz.
 
-        val client = OkHttpClient.Builder()
+        val entryPoint = EntryPointAccessors.fromApplication(
+            applicationContext,
+            DownloadWorkerEntryPoint::class.java
+        )
+
+        val client = entryPoint.okHttpClient().newBuilder()
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS)
@@ -147,8 +155,7 @@ class DownloadAudioWorker(
             response?.close()
             response = null
             try {
-                val themePrefs = ThemePreferences(applicationContext)
-                val repository = OnlineSearchRepositoryImpl(themePrefs)
+                val repository = entryPoint.onlineSearchRepository()
                 val freshInfo = repository.getAudioStreamUrl(videoId).getOrNull()
                 if (freshInfo != null && freshInfo.audioUrl.isNotBlank()) {
                     currentUrl = freshInfo.audioUrl
@@ -365,25 +372,21 @@ class DownloadAudioWorker(
                 .url(thumbnailUrl)
                 .header("User-Agent", BROWSER_USER_AGENT)
                 .build()
-            val response = client.newCall(request).execute()
-            if (response.isSuccessful) {
-                val body = response.body
-                val contentType = response.header("Content-Type") ?: ""
-                if (body != null && (contentType.isBlank() || contentType.contains("image", ignoreCase = true))) {
-                    val bytes = body.bytes()
-                    response.close()
-                    if (bytes.isNotEmpty()) {
-                        val tempFile = File(cacheDir, "temp_art_${videoId.ifBlank { "thumb" }}_${System.currentTimeMillis()}.jpg")
-                        FileOutputStream(tempFile).use { out -> out.write(bytes) }
-                        if (tempFile.exists() && tempFile.length() > 0) {
-                            return tempFile
+            client.newCall(request).execute().use { response ->
+                if (response.isSuccessful) {
+                    val body = response.body
+                    val contentType = response.header("Content-Type") ?: ""
+                    if (body != null && (contentType.isBlank() || contentType.contains("image", ignoreCase = true))) {
+                        val bytes = body.bytes()
+                        if (bytes.isNotEmpty()) {
+                            val tempFile = File(cacheDir, "temp_art_${videoId.ifBlank { "thumb" }}_${System.currentTimeMillis()}.jpg")
+                            FileOutputStream(tempFile).use { out -> out.write(bytes) }
+                            if (tempFile.exists() && tempFile.length() > 0) {
+                                return tempFile
+                            }
                         }
                     }
-                } else {
-                    response.close()
                 }
-            } else {
-                response.close()
             }
         } catch (_: Exception) {
             // Failed to download thumbnail
@@ -433,6 +436,13 @@ class DownloadAudioWorker(
                 contentType.contains("text/xml", ignoreCase = true) ||
                 contentType.contains("application/json", ignoreCase = true) ||
                 contentType.contains("html", ignoreCase = true))
+    }
+
+    @EntryPoint
+    @InstallIn(SingletonComponent::class)
+    interface DownloadWorkerEntryPoint {
+        fun okHttpClient(): OkHttpClient
+        fun onlineSearchRepository(): OnlineSearchRepository
     }
 
     companion object {

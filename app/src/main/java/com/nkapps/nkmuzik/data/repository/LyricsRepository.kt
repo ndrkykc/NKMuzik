@@ -18,9 +18,11 @@ interface LyricsRepository {
 }
 
 @Singleton
-class LyricsRepositoryImpl @Inject constructor() : LyricsRepository {
+class LyricsRepositoryImpl @Inject constructor(
+    baseOkHttpClient: OkHttpClient
+) : LyricsRepository {
 
-    private val httpClient = OkHttpClient.Builder()
+    private val httpClient = baseOkHttpClient.newBuilder()
         .followRedirects(true)
         .build()
 
@@ -74,14 +76,15 @@ class LyricsRepositoryImpl @Inject constructor() : LyricsRepository {
                 .header("User-Agent", "NKMuzik-AndroidApp/1.0 (https://github.com/ndrkykc/NKMuzik)")
                 .build()
 
-            val response = httpClient.newCall(request).execute()
-            if (response.isSuccessful) {
-                val body = response.body?.string() ?: return null
-                val json = JSONObject(body)
-                val syncedLrc = json.optString("syncedLyrics", "")
-                val plainLrc = json.optString("plainLyrics", "")
+            httpClient.newCall(request).execute().use { response ->
+                if (response.isSuccessful) {
+                    val body = response.body?.string() ?: return null
+                    val json = JSONObject(body)
+                    val syncedLrc = json.optString("syncedLyrics", "")
+                    val plainLrc = json.optString("plainLyrics", "")
 
-                return processLyricsResponse(syncedLrc, plainLrc)
+                    return processLyricsResponse(syncedLrc, plainLrc)
+                }
             }
         } catch (e: Exception) {
             e.printStackTrace()
@@ -101,18 +104,19 @@ class LyricsRepositoryImpl @Inject constructor() : LyricsRepository {
                 .header("User-Agent", "NKMuzik-AndroidApp/1.0 (https://github.com/ndrkykc/NKMuzik)")
                 .build()
 
-            val response = httpClient.newCall(request).execute()
-            if (response.isSuccessful) {
-                val body = response.body?.string() ?: return null
-                val jsonArray = JSONArray(body)
-                for (i in 0 until jsonArray.length()) {
-                    val item = jsonArray.optJSONObject(i) ?: continue
-                    val syncedLrc = item.optString("syncedLyrics", "")
-                    val plainLrc = item.optString("plainLyrics", "")
+            httpClient.newCall(request).execute().use { response ->
+                if (response.isSuccessful) {
+                    val body = response.body?.string() ?: return null
+                    val jsonArray = JSONArray(body)
+                    for (i in 0 until jsonArray.length()) {
+                        val item = jsonArray.optJSONObject(i) ?: continue
+                        val syncedLrc = item.optString("syncedLyrics", "")
+                        val plainLrc = item.optString("plainLyrics", "")
 
-                    val result = processLyricsResponse(syncedLrc, plainLrc)
-                    if (result != null && (result.lines.isNotEmpty() || result.plainText.isNotBlank())) {
-                        return result
+                        val result = processLyricsResponse(syncedLrc, plainLrc)
+                        if (result != null && (result.lines.isNotEmpty() || result.plainText.isNotBlank())) {
+                            return result
+                        }
                     }
                 }
             }

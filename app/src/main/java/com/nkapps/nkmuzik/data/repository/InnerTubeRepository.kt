@@ -29,12 +29,20 @@ data class ArtistHeroCardData(
 
 @Singleton
 class InnerTubeRepository @Inject constructor(
-    private val onlineSearchRepository: OnlineSearchRepository
+    private val onlineSearchRepository: OnlineSearchRepository,
+    baseOkHttpClient: OkHttpClient
 ) {
-    private val client = OkHttpClient.Builder()
+    private val client = baseOkHttpClient.newBuilder()
         .connectTimeout(8, TimeUnit.SECONDS)
         .readTimeout(8, TimeUnit.SECONDS)
         .build()
+
+    private fun executeForBody(request: Request): String? {
+        return client.newCall(request).execute().use { response ->
+            val responseBody = response.body?.string() ?: ""
+            if (response.isSuccessful && responseBody.isNotBlank()) responseBody else null
+        }
+    }
 
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
 
@@ -64,9 +72,8 @@ class InnerTubeRepository @Inject constructor(
                 .addHeader("Referer", "https://music.youtube.com/")
                 .build()
 
-            val response = client.newCall(request).execute()
-            val responseBody = response.body?.string() ?: ""
-            if (response.isSuccessful && responseBody.isNotBlank()) {
+            val responseBody = executeForBody(request)
+            if (responseBody != null) {
                 return@withContext JSONObject(responseBody)
             }
         } catch (e: Exception) {
@@ -252,9 +259,8 @@ class InnerTubeRepository @Inject constructor(
             if (!isGenre) {
                 val searchUrl = "https://api.deezer.com/search/artist?q=${java.net.URLEncoder.encode(artistName, "UTF-8")}"
                 val request = Request.Builder().url(searchUrl).get().build()
-                val response = client.newCall(request).execute()
-                val responseBody = response.body?.string() ?: ""
-                if (response.isSuccessful && responseBody.isNotBlank()) {
+                val responseBody = executeForBody(request)
+                if (responseBody != null) {
                     val json = JSONObject(responseBody)
                     val dataArray = json.optJSONArray("data")
                     if (dataArray != null && dataArray.length() > 0) {
@@ -269,9 +275,8 @@ class InnerTubeRepository @Inject constructor(
                         if (artistId != 0L && isNameMatch) {
                             val albumsUrl = "https://api.deezer.com/artist/$artistId/albums?limit=100"
                             val albumsReq = Request.Builder().url(albumsUrl).get().build()
-                            val albumsResp = client.newCall(albumsReq).execute()
-                            val albumsBody = albumsResp.body?.string() ?: ""
-                            if (albumsResp.isSuccessful && albumsBody.isNotBlank()) {
+                            val albumsBody = executeForBody(albumsReq)
+                            if (albumsBody != null) {
                                 val albumsJson = JSONObject(albumsBody)
                                 val albumsArray = albumsJson.optJSONArray("data")
                                 if (albumsArray != null) {
@@ -324,9 +329,8 @@ class InnerTubeRepository @Inject constructor(
                 val cleanQuery = getCleanGenreQuery(artistName)
                 val genreAlbumSearchUrl = "https://api.deezer.com/search/album?q=${java.net.URLEncoder.encode(cleanQuery, "UTF-8")}&limit=50"
                 val genreReq = Request.Builder().url(genreAlbumSearchUrl).get().build()
-                val genreResp = client.newCall(genreReq).execute()
-                val genreBody = genreResp.body?.string() ?: ""
-                if (genreResp.isSuccessful && genreBody.isNotBlank()) {
+                val genreBody = executeForBody(genreReq)
+                if (genreBody != null) {
                     val genreJson = JSONObject(genreBody)
                     val genreArray = genreJson.optJSONArray("data")
                     if (genreArray != null) {
@@ -399,9 +403,8 @@ class InnerTubeRepository @Inject constructor(
             val albumId = albumIdStr.removePrefix("deezer_alb_").trim()
             val url = "https://api.deezer.com/album/$albumId/tracks"
             val req = Request.Builder().url(url).get().build()
-            val resp = client.newCall(req).execute()
-            val body = resp.body?.string() ?: ""
-            if (resp.isSuccessful && body.isNotBlank()) {
+            val body = executeForBody(req)
+            if (body != null) {
                 val json = JSONObject(body)
                 val data = json.optJSONArray("data")
                 if (data != null) {
@@ -442,9 +445,7 @@ class InnerTubeRepository @Inject constructor(
             val queryStr = "$artistName $trackTitle".trim()
             val searchUrl = "https://api.deezer.com/search?q=${java.net.URLEncoder.encode(queryStr, "UTF-8")}"
             val req = Request.Builder().url(searchUrl).get().build()
-            val resp = client.newCall(req).execute()
-            val body = resp.body?.string() ?: ""
-            if (!resp.isSuccessful || body.isBlank()) return@withContext null
+            val body = executeForBody(req) ?: return@withContext null
 
             val json = JSONObject(body)
             val dataArray = json.optJSONArray("data") ?: return@withContext null
@@ -531,9 +532,7 @@ class InnerTubeRepository @Inject constructor(
             try {
                 val searchUrl = "https://api.deezer.com/search/artist?q=${java.net.URLEncoder.encode(q, "UTF-8")}"
                 val req = Request.Builder().url(searchUrl).get().build()
-                val resp = client.newCall(req).execute()
-                val body = resp.body?.string() ?: ""
-                if (!resp.isSuccessful || body.isBlank()) continue
+                val body = executeForBody(req) ?: continue
 
                 val json = JSONObject(body)
                 val dataArray = json.optJSONArray("data") ?: continue
@@ -573,9 +572,8 @@ class InnerTubeRepository @Inject constructor(
                     try {
                         val albumsUrl = "https://api.deezer.com/artist/$artistId/albums?limit=100"
                         val albumsReq = Request.Builder().url(albumsUrl).get().build()
-                        val albumsResp = client.newCall(albumsReq).execute()
-                        val albumsBody = albumsResp.body?.string() ?: ""
-                        if (albumsResp.isSuccessful && albumsBody.isNotBlank()) {
+                        val albumsBody = executeForBody(albumsReq)
+                        if (albumsBody != null) {
                             val albJson = JSONObject(albumsBody)
                             val albData = albJson.optJSONArray("data")
                             if (albData != null && albData.length() > 0) {
