@@ -343,4 +343,17 @@
     <string name="library_excluded_folders_empty">No audio folders found on this device.</string>
     <string name="library_excluded_folders_reset">Reset</string>
 
+    <!-- Listening Stats Strings -->
+    <string name="stats_menu_title">Listening Statistics</string>
+    <string name="stats_menu_desc">On-device summary of your top tracks and artists</string>
+    <string name="stats_screen_title">My Summary</string>
+    <string name="stats_total_plays">Total Plays</string>
+    <string name="stats_local_tracks">Local Tracks</string>
+    <string name="stats_favorites">Favorites</string>
+    <string name="stats_playlists">Playlists</string>
+    <string name="stats_top_tracks">Most Played Tracks</string>
+    <string name="stats_top_artists">Top Artists</string>
+    <string name="stats_play_count">%1$d plays</string>
+    <string name="stats_empty_message">No listening data yet. Your personal summary will appear here as you listen.</string>
+
 </resources>

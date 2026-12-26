@@ -343,4 +343,17 @@
     <string name="library_excluded_folders_empty">Cihazda taranabilir ses klasörü bulunamadı.</string>
     <string name="library_excluded_folders_reset">Sıfırla</string>
 
+    <!-- Listening Stats Strings -->
+    <string name="stats_menu_title">Dinleme İstatistikleri</string>
+    <string name="stats_menu_desc">Cihaz içi en çok dinlenen şarkı ve sanatçı özeti</string>
+    <string name="stats_screen_title">Özetim</string>
+    <string name="stats_total_plays">Toplam Dinleme</string>
+    <string name="stats_local_tracks">Yerel Şarkı</string>
+    <string name="stats_favorites">Favoriler</string>
+    <string name="stats_playlists">Çalma Listesi</string>
+    <string name="stats_top_tracks">En Çok Dinlenen Şarkılar</string>
+    <string name="stats_top_artists">En Çok Dinlenen Sanatçılar</string>
+    <string name="stats_play_count">%1$d kez</string>
+    <string name="stats_empty_message">Henüz dinleme verisi oluşmadı. Müzik dinledikçe özetin burada görünecek.</string>
+
 </resources>

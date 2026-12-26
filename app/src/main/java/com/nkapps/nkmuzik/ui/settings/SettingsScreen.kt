@@ -51,7 +51,8 @@ fun SettingsScreen(
     onNavigateToProSettings: () -> Unit,
     onNavigateToEqualizer: () -> Unit,
     onNavigateToAdvancedSettings: () -> Unit,
-    onNavigateToAbout: () -> Unit
+    onNavigateToAbout: () -> Unit,
+    onNavigateToStats: () -> Unit = {}
 ) {
     val viewModel: SettingsViewModel = hiltViewModel()
     val context = LocalContext.current
@@ -324,6 +325,52 @@ fun SettingsScreen(
                             contentDescription = stringResource(R.string.equalizer_open)
                         )
                     }
+                }
+            }
+
+            // 4B. DİNLEME İSTATİSTİKLERİ (ÖZETİM)
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = cardBackgroundColor,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onNavigateToStats)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.BarChart,
+                            contentDescription = null,
+                            tint = cardIconTint,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(modifier = Modifier.width(16.dp))
+                        Column {
+                            Text(
+                                text = stringResource(R.string.stats_menu_title),
+                                style = settingTitleStyle
+                            )
+                            Text(
+                                text = stringResource(R.string.stats_menu_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Icon(
+                        imageVector = Icons.Rounded.ChevronRight,
+                        contentDescription = stringResource(R.string.stats_menu_title),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
 

@@ -92,7 +92,15 @@ fun AppNavHost(
                 },
                 onNavigateToAbout = {
                     navController.navigate(Screen.About)
+                },
+                onNavigateToStats = {
+                    navController.navigate(Screen.Stats)
                 }
+            )
+        }
+        composable<Screen.Stats> {
+            com.nkapps.nkmuzik.ui.settings.StatsScreen(
+                onBack = { navController.popBackStack() }
             )
         }
         composable<Screen.Equalizer> {

@@ -7,7 +7,11 @@ import com.nkapps.nkmuzik.data.analytics.AnalyticsManager
 import com.nkapps.nkmuzik.data.backup.BackupImportSummary
 import com.nkapps.nkmuzik.data.backup.PlaylistBackupManager
 import com.nkapps.nkmuzik.data.preferences.ThemePreferences
+import com.nkapps.nkmuzik.data.repository.PlaylistRepository
 import com.nkapps.nkmuzik.data.scanner.LocalMediaScanner
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.withContext
 import com.nkapps.nkmuzik.player.AudioFxManager
 import com.nkapps.nkmuzik.player.AudioFxState
 import com.nkapps.nkmuzik.player.SleepTimerController
@@ -31,7 +35,8 @@ class SettingsViewModel @Inject constructor(
     private val sleepTimerController: SleepTimerController,
     private val analyticsManager: AnalyticsManager,
     private val playlistBackupManager: PlaylistBackupManager,
-    private val localMediaScanner: LocalMediaScanner
+    private val localMediaScanner: LocalMediaScanner,
+    private val playlistRepository: PlaylistRepository
 ) : ViewModel() {
 
     val themeMode: StateFlow<ThemeMode> = themePreferences.themeMode.stateIn(
@@ -310,6 +315,43 @@ class SettingsViewModel @Inject constructor(
     fun loadAvailableAudioFolders() {
         viewModelScope.launch {
             _availableAudioFolders.value = localMediaScanner.scanAudioFolders()
+        }
+    }
+
+    private val _listeningStats = MutableStateFlow(ListeningStatsUiState())
+    val listeningStats: StateFlow<ListeningStatsUiState> = _listeningStats.asStateFlow()
+
+    fun loadListeningStats() {
+        viewModelScope.launch {
+            _listeningStats.value = _listeningStats.value.copy(isLoading = true)
+            val computed = withContext(Dispatchers.IO) {
+                val playCounts = themePreferences.playCounts.firstOrNull() ?: emptyMap()
+                val recentOnline = themePreferences.recentOnlineTracks.firstOrNull() ?: emptyList()
+                val favorites = playlistRepository.getFavoriteTracks().firstOrNull() ?: emptyList()
+                val playlists = playlistRepository.getAllPlaylists().firstOrNull() ?: emptyList()
+                val localTracks = try {
+                    localMediaScanner.scanAudioFiles()
+                } catch (_: Exception) {
+                    emptyList()
+                }
+
+                val knownMetadata = buildList {
+                    localTracks.forEach { track ->
+                        add(StatsTrackMetadata(id = track.id.toString(), title = track.title, artist = track.artist))
+                    }
+                    addAll(ListeningStatsCalculator.fromOnlineDtos(recentOnline))
+                    addAll(ListeningStatsCalculator.fromOnlineDtos(favorites))
+                }
+
+                ListeningStatsCalculator.compute(
+                    playCounts = playCounts,
+                    knownTracks = knownMetadata,
+                    localTrackCount = localTracks.size,
+                    favoriteCount = favorites.size,
+                    playlistCount = playlists.size
+                )
+            }
+            _listeningStats.value = computed
         }
     }
 }
