@@ -106,7 +106,7 @@ fun VideoSettingsBottomSheet(
                             Icon(Icons.Rounded.Settings, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
                             Spacer(modifier = Modifier.width(16.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Kalite", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                                Text(stringResource(R.string.video_quality), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                                 Text(
                                     text = if (qualityCategory == "Gelişmiş") "Gelişmiş • $selectedResolution" else "$qualityCategory • $selectedResolution",
                                     style = MaterialTheme.typography.bodySmall,
@@ -133,7 +133,7 @@ fun VideoSettingsBottomSheet(
                             Icon(Icons.Rounded.Speed, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
                             Spacer(modifier = Modifier.width(16.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Oynatma Hızı", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                                Text(stringResource(R.string.video_playback_speed), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                                 Text(
                                     text = if (playbackSpeed == 1.0f) "Normal" else "${playbackSpeed}x",
                                     style = MaterialTheme.typography.bodySmall,
@@ -160,7 +160,7 @@ fun VideoSettingsBottomSheet(
                             Icon(Icons.Rounded.Subtitles, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
                             Spacer(modifier = Modifier.width(16.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Alt Yazılar", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                                Text(stringResource(R.string.video_subtitles), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                                 Text(selectedSubtitleLanguage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -174,9 +174,9 @@ fun VideoSettingsBottomSheet(
                         modifier = Modifier.padding(bottom = 12.dp)
                     ) {
                         IconButton(onClick = { activeSubMenu = null }) {
-                            Icon(Icons.Default.ArrowBack, contentDescription = "Geri")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                         }
-                        Text("Kalite Seçimi", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.video_quality_selection), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     }
 
                     listOf(
@@ -222,9 +222,9 @@ fun VideoSettingsBottomSheet(
                         modifier = Modifier.padding(bottom = 12.dp)
                     ) {
                         IconButton(onClick = { activeSubMenu = "quality" }) {
-                            Icon(Icons.Default.ArrowBack, contentDescription = "Geri")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                         }
-                        Text("Gelişmiş Kalite Seçimi", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.video_advanced_quality_selection), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     }
 
                     if (availableQualities.isNotEmpty()) {
@@ -284,9 +284,9 @@ fun VideoSettingsBottomSheet(
                         modifier = Modifier.padding(bottom = 12.dp)
                     ) {
                         IconButton(onClick = { activeSubMenu = null }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                         }
-                        Text("Oynatma Hızı Ayarı", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.video_speed_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     }
 
                     Row(
@@ -294,7 +294,7 @@ fun VideoSettingsBottomSheet(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Ayarla", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.video_speed_adjust), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(
                             text = String.format(Locale.getDefault(), "%.2fx", playbackSpeed),
                             style = MaterialTheme.typography.titleMedium,
@@ -317,7 +317,7 @@ fun VideoSettingsBottomSheet(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    Text("Hazır Hızlar", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.video_speed_presets), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(modifier = Modifier.height(12.dp))
 
                     val presets = listOf(
@@ -367,9 +367,9 @@ fun VideoSettingsBottomSheet(
                         modifier = Modifier.padding(bottom = 12.dp)
                     ) {
                         IconButton(onClick = { activeSubMenu = null }) {
-                            Icon(Icons.Default.ArrowBack, contentDescription = "Geri")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                         }
-                        Text("Alt Yazı Seçenekleri", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.video_subtitles_options), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     }
 
                     Surface(
@@ -391,7 +391,7 @@ fun VideoSettingsBottomSheet(
                                 onClick = null
                             )
                             Spacer(modifier = Modifier.width(12.dp))
-                            Text("Altyazıları Kapat", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.video_subtitles_off), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                         }
                     }
 

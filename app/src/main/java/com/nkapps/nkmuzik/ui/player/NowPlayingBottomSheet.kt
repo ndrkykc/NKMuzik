@@ -1225,7 +1225,7 @@ fun NowPlayingBottomSheet(
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Text(
-                                        text = "Beğen",
+                                        text = stringResource(R.string.pill_like),
                                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                                         color = if (isFavorite) activePillContentColor else MaterialTheme.colorScheme.onSurface
                                     )
@@ -1257,7 +1257,7 @@ fun NowPlayingBottomSheet(
                                             modifier = Modifier.size(18.dp)
                                         )
                                         Text(
-                                            text = if (isLocalTrack) "İndirildi" else "İndir",
+                                            text = if (isLocalTrack) stringResource(R.string.pill_downloaded) else stringResource(R.string.action_download),
                                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                                             color = MaterialTheme.colorScheme.onSurface
                                         )
@@ -1283,7 +1283,7 @@ fun NowPlayingBottomSheet(
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Text(
-                                        text = "Şarkı Sözleri",
+                                        text = stringResource(R.string.pill_lyrics),
                                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                                         color = if (showLyrics) activePillContentColor else MaterialTheme.colorScheme.onSurface
                                     )
@@ -1311,7 +1311,7 @@ fun NowPlayingBottomSheet(
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Text(
-                                        text = "Mix",
+                                        text = stringResource(R.string.pill_mix),
                                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
@@ -1472,7 +1472,7 @@ fun NowPlayingBottomSheet(
     if (showLyricsSourceDialog) {
         AlertDialog(
             onDismissRequest = { showLyricsSourceDialog = false },
-            title = { Text("Şarkı Sözü Kaynağı") },
+            title = { Text(stringResource(R.string.lyrics_source_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val sources = listOf(

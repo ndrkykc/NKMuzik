@@ -356,4 +356,40 @@
     <string name="stats_play_count">%1$d plays</string>
     <string name="stats_empty_message">No listening data yet. Your personal summary will appear here as you listen.</string>
 
+    <!-- Update, Video Settings, Bulk Actions & Player Pills -->
+    <string name="update_available_title">New Update Available (%1$s)</string>
+    <string name="update_default_title">NK Music New Version</string>
+    <string name="update_now">Update Now</string>
+    <string name="later">Later</string>
+    <string name="update_downloading_title">Downloading Update...</string>
+    <string name="update_downloading_progress">%1$d%% downloaded</string>
+    <string name="update_ready_title">Download Complete!</string>
+    <string name="update_ready_desc">The new version is ready to install. Tap below to start installation.</string>
+    <string name="update_install_now">Start Install</string>
+
+    <string name="video_quality">Quality</string>
+    <string name="video_playback_speed">Playback Speed</string>
+    <string name="video_subtitles">Subtitles</string>
+    <string name="video_quality_selection">Quality Selection</string>
+    <string name="video_advanced_quality_selection">Advanced Quality</string>
+    <string name="video_speed_title">Playback Speed</string>
+    <string name="video_speed_adjust">Adjust</string>
+    <string name="video_speed_presets">Presets</string>
+    <string name="video_subtitles_options">Subtitle Options</string>
+    <string name="video_subtitles_off">Turn Off Subtitles</string>
+
+    <string name="delete_selected_tracks_title">Delete Selected Tracks</string>
+    <string name="delete_selected_tracks_confirm">Are you sure you want to delete %1$d tracks?</string>
+    <string name="remove_selected_favorites_title">Remove Selected Favorites</string>
+    <string name="remove_selected_favorites_confirm">Are you sure you want to remove %1$d tracks from favorites?</string>
+    <string name="action_remove">Remove</string>
+
+    <string name="lyrics_source_title">Lyrics Source</string>
+    <string name="pill_like">Like</string>
+    <string name="pill_downloaded">Downloaded</string>
+    <string name="pill_lyrics">Lyrics</string>
+    <string name="pill_mix">Mix</string>
+    <string name="seek_seconds_label">%1$d seconds</string>
+    <string name="permission_grant">Allow</string>
+
 </resources>

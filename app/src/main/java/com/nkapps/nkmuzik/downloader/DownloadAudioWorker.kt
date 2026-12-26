@@ -256,7 +256,11 @@ class DownloadAudioWorker(
                         if (tempArtworkFile.exists()) {
                             tempArtworkFile.delete()
                         }
-                    } catch (_: Exception) {}
+                    } catch (e: Exception) {
+                        if (com.nkapps.nkmuzik.BuildConfig.DEBUG) {
+                            Log.w("DownloadAudioWorker", "Temp artwork cleanup failed", e)
+                        }
+                    }
                     tempArtworkFile = null
                 }
             }
@@ -290,7 +294,11 @@ class DownloadAudioWorker(
                                 }
                             }
                         }
-                    } catch (_: Exception) {}
+                    } catch (e: Exception) {
+                        if (com.nkapps.nkmuzik.BuildConfig.DEBUG) {
+                            Log.w("DownloadAudioWorker", "MediaStore DATA column lookup failed", e)
+                        }
+                    }
                     isSuccess = true
                 }
             } else {
@@ -317,7 +325,11 @@ class DownloadAudioWorker(
                 if (tempAudioFile.exists()) {
                     tempAudioFile.delete()
                 }
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                if (com.nkapps.nkmuzik.BuildConfig.DEBUG) {
+                    Log.w("DownloadAudioWorker", "Temp audio cleanup failed", e)
+                }
+            }
         }
 
         if (!isSuccess || bytesCopied <= 0) {
@@ -414,7 +426,11 @@ class DownloadAudioWorker(
                     f.delete()
                 }
             }
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            if (com.nkapps.nkmuzik.BuildConfig.DEBUG) {
+                Log.w("DownloadAudioWorker", "Legacy jpg cleanup failed", e)
+            }
+        }
     }
 
     private fun executeDownloadRequest(client: OkHttpClient, url: String): Response {

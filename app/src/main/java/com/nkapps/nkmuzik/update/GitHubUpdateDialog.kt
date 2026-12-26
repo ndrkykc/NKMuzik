@@ -13,9 +13,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nkapps.nkmuzik.R
 
 @Composable
 fun GitHubUpdateDialog(
@@ -31,7 +33,7 @@ fun GitHubUpdateDialog(
                 onDismissRequest = onDismiss,
                 title = {
                     Text(
-                        text = "🚀 Yeni Güncelleme Mevcut! (${release.tagName})",
+                        text = stringResource(R.string.update_available_title, release.tagName),
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp
                     )
@@ -39,7 +41,7 @@ fun GitHubUpdateDialog(
                 text = {
                     Column {
                         Text(
-                            text = release.title.ifBlank { "NK Müzik Yeni Sürüm" },
+                            text = release.title.ifBlank { stringResource(R.string.update_default_title) },
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -53,12 +55,12 @@ fun GitHubUpdateDialog(
                 },
                 confirmButton = {
                     Button(onClick = { onUpdateClick(release) }) {
-                        Text("Şimdi Güncelle")
+                        Text(stringResource(R.string.update_now))
                     }
                 },
                 dismissButton = {
                     OutlinedButton(onClick = onDismiss) {
-                        Text("Daha Sonra")
+                        Text(stringResource(R.string.later))
                     }
                 }
             )
@@ -68,7 +70,7 @@ fun GitHubUpdateDialog(
             val progress = updateState.progress
             AlertDialog(
                 onDismissRequest = {},
-                title = { Text("Güncelleme İndiriliyor...") },
+                title = { Text(stringResource(R.string.update_downloading_title)) },
                 text = {
                     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                         LinearProgressIndicator(
@@ -77,7 +79,7 @@ fun GitHubUpdateDialog(
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = "%$progress indirildi",
+                            text = stringResource(R.string.update_downloading_progress, progress),
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
@@ -90,16 +92,16 @@ fun GitHubUpdateDialog(
             val apkFile = updateState.apkFile
             AlertDialog(
                 onDismissRequest = onDismiss,
-                title = { Text("İndirme Tamamlandı!") },
-                text = { Text("Yeni sürüm kurulmaya hazır. Yükleme işlemini başlatmak için tıklayın.") },
+                title = { Text(stringResource(R.string.update_ready_title)) },
+                text = { Text(stringResource(R.string.update_ready_desc)) },
                 confirmButton = {
                     Button(onClick = { onInstallClick(apkFile) }) {
-                        Text("Yüklemeyi Başlat")
+                        Text(stringResource(R.string.update_install_now))
                     }
                 },
                 dismissButton = {
                     OutlinedButton(onClick = onDismiss) {
-                        Text("Kapat")
+                        Text(stringResource(R.string.close))
                     }
                 }
             )

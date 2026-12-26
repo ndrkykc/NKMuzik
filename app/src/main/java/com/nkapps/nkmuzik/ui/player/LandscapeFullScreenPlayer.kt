@@ -376,7 +376,7 @@ fun LandscapeFullScreenPlayer(
                             Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White.copy(alpha = if (isRight) a2 else a0), modifier = Modifier.size(24.dp).then(if (!isRight) Modifier.graphicsLayer { rotationZ = 180f } else Modifier))
                         }
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text("$seekSeconds saniye", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = Color.White)
+                        Text(stringResource(R.string.seek_seconds_label, seekSeconds), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = Color.White)
                     }
                 }
             }

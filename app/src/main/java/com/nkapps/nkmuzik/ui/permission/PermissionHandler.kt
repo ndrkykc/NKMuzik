@@ -161,12 +161,12 @@ fun PermissionRationaleDialog(
                     contentColor = DeepNightBlue
                 )
             ) {
-                Text("İzin Ver", fontWeight = FontWeight.Bold)
+                Text(androidx.compose.ui.res.stringResource(com.nkapps.nkmuzik.R.string.permission_grant), fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             OutlinedButton(onClick = onDismiss) {
-                Text("Daha Sonra")
+                Text(androidx.compose.ui.res.stringResource(com.nkapps.nkmuzik.R.string.later))
             }
         }
     )

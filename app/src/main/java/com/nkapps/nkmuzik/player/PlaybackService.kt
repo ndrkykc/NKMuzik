@@ -150,7 +150,11 @@ class PlaybackService : MediaSessionService() {
                 serviceScope.launch(Dispatchers.IO) {
                     try {
                         themePreferences.setIsPlayingState(isPlaying)
-                    } catch (_: Exception) {}
+                    } catch (e: Exception) {
+                        if (com.nkapps.nkmuzik.BuildConfig.DEBUG) {
+                            android.util.Log.w("PlaybackService", "Failed to persist isPlaying state", e)
+                        }
+                    }
                 }
                 notifyWidgetUpdate()
             }
@@ -245,7 +249,11 @@ class PlaybackService : MediaSessionService() {
         if (::player.isInitialized) {
             try {
                 ensureForegroundNotification()
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                if (com.nkapps.nkmuzik.BuildConfig.DEBUG) {
+                    android.util.Log.w("PlaybackService", "ensureForegroundNotification failed", e)
+                }
+            }
 
             when (intent?.action) {
                 ACTION_PLAY_PAUSE -> {

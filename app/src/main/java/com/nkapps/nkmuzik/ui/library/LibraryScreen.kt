@@ -1575,8 +1575,8 @@ fun LibraryScreen(
         if (showDeleteSelectedDialog) {
             AlertDialog(
                 onDismissRequest = { showDeleteSelectedDialog = false },
-                title = { Text("Seçili Şarkıları Sil") },
-                text = { Text("${selectedTrackIds.size} adet şarkıyı silmek istediğinize emin misiniz?") },
+                title = { Text(stringResource(R.string.delete_selected_tracks_title)) },
+                text = { Text(stringResource(R.string.delete_selected_tracks_confirm, selectedTrackIds.size)) },
                 confirmButton = {
                     TextButton(
                         onClick = {
@@ -1584,7 +1584,7 @@ fun LibraryScreen(
                             showDeleteSelectedDialog = false
                         }
                     ) {
-                        Text("Sil", color = MaterialTheme.colorScheme.error)
+                        Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
                     }
                 },
                 dismissButton = {
@@ -1613,8 +1613,8 @@ fun LibraryScreen(
         if (showDeleteSelectedFavoritesDialog) {
             AlertDialog(
                 onDismissRequest = { showDeleteSelectedFavoritesDialog = false },
-                title = { Text("Seçili Favorileri Çıkar") },
-                text = { Text("${selectedFavoriteVideoIds.size} adet parçayı favorilerden çıkarmak istediğinize emin misiniz?") },
+                title = { Text(stringResource(R.string.remove_selected_favorites_title)) },
+                text = { Text(stringResource(R.string.remove_selected_favorites_confirm, selectedFavoriteVideoIds.size)) },
                 confirmButton = {
                     TextButton(
                         onClick = {
@@ -1622,7 +1622,7 @@ fun LibraryScreen(
                             showDeleteSelectedFavoritesDialog = false
                         }
                     ) {
-                        Text("Çıkar", color = MaterialTheme.colorScheme.error)
+                        Text(stringResource(R.string.action_remove), color = MaterialTheme.colorScheme.error)
                     }
                 },
                 dismissButton = {
