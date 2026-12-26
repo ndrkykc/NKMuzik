@@ -214,7 +214,7 @@ fun ArtistCard(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "$trackCount Şarkı",
+                        text = androidx.compose.ui.res.stringResource(com.nkapps.nkmuzik.R.string.track_count_label, trackCount),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -391,7 +391,7 @@ fun FolderCard(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "$trackCount Şarkı",
+                        text = androidx.compose.ui.res.stringResource(com.nkapps.nkmuzik.R.string.track_count_label, trackCount),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

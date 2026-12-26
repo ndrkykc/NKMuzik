@@ -1022,7 +1022,7 @@ fun NowPlayingBottomSheet(
                                                 Spacer(modifier = Modifier.height(4.dp))
 
                                                 Text(
-                                                    text = "$seekSeconds saniye",
+                                                    text = stringResource(R.string.seek_seconds_label, seekSeconds),
                                                     style = MaterialTheme.typography.titleMedium.copy(
                                                         fontWeight = FontWeight.Bold,
                                                         fontSize = 13.sp
@@ -1152,7 +1152,7 @@ fun NowPlayingBottomSheet(
                             .padding(top = 16.dp, start = 24.dp, end = 24.dp)
                     ) {
                         Text(
-                            text = "Sıradakiler",
+                            text = stringResource(R.string.up_next),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,

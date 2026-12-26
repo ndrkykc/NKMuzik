@@ -104,14 +104,14 @@ fun PermissionRationaleDialog(
         },
         title = {
             Text(
-                text = "İzin İsteği",
+                text = androidx.compose.ui.res.stringResource(com.nkapps.nkmuzik.R.string.permission_request_title),
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
             )
         },
         text = {
             Column {
                 Text(
-                    text = "NK Müzik uygulamasının sorunsuz çalışabilmesi için aşağıdaki izinlere ihtiyacı vardır:",
+                    text = androidx.compose.ui.res.stringResource(com.nkapps.nkmuzik.R.string.permission_request_intro),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Spacer(modifier = Modifier.height(12.dp))
@@ -128,7 +128,7 @@ fun PermissionRationaleDialog(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Medya / Depolama: Cihazınızdaki ses dosyalarını taramak, kütüphanede göstermek, yönetmek için.",
+                        text = androidx.compose.ui.res.stringResource(com.nkapps.nkmuzik.R.string.permission_media_desc),
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
@@ -146,7 +146,7 @@ fun PermissionRationaleDialog(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Bildirimler: Arka planda müzik çalarken kilit ekranı ve bildirim kontrollerini sunmak için.",
+                            text = androidx.compose.ui.res.stringResource(com.nkapps.nkmuzik.R.string.permission_notifications_desc),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }

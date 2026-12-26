@@ -373,7 +373,7 @@ fun ProSettingsScreen(
                             Spacer(modifier = Modifier.width(16.dp))
                             Column {
                                 Text(
-                                    text = "Arama Sanatçı Öneri Kartı",
+                                    text = stringResource(R.string.pro_search_artist_card),
                                     style = settingTitleStyle,
                                     color = if (isHeroCardEligible) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
                                 )

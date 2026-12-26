@@ -324,7 +324,7 @@ fun OnlineSearchLiveCard(
                                 }
                                 if (downloadInfoStatus == DownloadStatus.DOWNLOADING) {
                                     DropdownMenuItem(
-                                        text = { Text("İndirmeyi İptal Et (%$downloadProgress)") },
+                                        text = { Text(androidx.compose.ui.res.stringResource(com.nkapps.nkmuzik.R.string.cancel_download_progress, downloadProgress)) },
                                         onClick = {
                                             viewModel.cancelDownload(track.videoId)
                                             menuExpanded = false

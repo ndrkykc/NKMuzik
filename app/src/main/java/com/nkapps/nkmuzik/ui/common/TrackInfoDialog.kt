@@ -103,7 +103,7 @@ fun TrackInfoDialog(
                         )
 
                         Text(
-                            text = "Ses Kalitesi",
+                            text = androidx.compose.ui.res.stringResource(com.nkapps.nkmuzik.R.string.track_info_audio_quality),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.primary

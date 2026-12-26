@@ -194,7 +194,7 @@ fun InlineLyricsView(
                         .padding(horizontal = 24.dp)
                 ) {
                     Text(
-                        text = "Bu şarkı için söz bulunamadı",
+                        text = stringResource(R.string.lyrics_not_found_title),
                         fontSize = 18.sp,
                         lineHeight = 25.sp,
                         fontWeight = FontWeight.Bold,
@@ -208,13 +208,13 @@ fun InlineLyricsView(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Tune,
-                            contentDescription = "Söz Kaynağı",
+                            contentDescription = stringResource(R.string.lyrics_source_title),
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(22.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "üzerinden veri kaynağını değiştir.",
+                            text = stringResource(R.string.lyrics_not_found_hint),
                             fontSize = 16.sp,
                             lineHeight = 22.sp,
                             fontWeight = FontWeight.SemiBold,

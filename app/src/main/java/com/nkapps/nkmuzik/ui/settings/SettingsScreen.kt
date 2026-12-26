@@ -459,7 +459,7 @@ fun SettingsScreen(
             onDismissRequest = { showVisualSettingsDialog = false },
             title = {
                 Text(
-                    text = "Görsel Ayarlar",
+                    text = stringResource(R.string.settings_visual_title),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
@@ -770,7 +770,7 @@ fun SettingsScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "Diğer Uygulamalar",
+                        text = stringResource(R.string.settings_other_apps),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface

@@ -603,7 +603,7 @@ fun LibraryScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Şarkılar",
+                                text = stringResource(R.string.artist_chip_songs),
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 16.sp
@@ -1155,7 +1155,7 @@ fun LibraryScreen(
                                         item(key = "fav_artists_header_list") {
                                             Column(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
                                                 Text(
-                                                    text = "Beğenilen Sanatçılar",
+                                                    text = stringResource(R.string.favorite_artists_title),
                                                     style = MaterialTheme.typography.titleMedium.copy(
                                                         fontWeight = FontWeight.Bold,
                                                         fontSize = 17.sp
@@ -1264,7 +1264,7 @@ fun LibraryScreen(
                                         ) {
                                             Column(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
                                                 Text(
-                                                    text = "Beğenilen Sanatçılar",
+                                                    text = stringResource(R.string.favorite_artists_title),
                                                     style = MaterialTheme.typography.titleMedium.copy(
                                                         fontWeight = FontWeight.Bold,
                                                         fontSize = 17.sp
@@ -1507,7 +1507,7 @@ fun LibraryScreen(
                                 }
                             } else {
                                 HomeScreenEmptyState(
-                                    text = "Aramak istediğiniz müzik adını yazın...",
+                                    text = stringResource(R.string.search_music_placeholder),
                                     icon = ShortHandleSearchIcon
                                 )
                             }

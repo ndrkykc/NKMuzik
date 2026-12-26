@@ -392,4 +392,40 @@
     <string name="seek_seconds_label">%1$d saniye</string>
     <string name="permission_grant">İzin Ver</string>
 
+    <!-- Artist Detail & Remaining UI Strings -->
+    <string name="verified_artist">Doğrulanmış Sanatçı</string>
+    <string name="action_follow">Takip Et</string>
+    <string name="action_following">Takip Ediliyor</string>
+    <string name="action_unfollow">Takip Etmeyi Bırak</string>
+    <string name="artist_chip_songs">Şarkılar</string>
+    <string name="artist_chip_albums">Albümler</string>
+    <string name="artist_chip_singles_eps">Single &amp; EP\'ler</string>
+    <string name="artist_chip_playlists">Oynatma Listeleri</string>
+    <string name="artist_section_compilations">Derlemeler &amp; Diğer</string>
+    <string name="artist_section_featured_playlists">Öne çıkan oynatma listeleri</string>
+    <string name="loading_contents">İçerikler Yükleniyor...</string>
+    <string name="content_load_failed">İçerik yüklenemedi</string>
+    <string name="content_load_failed_hint">Bağlantınızı kontrol edip yenileyebilirsiniz.</string>
+    <string name="action_refresh">Yenile</string>
+    <string name="share_artist_chooser">Sanatçıyı Paylaş</string>
+    <string name="go_to_artist_radio">Sanatçı Radyosuna Git</string>
+    <string name="artist_radio_mix_title">%1$s Radyosu</string>
+    <string name="artist_radio_mix_subtitle">%1$s ve benzeri sanatçılardan öne çıkan şarkılar</string>
+    <string name="lyrics_not_found_title">Bu şarkı için söz bulunamadı</string>
+    <string name="lyrics_not_found_hint">üzerinden veri kaynağını değiştir.</string>
+    <string name="dialog_info_title">Bilgi</string>
+    <string name="coming_soon">Çok yakında...</string>
+    <string name="favorite_artists_title">Beğenilen Sanatçılar</string>
+    <string name="search_music_placeholder">Aramak istediğiniz müzik adını yazın...</string>
+    <string name="settings_visual_title">Görsel Ayarlar</string>
+    <string name="settings_other_apps">Diğer Uygulamalar</string>
+    <string name="permission_request_title">İzin İsteği</string>
+    <string name="permission_request_intro">NK Müzik uygulamasının sorunsuz çalışabilmesi için aşağıdaki izinlere ihtiyacı vardır:</string>
+    <string name="permission_media_desc">Medya / Depolama: Cihazınızdaki ses dosyalarını taramak, kütüphanede göstermek, yönetmek için.</string>
+    <string name="permission_notifications_desc">Bildirimler: Arka planda müzik çalarken kilit ekranı ve bildirim kontrollerini sunmak için.</string>
+    <string name="cancel_download_progress">İndirmeyi İptal Et (%%%1$d)</string>
+    <string name="track_count_label">%1$d Şarkı</string>
+    <string name="pro_search_artist_card">Arama Sanatçı Öneri Kartı</string>
+    <string name="track_info_audio_quality">Ses Kalitesi</string>
+
 </resources>

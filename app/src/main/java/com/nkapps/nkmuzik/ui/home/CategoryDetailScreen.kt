@@ -1,6 +1,8 @@
 package com.nkapps.nkmuzik.ui.home
 
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nkapps.nkmuzik.R
 
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -438,13 +440,13 @@ fun CategoryDetailScreen(
                                             Row(verticalAlignment = Alignment.CenterVertically) {
                                                 Icon(
                                                     imageVector = Icons.Rounded.Verified,
-                                                    contentDescription = "Doğrulanmış Sanatçı",
+                                                    contentDescription = stringResource(R.string.verified_artist),
                                                     tint = MaterialTheme.colorScheme.primary,
                                                     modifier = Modifier.size(17.dp)
                                                 )
                                                 Spacer(modifier = Modifier.width(6.dp))
                                                 Text(
-                                                    text = "Doğrulanmış Sanatçı",
+                                                    text = stringResource(R.string.verified_artist),
                                                     style = MaterialTheme.typography.bodySmall.copy(
                                                         fontWeight = FontWeight.Medium,
                                                         fontSize = 12.5.sp
@@ -474,7 +476,7 @@ fun CategoryDetailScreen(
                                                 border = BorderStroke(1.dp, Color.White.copy(alpha = 0.8f))
                                             ) {
                                                 Text(
-                                                    text = "Takip Ediliyor",
+                                                    text = stringResource(R.string.action_following),
                                                     style = MaterialTheme.typography.labelLarge.copy(
                                                         fontWeight = FontWeight.Bold,
                                                         fontSize = 13.sp
@@ -488,7 +490,7 @@ fun CategoryDetailScreen(
                                                 border = BorderStroke(1.dp, Color.White.copy(alpha = 0.8f))
                                             ) {
                                                 Text(
-                                                    text = "Takip Et",
+                                                    text = stringResource(R.string.action_follow),
                                                     style = MaterialTheme.typography.labelLarge.copy(
                                                         fontWeight = FontWeight.Bold,
                                                         fontSize = 13.sp
@@ -532,7 +534,12 @@ fun CategoryDetailScreen(
 
                                 Spacer(modifier = Modifier.height(12.dp))
 
-                                val filterOptions = remember { listOf("Şarkılar", "Albümler", "Single & EP'ler", "Oynatma Listeleri") }
+                                val filterOptions = listOf(
+                                    "songs" to stringResource(R.string.artist_chip_songs),
+                                    "albums" to stringResource(R.string.artist_chip_albums),
+                                    "singles" to stringResource(R.string.artist_chip_singles_eps),
+                                    "playlists" to stringResource(R.string.artist_chip_playlists)
+                                )
                                 val isDarkThemeForPills = MaterialTheme.colorScheme.background.luminance() < 0.5f
                                 val pillContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
                                 val activePillBgColor = if (isDarkThemeForPills) Color.White else Color.Black
@@ -545,18 +552,18 @@ fun CategoryDetailScreen(
                                         .fillMaxWidth()
                                         .padding(bottom = 12.dp)
                                 ) {
-                                    itemsIndexed(filterOptions, key = { _, item -> "chip_$item" }) { _, chipName ->
-                                        val isSelected = selectedChips.contains(chipName)
+                                    itemsIndexed(filterOptions, key = { _, item -> "chip_${item.first}" }) { _, (chipKey, chipLabel) ->
+                                        val isSelected = selectedChips.contains(chipKey)
                                         Surface(
                                             onClick = {
-                                                selectedChips = if (isSelected) selectedChips - chipName else selectedChips + chipName
+                                                selectedChips = if (isSelected) selectedChips - chipKey else selectedChips + chipKey
                                             },
                                             shape = CircleShape,
                                             color = if (isSelected) activePillBgColor else pillContainerColor,
                                             contentColor = if (isSelected) activePillContentColor else MaterialTheme.colorScheme.onSurface
                                         ) {
                                             Text(
-                                                text = chipName,
+                                                text = chipLabel,
                                                 style = MaterialTheme.typography.labelMedium.copy(
                                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                                     fontSize = 13.sp
@@ -568,7 +575,7 @@ fun CategoryDetailScreen(
                                 }
 
                             // Section 1: Şarkılar (Aesthetic Smooth Animated Scroll)
-                            val isSongsVisible = selectedChips.isEmpty() || selectedChips.contains("Şarkılar")
+                            val isSongsVisible = selectedChips.isEmpty() || selectedChips.contains("songs")
                             AnimatedVisibility(
                                 visible = detailData.songs.isNotEmpty() && isSongsVisible,
                                 enter = fadeIn() + expandVertically(),
@@ -576,7 +583,7 @@ fun CategoryDetailScreen(
                             ) {
                                 Column(modifier = Modifier.fillMaxWidth()) {
                                     Text(
-                                        text = "Şarkılar",
+                                        text = stringResource(R.string.artist_chip_songs),
                                         style = MaterialTheme.typography.titleMedium.copy(
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 18.sp
@@ -723,24 +730,27 @@ fun CategoryDetailScreen(
                                     }
                                 }
 
-                                val categorizedSections = remember(studioAlbums, singlesAndEps, compilationsAndOthers, selectedChips) {
+                                val albumsLabel = stringResource(R.string.artist_chip_albums)
+                                val singlesLabel = stringResource(R.string.artist_chip_singles_eps)
+                                val compilationsLabel = stringResource(R.string.artist_section_compilations)
+                                val categorizedSections = remember(studioAlbums, singlesAndEps, compilationsAndOthers, selectedChips, albumsLabel, singlesLabel, compilationsLabel) {
                                     val all = listOf(
-                                        "Albümler" to studioAlbums,
-                                        "Single & EP'ler" to singlesAndEps,
-                                        "Derlemeler & Diğer" to compilationsAndOthers
-                                    ).filter { it.second.isNotEmpty() }
+                                        Triple("albums", albumsLabel, studioAlbums),
+                                        Triple("singles", singlesLabel, singlesAndEps),
+                                        Triple("compilations", compilationsLabel, compilationsAndOthers)
+                                    ).filter { it.third.isNotEmpty() }
                                     if (selectedChips.isEmpty()) {
                                         all
                                     } else {
-                                        all.filter { (title, _) ->
-                                            (selectedChips.contains("Albümler") && title == "Albümler") ||
-                                            (selectedChips.contains("Single & EP'ler") && title == "Single & EP'ler")
+                                        all.filter { (key, _, _) ->
+                                            (selectedChips.contains("albums") && key == "albums") ||
+                                            (selectedChips.contains("singles") && key == "singles")
                                         }
                                     }
                                 }
 
-                                categorizedSections.forEach { (sectionTitle, albumList) ->
-                                    val isExpanded = expandedSections.contains(sectionTitle)
+                                categorizedSections.forEach { (sectionKey, sectionTitle, albumList) ->
+                                    val isExpanded = expandedSections.contains(sectionKey)
 
                                     Row(
                                         modifier = Modifier
@@ -761,9 +771,9 @@ fun CategoryDetailScreen(
                                         IconButton(
                                             onClick = {
                                                 expandedSections = if (isExpanded) {
-                                                    expandedSections - sectionTitle
+                                                    expandedSections - sectionKey
                                                 } else {
-                                                    expandedSections + sectionTitle
+                                                    expandedSections + sectionKey
                                                 }
                                             },
                                             modifier = Modifier.size(36.dp)
@@ -945,7 +955,7 @@ fun CategoryDetailScreen(
                             }
 
                             // Section 2: Öne çıkan oynatma listeleri
-                            val isPlaylistsVisible = selectedChips.isEmpty() || selectedChips.contains("Oynatma Listeleri")
+                            val isPlaylistsVisible = selectedChips.isEmpty() || selectedChips.contains("playlists")
                             AnimatedVisibility(
                                 visible = detailData.featuredPlaylists.isNotEmpty() && isPlaylistsVisible,
                                 enter = fadeIn() + expandVertically(),
@@ -953,7 +963,7 @@ fun CategoryDetailScreen(
                             ) {
                                 Column(modifier = Modifier.fillMaxWidth()) {
                                     Text(
-                                        text = "Öne çıkan oynatma listeleri",
+                                        text = stringResource(R.string.artist_section_featured_playlists),
                                         style = MaterialTheme.typography.titleMedium.copy(
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 18.sp
@@ -1026,7 +1036,7 @@ fun CategoryDetailScreen(
                                     )
                                     Spacer(modifier = Modifier.height(16.dp))
                                     Text(
-                                        text = "İçerikler Yükleniyor...",
+                                        text = stringResource(R.string.loading_contents),
                                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -1052,13 +1062,13 @@ fun CategoryDetailScreen(
                                     )
                                     Spacer(modifier = Modifier.height(16.dp))
                                     Text(
-                                        text = "İçerik yüklenemedi",
+                                        text = stringResource(R.string.content_load_failed),
                                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Spacer(modifier = Modifier.height(6.dp))
                                     Text(
-                                        text = "Bağlantınızı kontrol edip yenileyebilirsiniz.",
+                                        text = stringResource(R.string.content_load_failed_hint),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -1076,7 +1086,7 @@ fun CategoryDetailScreen(
                                             modifier = Modifier.size(18.dp)
                                         )
                                         Spacer(modifier = Modifier.width(8.dp))
-                                        Text(text = "Yenile", fontWeight = FontWeight.Bold)
+                                        Text(text = stringResource(R.string.action_refresh), fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
@@ -1256,7 +1266,7 @@ fun CategoryDetailScreen(
                                             type = "text/plain"
                                             putExtra(android.content.Intent.EXTRA_TEXT, shareText)
                                         }
-                                        context.startActivity(android.content.Intent.createChooser(shareIntent, "Sanatçıyı Paylaş"))
+                                        context.startActivity(android.content.Intent.createChooser(shareIntent, context.getString(R.string.share_artist_chooser)))
                                     }
                                 }
                                 .padding(vertical = 12.dp, horizontal = 8.dp),
@@ -1269,7 +1279,7 @@ fun CategoryDetailScreen(
                             )
                             Spacer(modifier = Modifier.width(16.dp))
                             Text(
-                                text = "Paylaş",
+                                text = stringResource(R.string.share),
                                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -1294,7 +1304,7 @@ fun CategoryDetailScreen(
                             )
                             Spacer(modifier = Modifier.width(16.dp))
                             Text(
-                                text = if (isFavoriteArtist) "Takip Etmeyi Bırak" else "Takip Et",
+                                text = if (isFavoriteArtist) stringResource(R.string.action_unfollow) else stringResource(R.string.action_follow),
                                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -1317,8 +1327,8 @@ fun CategoryDetailScreen(
                                         }
                                     }
                                     val radioMixData = MixDetailData(
-                                        title = "$categoryName Radyosu",
-                                        subtitle = "$categoryName ve benzeri sanatçılardan öne çıkan şarkılar",
+                                        title = context.getString(R.string.artist_radio_mix_title, categoryName),
+                                        subtitle = context.getString(R.string.artist_radio_mix_subtitle, categoryName),
                                         thumbnailUrl = heroProfileUrl,
                                         seedTrack = allArtistTracks.firstOrNull(),
                                         tracks = allArtistTracks
@@ -1335,7 +1345,7 @@ fun CategoryDetailScreen(
                             )
                             Spacer(modifier = Modifier.width(16.dp))
                             Text(
-                                text = "Sanatçı Radyosuna Git",
+                                text = stringResource(R.string.go_to_artist_radio),
                                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
                                 color = MaterialTheme.colorScheme.onSurface
                             )

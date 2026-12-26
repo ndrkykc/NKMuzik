@@ -1731,14 +1731,14 @@ fun HomeScreen(
             onDismissRequest = { showComingSoonDialog = false },
             title = {
                 Text(
-                    text = "Bilgi",
+                    text = stringResource(R.string.dialog_info_title),
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
             },
             text = {
                 Text(
-                    text = "Çok yakında...",
+                    text = stringResource(R.string.coming_soon),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             },
@@ -1746,7 +1746,7 @@ fun HomeScreen(
                 androidx.compose.material3.TextButton(
                     onClick = { showComingSoonDialog = false }
                 ) {
-                    Text(text = "Tamam", color = MaterialTheme.colorScheme.primary)
+                    Text(text = stringResource(R.string.ok), color = MaterialTheme.colorScheme.primary)
                 }
             },
             containerColor = MaterialTheme.colorScheme.surface,

@@ -392,4 +392,40 @@
     <string name="seek_seconds_label">%1$d seconds</string>
     <string name="permission_grant">Allow</string>
 
+    <!-- Artist Detail & Remaining UI Strings -->
+    <string name="verified_artist">Verified Artist</string>
+    <string name="action_follow">Follow</string>
+    <string name="action_following">Following</string>
+    <string name="action_unfollow">Unfollow</string>
+    <string name="artist_chip_songs">Songs</string>
+    <string name="artist_chip_albums">Albums</string>
+    <string name="artist_chip_singles_eps">Singles &amp; EPs</string>
+    <string name="artist_chip_playlists">Playlists</string>
+    <string name="artist_section_compilations">Compilations &amp; More</string>
+    <string name="artist_section_featured_playlists">Featured playlists</string>
+    <string name="loading_contents">Loading contents...</string>
+    <string name="content_load_failed">Could not load content</string>
+    <string name="content_load_failed_hint">Check your connection and try refreshing.</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="share_artist_chooser">Share Artist</string>
+    <string name="go_to_artist_radio">Go to Artist Radio</string>
+    <string name="artist_radio_mix_title">%1$s Radio</string>
+    <string name="artist_radio_mix_subtitle">Top tracks from %1$s and similar artists</string>
+    <string name="lyrics_not_found_title">No lyrics found for this song</string>
+    <string name="lyrics_not_found_hint">to switch the lyrics source.</string>
+    <string name="dialog_info_title">Info</string>
+    <string name="coming_soon">Coming soon...</string>
+    <string name="favorite_artists_title">Favorite Artists</string>
+    <string name="search_music_placeholder">Type a song or artist to search...</string>
+    <string name="settings_visual_title">Visual Settings</string>
+    <string name="settings_other_apps">Other Apps</string>
+    <string name="permission_request_title">Permission Request</string>
+    <string name="permission_request_intro">NK Music needs the following permissions to work smoothly:</string>
+    <string name="permission_media_desc">Media / Storage: To scan, display, and manage audio files on your device.</string>
+    <string name="permission_notifications_desc">Notifications: To show lock screen and notification playback controls in the background.</string>
+    <string name="cancel_download_progress">Cancel Download (%1$d%%)</string>
+    <string name="track_count_label">%1$d Songs</string>
+    <string name="pro_search_artist_card">Search Artist Suggestion Card</string>
+    <string name="track_info_audio_quality">Audio Quality</string>
+
 </resources>
