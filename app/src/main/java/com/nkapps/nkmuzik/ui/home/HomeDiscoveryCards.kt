@@ -1,5 +1,8 @@
 package com.nkapps.nkmuzik.ui.home
 
+import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -181,7 +184,15 @@ fun ArtistMixCard(
 ) {
     val context = LocalContext.current
     val cardBg = MaterialTheme.colorScheme.surfaceContainer
-    val isFavorite = viewModel.isFavorite(mix.seedTrack)
+    val favorites by viewModel.favorites.collectAsStateWithLifecycle()
+    val isFavorite = remember(favorites, mix.seedTrack) {
+        val videoId = mix.seedTrack.videoId
+        val url = mix.seedTrack.url
+        favorites.any { fav ->
+            (videoId.isNotBlank() && fav.videoId == videoId) ||
+                (url.isNotBlank() && fav.url == url)
+        }
+    }
 
     Card(
         modifier = Modifier

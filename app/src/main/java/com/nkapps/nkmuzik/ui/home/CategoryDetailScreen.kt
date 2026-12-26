@@ -1,5 +1,7 @@
 package com.nkapps.nkmuzik.ui.home
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -129,6 +131,11 @@ fun CategoryDetailScreen(
     val dbPlaylists by viewModel.dbPlaylists.collectAsState()
     val enableOnlineFeatures by viewModel.enableOnlineFeatures.collectAsState()
     val selectedMixDetail by viewModel.selectedMixDetail.collectAsState()
+    val favoriteArtists by viewModel.favoriteArtists.collectAsStateWithLifecycle()
+    val isFavoriteArtist = remember(favoriteArtists, categoryName) {
+        val normalized = categoryName.trim()
+        normalized.isNotBlank() && favoriteArtists.any { it.equals(normalized, ignoreCase = true) }
+    }
 
     var isRefreshing by remember { mutableStateOf(false) }
     var expandedSections by remember { mutableStateOf(setOf<String>()) }
@@ -335,23 +342,12 @@ fun CategoryDetailScreen(
                                                     val artModel = remember(heroProfileUrl, categoryName) {
                                                         ArtworkUtils.getArtworkModel(context, heroProfileUrl, categoryName, cropSquare = true)
                                                     }
-                                                    if (artModel != null) {
-                                                        AsyncImage(
-                                                            model = artModel,
-                                                            contentDescription = categoryName,
-                                                            modifier = Modifier.fillMaxSize(),
-                                                            contentScale = ContentScale.Crop
-                                                        )
-                                                    } else {
-                                                        Icon(
-                                                            imageVector = Icons.Default.Person,
-                                                            contentDescription = null,
-                                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                            modifier = Modifier
-                                                                .size(100.dp)
-                                                                .align(Alignment.Center)
-                                                        )
-                                                    }
+                                                    AsyncImage(
+                                                        model = artModel,
+                                                        contentDescription = categoryName,
+                                                        modifier = Modifier.fillMaxSize(),
+                                                        contentScale = ContentScale.Crop
+                                                    )
                                                 }
 
                                                 Spacer(modifier = Modifier.height(16.dp))
@@ -487,7 +483,6 @@ fun CategoryDetailScreen(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
-                                        val isFavoriteArtist = viewModel.isFavoriteArtist(categoryName)
                                         if (isFavoriteArtist) {
                                             Button(
                                                 onClick = { viewModel.toggleFavoriteArtist(categoryName) },
@@ -654,23 +649,12 @@ fun CategoryDetailScreen(
                                                                     track.uploaderName,
                                                                     cropSquare = true
                                                                 )
-                                                                if (artModel != null) {
-                                                                    AsyncImage(
-                                                                        model = artModel,
-                                                                        contentDescription = track.title,
-                                                                        modifier = Modifier.fillMaxSize(),
-                                                                        contentScale = ContentScale.Crop
-                                                                    )
-                                                                } else {
-                                                                    Icon(
-                                                                        imageVector = Icons.Default.MusicNote,
-                                                                        contentDescription = null,
-                                                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                                        modifier = Modifier
-                                                                            .size(24.dp)
-                                                                            .align(Alignment.Center)
-                                                                    )
-                                                                }
+                                                                AsyncImage(
+                                                                    model = artModel,
+                                                                    contentDescription = track.title,
+                                                                    modifier = Modifier.fillMaxSize(),
+                                                                    contentScale = ContentScale.Crop
+                                                                )
                                                             }
 
                                                             Spacer(modifier = Modifier.width(12.dp))
@@ -860,23 +844,12 @@ fun CategoryDetailScreen(
                                                                     album.subtitle,
                                                                     cropSquare = true
                                                                 )
-                                                                if (artModel != null) {
-                                                                    AsyncImage(
-                                                                        model = artModel,
-                                                                        contentDescription = album.title,
-                                                                        modifier = Modifier.fillMaxSize(),
-                                                                        contentScale = ContentScale.Crop
-                                                                    )
-                                                                } else {
-                                                                    Icon(
-                                                                        imageVector = Icons.Default.MusicNote,
-                                                                        contentDescription = null,
-                                                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                                        modifier = Modifier
-                                                                            .size(40.dp)
-                                                                            .align(Alignment.Center)
-                                                                    )
-                                                                }
+                                                                AsyncImage(
+                                                                    model = artModel,
+                                                                    contentDescription = album.title,
+                                                                    modifier = Modifier.fillMaxSize(),
+                                                                    contentScale = ContentScale.Crop
+                                                                )
                                                             }
 
                                                             Spacer(modifier = Modifier.height(6.dp))
@@ -948,23 +921,12 @@ fun CategoryDetailScreen(
                                                             album.subtitle,
                                                             cropSquare = true
                                                         )
-                                                        if (artModel != null) {
-                                                            AsyncImage(
-                                                                model = artModel,
-                                                                contentDescription = album.title,
-                                                                modifier = Modifier.fillMaxSize(),
-                                                                contentScale = ContentScale.Crop
-                                                            )
-                                                        } else {
-                                                            Icon(
-                                                                imageVector = Icons.Default.MusicNote,
-                                                                contentDescription = null,
-                                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                                modifier = Modifier
-                                                                    .size(40.dp)
-                                                                    .align(Alignment.Center)
-                                                            )
-                                                        }
+                                                        AsyncImage(
+                                                            model = artModel,
+                                                            contentDescription = album.title,
+                                                            modifier = Modifier.fillMaxSize(),
+                                                            contentScale = ContentScale.Crop
+                                                        )
                                                     }
 
                                                     Spacer(modifier = Modifier.height(6.dp))
@@ -1232,7 +1194,6 @@ fun CategoryDetailScreen(
                         ?: categoryData?.songs?.firstOrNull { it.thumbnailUrl.isNotBlank() }?.thumbnailUrl
                         ?: ""
                 }
-                val isFavoriteArtist = viewModel.isFavoriteArtist(categoryName)
 
                 ModalBottomSheet(
                     onDismissRequest = { showMoreBottomSheet = false },

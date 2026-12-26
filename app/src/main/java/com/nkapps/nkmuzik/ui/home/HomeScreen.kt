@@ -735,23 +735,12 @@ fun HomeScreen(
                                                                 track.uploaderName,
                                                                 cropSquare = true
                                                             )
-                                                            if (artModel != null) {
-                                                                AsyncImage(
-                                                                    model = artModel,
-                                                                    contentDescription = track.title,
-                                                                    modifier = Modifier.fillMaxSize(),
-                                                                    contentScale = ContentScale.Crop
-                                                                )
-                                                            } else {
-                                                                Icon(
-                                                                    imageVector = Icons.Default.MusicNote,
-                                                                    contentDescription = null,
-                                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                                    modifier = Modifier
-                                                                        .size(24.dp)
-                                                                        .align(Alignment.Center)
-                                                                )
-                                                            }
+                                                            AsyncImage(
+                                                                model = artModel,
+                                                                contentDescription = track.title,
+                                                                modifier = Modifier.fillMaxSize(),
+                                                                contentScale = ContentScale.Crop
+                                                            )
                                                         }
 
                                                         Spacer(modifier = Modifier.width(10.dp))
@@ -1386,23 +1375,12 @@ fun HomeScreen(
                                                                 track.uploaderName,
                                                                 cropSquare = true
                                                             )
-                                                            if (artModel != null) {
-                                                                AsyncImage(
-                                                                    model = artModel,
-                                                                    contentDescription = track.title,
-                                                                    modifier = Modifier.fillMaxSize(),
-                                                                    contentScale = ContentScale.Crop
-                                                                )
-                                                            } else {
-                                                                Icon(
-                                                                    imageVector = Icons.Default.MusicNote,
-                                                                    contentDescription = null,
-                                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                                    modifier = Modifier
-                                                                        .size(24.dp)
-                                                                        .align(Alignment.Center)
-                                                                )
-                                                            }
+                                                            AsyncImage(
+                                                                model = artModel,
+                                                                contentDescription = track.title,
+                                                                modifier = Modifier.fillMaxSize(),
+                                                                contentScale = ContentScale.Crop
+                                                            )
                                                         }
 
                                                         Spacer(modifier = Modifier.width(10.dp))
@@ -1567,23 +1545,12 @@ fun HomeScreen(
                                                                     album.subtitle,
                                                                     cropSquare = true
                                                                 )
-                                                                if (artModel != null) {
-                                                                    AsyncImage(
-                                                                        model = artModel,
-                                                                        contentDescription = album.title,
-                                                                        modifier = Modifier.fillMaxSize(),
-                                                                        contentScale = ContentScale.Crop
-                                                                    )
-                                                                } else {
-                                                                    Icon(
-                                                                        imageVector = Icons.Default.MusicNote,
-                                                                        contentDescription = null,
-                                                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                                        modifier = Modifier
-                                                                            .size(40.dp)
-                                                                            .align(Alignment.Center)
-                                                                    )
-                                                                }
+                                                                AsyncImage(
+                                                                    model = artModel,
+                                                                    contentDescription = album.title,
+                                                                    modifier = Modifier.fillMaxSize(),
+                                                                    contentScale = ContentScale.Crop
+                                                                )
                                                             }
 
                                                             Spacer(modifier = Modifier.height(6.dp))
@@ -1655,23 +1622,12 @@ fun HomeScreen(
                                                             album.subtitle,
                                                             cropSquare = true
                                                         )
-                                                        if (artModel != null) {
-                                                            AsyncImage(
-                                                                model = artModel,
-                                                                contentDescription = album.title,
-                                                                modifier = Modifier.fillMaxSize(),
-                                                                contentScale = ContentScale.Crop
-                                                            )
-                                                        } else {
-                                                            Icon(
-                                                                imageVector = Icons.Default.MusicNote,
-                                                                contentDescription = null,
-                                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                                modifier = Modifier
-                                                                    .size(40.dp)
-                                                                    .align(Alignment.Center)
-                                                            )
-                                                        }
+                                                        AsyncImage(
+                                                            model = artModel,
+                                                            contentDescription = album.title,
+                                                            modifier = Modifier.fillMaxSize(),
+                                                            contentScale = ContentScale.Crop
+                                                        )
                                                     }
 
                                                     Spacer(modifier = Modifier.height(6.dp))

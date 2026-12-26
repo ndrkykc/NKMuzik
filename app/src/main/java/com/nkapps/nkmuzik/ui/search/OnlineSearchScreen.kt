@@ -1,5 +1,7 @@
 package com.nkapps.nkmuzik.ui.search
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -493,9 +495,14 @@ fun OnlineSearchScreen(
                                             span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }
                                         ) {
                                             artistHeroCardData?.let { hero ->
+                                                val favoriteArtists by viewModel.favoriteArtists.collectAsStateWithLifecycle()
+                                                val isHeroFavorite = remember(favoriteArtists, hero.name) {
+                                                    val normalized = hero.name.trim()
+                                                    normalized.isNotBlank() && favoriteArtists.any { it.equals(normalized, ignoreCase = true) }
+                                                }
                                                 ArtistHeroCard(
                                                     artistData = hero,
-                                                    isFavorite = viewModel.isFavoriteArtist(hero.name),
+                                                    isFavorite = isHeroFavorite,
                                                     onToggleFavorite = { viewModel.toggleFavoriteArtist(hero.name) },
                                                     onNavigateToArtist = { artistName ->
                                                         viewModel.loadCategoryDetail(artistName)
@@ -559,9 +566,14 @@ fun OnlineSearchScreen(
                                     if (isSearchArtistHeroCardEnabled && artistHeroCardData != null) {
                                         item(key = "artist_hero_card_top") {
                                             artistHeroCardData?.let { hero ->
+                                                val favoriteArtists by viewModel.favoriteArtists.collectAsStateWithLifecycle()
+                                                val isHeroFavorite = remember(favoriteArtists, hero.name) {
+                                                    val normalized = hero.name.trim()
+                                                    normalized.isNotBlank() && favoriteArtists.any { it.equals(normalized, ignoreCase = true) }
+                                                }
                                                 ArtistHeroCard(
                                                     artistData = hero,
-                                                    isFavorite = viewModel.isFavoriteArtist(hero.name),
+                                                    isFavorite = isHeroFavorite,
                                                     onToggleFavorite = { viewModel.toggleFavoriteArtist(hero.name) },
                                                     onNavigateToArtist = { artistName ->
                                                         viewModel.loadCategoryDetail(artistName)
