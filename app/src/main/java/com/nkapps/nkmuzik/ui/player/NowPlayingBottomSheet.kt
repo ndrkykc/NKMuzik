@@ -59,6 +59,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import com.nkapps.nkmuzik.player.CastManager
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -385,32 +386,12 @@ fun NowPlayingBottomSheet(
                 // Exact Screen Center: Mode Toggle Widget OR "Söz Kaynağı" Icon (When Lyrics Active)
                 if (showLyrics) {
                     IconButton(onClick = { showLyricsSourceDialog = true }) {
-                        Box(
-                            modifier = Modifier.size(28.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.ChatBubble,
-                                contentDescription = "Söz Kaynağı Ayarları",
-                                modifier = Modifier.size(22.dp),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .size(12.dp)
-                                    .align(Alignment.TopEnd)
-                                    .background(MaterialTheme.colorScheme.surface, CircleShape)
-                                    .padding(1.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Settings,
-                                    contentDescription = null,
-                                    modifier = Modifier.fillMaxSize(),
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        }
+                        Icon(
+                            imageVector = Icons.Rounded.Lyrics,
+                            contentDescription = "Söz Kaynağı Ayarları",
+                            modifier = Modifier.size(26.dp),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
                     }
                 } else {
                     val isCurrentOnlineMedia = !isLocalTrack && (track.url.startsWith("http://") || track.url.startsWith("https://"))
@@ -491,19 +472,21 @@ fun NowPlayingBottomSheet(
                 ) {
                     val context = LocalContext.current
 
-                    // Lyrics Button (Sıfır padding ile, tam bitişik)
-                    Icon(
-                        imageVector = Icons.Rounded.Lyrics,
-                        contentDescription = "Şarkı Sözleri",
-                        modifier = Modifier
-                            .clickable(
-                                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
-                                indication = androidx.compose.material3.ripple(bounded = false, radius = 20.dp),
-                                onClick = { showLyrics = !showLyrics }
-                            )
-                            .size(24.dp),
-                        tint = if (showLyrics) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                    )
+                    // Lyrics Button (Yalnızca Kolay Kullanım modunda üst barda; PRO modda alt aksiyon çubuğunda)
+                    if (isKolayAppMode) {
+                        Icon(
+                            imageVector = Icons.Rounded.Lyrics,
+                            contentDescription = "Şarkı Sözleri",
+                            modifier = Modifier
+                                .clickable(
+                                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                                    indication = androidx.compose.material3.ripple(bounded = false, radius = 20.dp),
+                                    onClick = { showLyrics = !showLyrics }
+                                )
+                                .size(24.dp),
+                            tint = if (showLyrics) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                        )
+                    }
 
                     // Options Menu (Üç Nokta) (Sıfır padding ile, tam bitişik)
                     Box {
@@ -1077,16 +1060,18 @@ fun NowPlayingBottomSheet(
                     }
                 }
 
-                IconButton(
-                    onClick = onToggleFavorite,
-                    modifier = Modifier.offset(x = 8.dp)
-                ) {
-                    Icon(
-                        imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                        contentDescription = stringResource(R.string.section_favorites),
-                        modifier = Modifier.size(28.dp),
-                        tint = if (isFavorite) yellowColor else MaterialTheme.colorScheme.onSurface
-                    )
+                if (isKolayAppMode) {
+                    IconButton(
+                        onClick = onToggleFavorite,
+                        modifier = Modifier.offset(x = 8.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                            contentDescription = stringResource(R.string.section_favorites),
+                            modifier = Modifier.size(28.dp),
+                            tint = if (isFavorite) yellowColor else MaterialTheme.colorScheme.onSurface
+                        )
+                    }
                 }
             }
 
@@ -1142,7 +1127,143 @@ fun NowPlayingBottomSheet(
                 Column(
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    Spacer(modifier = Modifier.height(20.dp))
+                    if (!isKolayAppMode) {
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        // YouTube Music Style Quick Action Pills (PRO Mode Only)
+                        val pillContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+                        val activePillColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            // 1. Beğen
+                            Surface(
+                                onClick = onToggleFavorite,
+                                shape = CircleShape,
+                                color = if (isFavorite) activePillColor else pillContainerColor
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                        contentDescription = stringResource(R.string.section_favorites),
+                                        tint = if (isFavorite) yellowColor else MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Text(
+                                        text = "Beğen",
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                        color = if (isFavorite) yellowColor else MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
+
+                            // 2. İndir
+                            if (enableOnlineFeatures || isLocalTrack) {
+                                Surface(
+                                    onClick = {
+                                        if (isLocalTrack) {
+                                            Toast.makeText(context, "Bu parça cihazda zaten mevcut", Toast.LENGTH_SHORT).show()
+                                        } else {
+                                            viewModel.onDownloadClicked(track)
+                                        }
+                                    },
+                                    shape = CircleShape,
+                                    color = pillContainerColor
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = if (isLocalTrack) Icons.Rounded.DownloadDone else Icons.Rounded.Download,
+                                            contentDescription = stringResource(R.string.action_download),
+                                            tint = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Text(
+                                            text = if (isLocalTrack) "İndirildi" else "İndir",
+                                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
+                                }
+                            }
+
+                            // 3. Şarkı Sözleri
+                            Surface(
+                                onClick = { showLyrics = !showLyrics },
+                                shape = CircleShape,
+                                color = if (showLyrics) activePillColor else pillContainerColor
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Lyrics,
+                                        contentDescription = "Şarkı Sözleri",
+                                        tint = if (showLyrics) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Text(
+                                        text = "Şarkı Sözleri",
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                        color = if (showLyrics) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
+
+                            // 4. Mix
+                            Surface(
+                                onClick = {
+                                    onDismiss()
+                                    viewModel.openMixDetailWithLazyFetch(
+                                        com.nkapps.nkmuzik.ui.search.MixDetailData(
+                                            title = "$parsedArtist Mix",
+                                            subtitle = "NK Müzik • Miks",
+                                            thumbnailUrl = track.thumbnailUrl,
+                                            seedTrack = track,
+                                            tracks = emptyList()
+                                        )
+                                    )
+                                },
+                                shape = CircleShape,
+                                color = pillContainerColor
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Radio,
+                                        contentDescription = "Mix",
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Text(
+                                        text = "Mix",
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(14.dp))
+                    } else {
+                        Spacer(modifier = Modifier.height(20.dp))
+                    }
 
                     // 3. Playback Seek Bar (Slider with current position / total duration labels)
                     Column(modifier = Modifier.fillMaxWidth()) {
