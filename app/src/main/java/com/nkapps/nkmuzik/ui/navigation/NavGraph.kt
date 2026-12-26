@@ -13,7 +13,7 @@ import com.nkapps.nkmuzik.ui.search.OnlineSearchScreen
 import com.nkapps.nkmuzik.ui.search.SearchViewModel
 import com.nkapps.nkmuzik.ui.settings.SettingsScreen
 
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 
 @Composable
@@ -28,7 +28,7 @@ fun AppNavHost(
         modifier = modifier
     ) {
         composable<Screen.Home> {
-            val useBottomNavBar by viewModel.useBottomNavBar.collectAsState()
+            val useBottomNavBar by viewModel.useBottomNavBar.collectAsStateWithLifecycle()
             if (useBottomNavBar) {
                 HomeScreen(
                     viewModel = viewModel,

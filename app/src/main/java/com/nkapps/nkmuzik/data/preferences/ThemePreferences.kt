@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -40,6 +41,14 @@ data class LastPlayedTrackInfo(
     val artworkUri: String,
     val contentUri: String,
     val position: Long
+)
+
+data class SavedAudioFxConfig(
+    val isEqualizerEnabled: Boolean = false,
+    val selectedPresetIndex: Int = 0,
+    val bandLevelsMilliBel: List<Short> = emptyList(),
+    val isBassBoostEnabled: Boolean = false,
+    val bassBoostStrength: Short = 0
 )
 
 @Singleton
@@ -610,6 +619,38 @@ class ThemePreferences @Inject constructor(
     suspend fun setProOnboardingCompleted(completed: Boolean) {
         context.dataStore.edit { prefs ->
             prefs[IS_PRO_ONBOARDING_COMPLETED_KEY] = completed
+        }
+    }
+
+    private val AUDIO_FX_EQ_ENABLED_KEY = booleanPreferencesKey("audio_fx_eq_enabled_v1")
+    private val AUDIO_FX_EQ_PRESET_KEY = intPreferencesKey("audio_fx_eq_preset_v1")
+    private val AUDIO_FX_EQ_BANDS_KEY = stringPreferencesKey("audio_fx_eq_bands_v1")
+    private val AUDIO_FX_BASS_ENABLED_KEY = booleanPreferencesKey("audio_fx_bass_enabled_v1")
+    private val AUDIO_FX_BASS_STRENGTH_KEY = intPreferencesKey("audio_fx_bass_strength_v1")
+
+    val savedAudioFxConfig: Flow<SavedAudioFxConfig> = context.dataStore.data.map { prefs ->
+        val rawBands = prefs[AUDIO_FX_EQ_BANDS_KEY] ?: ""
+        val parsedBands = if (rawBands.isBlank()) {
+            emptyList()
+        } else {
+            rawBands.split(",").mapNotNull { it.trim().toShortOrNull() }
+        }
+        SavedAudioFxConfig(
+            isEqualizerEnabled = prefs[AUDIO_FX_EQ_ENABLED_KEY] ?: false,
+            selectedPresetIndex = prefs[AUDIO_FX_EQ_PRESET_KEY] ?: 0,
+            bandLevelsMilliBel = parsedBands,
+            isBassBoostEnabled = prefs[AUDIO_FX_BASS_ENABLED_KEY] ?: false,
+            bassBoostStrength = (prefs[AUDIO_FX_BASS_STRENGTH_KEY] ?: 0).coerceIn(0, 1000).toShort()
+        )
+    }
+
+    suspend fun saveAudioFxConfig(config: SavedAudioFxConfig) {
+        context.dataStore.edit { prefs ->
+            prefs[AUDIO_FX_EQ_ENABLED_KEY] = config.isEqualizerEnabled
+            prefs[AUDIO_FX_EQ_PRESET_KEY] = config.selectedPresetIndex
+            prefs[AUDIO_FX_EQ_BANDS_KEY] = config.bandLevelsMilliBel.joinToString(",")
+            prefs[AUDIO_FX_BASS_ENABLED_KEY] = config.isBassBoostEnabled
+            prefs[AUDIO_FX_BASS_STRENGTH_KEY] = config.bassBoostStrength.toInt().coerceIn(0, 1000)
         }
     }
 }

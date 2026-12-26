@@ -61,7 +61,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.zIndex
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -102,16 +102,16 @@ fun MainScreen(viewModel: SearchViewModel = hiltViewModel()) {
         val navBackStackEntry by navController.currentBackStackEntryAsState()
         val currentRoute = navBackStackEntry?.destination?.route
 
-        val useBottomNavBar by viewModel.useBottomNavBar.collectAsState()
-        val currentPlayingTrack by viewModel.currentPlayingTrack.collectAsState()
-        val activeDownloadInfo by viewModel.activeDownloadInfo.collectAsState()
-        val isPlaying by viewModel.isPlaying.collectAsState()
-        val currentPosition by viewModel.currentPosition.collectAsState()
-        val duration by viewModel.duration.collectAsState()
-        val dynamicColor by viewModel.dynamicColor.collectAsState()
-        val miniPlayerFullStyle by viewModel.miniPlayerFullStyle.collectAsState()
-        val activePlayer by viewModel.activePlayer.collectAsState()
-        val isVideoMode by viewModel.isVideoMode.collectAsState()
+        val useBottomNavBar by viewModel.useBottomNavBar.collectAsStateWithLifecycle()
+        val currentPlayingTrack by viewModel.currentPlayingTrack.collectAsStateWithLifecycle()
+        val activeDownloadInfo by viewModel.activeDownloadInfo.collectAsStateWithLifecycle()
+        val isPlaying by viewModel.isPlaying.collectAsStateWithLifecycle()
+        val currentPosition by viewModel.currentPosition.collectAsStateWithLifecycle()
+        val duration by viewModel.duration.collectAsStateWithLifecycle()
+        val dynamicColor by viewModel.dynamicColor.collectAsStateWithLifecycle()
+        val miniPlayerFullStyle by viewModel.miniPlayerFullStyle.collectAsStateWithLifecycle()
+        val activePlayer by viewModel.activePlayer.collectAsStateWithLifecycle()
+        val isVideoMode by viewModel.isVideoMode.collectAsStateWithLifecycle()
 
         val effectiveTrack = remember(activeDownloadInfo, currentPlayingTrack) {
             if (activeDownloadInfo != null) {
@@ -127,7 +127,7 @@ fun MainScreen(viewModel: SearchViewModel = hiltViewModel()) {
                 currentPlayingTrack
             }
         }
-        val toastMessage by viewModel.toastMessage.collectAsState()
+        val toastMessage by viewModel.toastMessage.collectAsStateWithLifecycle()
         var showNowPlaying by rememberSaveable { mutableStateOf(false) }
         var showLyricsOverlay by rememberSaveable { mutableStateOf(false) }
 
@@ -178,7 +178,7 @@ fun MainScreen(viewModel: SearchViewModel = hiltViewModel()) {
             }
         }
 
-        val selectedMixDetail by viewModel.selectedMixDetail.collectAsState()
+        val selectedMixDetail by viewModel.selectedMixDetail.collectAsStateWithLifecycle()
 
         LaunchedEffect(currentRoute) {
             if (currentRoute?.contains("Home") == false) {

@@ -37,18 +37,9 @@ class MainActivity : AppCompatActivity() {
     lateinit var gitHubUpdateManager: GitHubUpdateManager
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        val splashScreen = installSplashScreen()
-        var keepSplash = true
-        splashScreen.setKeepOnScreenCondition { keepSplash }
-
+        installSplashScreen()
         super.onCreate(savedInstanceState)
-        
-        // SplashScreen'in 1 saniye (1000 ms) boyunca ekranda kalmasını sağlar
-        val scope = (this as androidx.lifecycle.LifecycleOwner).lifecycleScope
-        scope.launch {
-            kotlinx.coroutines.delay(1000)
-            keepSplash = false
-        }
+
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(
                 android.graphics.Color.TRANSPARENT,

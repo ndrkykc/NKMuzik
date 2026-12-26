@@ -7,9 +7,16 @@ import android.media.audiofx.Equalizer
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
+import com.nkapps.nkmuzik.data.preferences.SavedAudioFxConfig
+import com.nkapps.nkmuzik.data.preferences.ThemePreferences
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -38,11 +45,16 @@ data class AudioFxState(
 )
 
 @Singleton
-class AudioFxManager @Inject constructor() {
+class AudioFxManager @Inject constructor(
+    private val themePreferences: ThemePreferences
+) {
 
     private var equalizer: Equalizer? = null
     private var bassBoost: BassBoost? = null
     private var currentAudioSessionId: Int = C.AUDIO_SESSION_ID_UNSET
+    private var pendingBandLevels: List<Short> = emptyList()
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val _fxState = MutableStateFlow(AudioFxState())
     val fxState: StateFlow<AudioFxState> = _fxState.asStateFlow()
@@ -57,6 +69,71 @@ class AudioFxManager @Inject constructor() {
         5 to shortArrayOf(600, 450, 0, 0, 0)          // Bass Boost
     )
 
+    init {
+        scope.launch {
+            try {
+                val saved = themePreferences.savedAudioFxConfig.firstOrNull() ?: return@launch
+                pendingBandLevels = saved.bandLevelsMilliBel
+                _fxState.value = _fxState.value.copy(
+                    isEqualizerEnabled = saved.isEqualizerEnabled,
+                    selectedPresetIndex = saved.selectedPresetIndex,
+                    isBassBoostEnabled = saved.isBassBoostEnabled,
+                    bassBoostStrength = saved.bassBoostStrength
+                )
+                applyCurrentStateToHardware()
+            } catch (_: Exception) {
+                // Fallback to default flat audio FX state
+            }
+        }
+    }
+
+    private fun persistCurrentState() {
+        val state = _fxState.value
+        val bandLevels = state.bands.map { it.currentLevelMilliBel }.ifEmpty { pendingBandLevels }
+        val config = SavedAudioFxConfig(
+            isEqualizerEnabled = state.isEqualizerEnabled,
+            selectedPresetIndex = state.selectedPresetIndex,
+            bandLevelsMilliBel = bandLevels,
+            isBassBoostEnabled = state.isBassBoostEnabled,
+            bassBoostStrength = state.bassBoostStrength
+        )
+        scope.launch {
+            try {
+                themePreferences.saveAudioFxConfig(config)
+            } catch (_: Exception) {
+                // Ignore persistence errors so audio playback is never interrupted
+            }
+        }
+    }
+
+    private fun applyCurrentStateToHardware() {
+        val state = _fxState.value
+        try {
+            equalizer?.let { eq ->
+                eq.enabled = state.isEqualizerEnabled
+                val levelsToApply = pendingBandLevels
+                if (state.selectedPresetIndex >= 0 && levelsToApply.isEmpty() && state.selectedPresetIndex < eq.numberOfPresets) {
+                    eq.usePreset(state.selectedPresetIndex.toShort())
+                } else if (levelsToApply.isNotEmpty()) {
+                    val range = eq.bandLevelRange ?: shortArrayOf(-1500, 1500)
+                    val minLvl = range[0]
+                    val maxLvl = range[1]
+                    for (i in 0 until minOf(eq.numberOfBands.toInt(), levelsToApply.size)) {
+                        val clamped = levelsToApply[i].coerceIn(minLvl, maxLvl)
+                        eq.setBandLevel(i.toShort(), clamped)
+                    }
+                }
+                updateHardwareState()
+            }
+            bassBoost?.let { bb ->
+                bb.enabled = state.isBassBoostEnabled
+                if (bb.strengthSupported) {
+                    bb.setStrength(state.bassBoostStrength)
+                }
+            }
+        } catch (_: Exception) {}
+    }
+
     fun init(audioSessionId: Int) {
         if (audioSessionId == 0 || audioSessionId == C.AUDIO_SESSION_ID_UNSET) return
         if (currentAudioSessionId == audioSessionId && equalizer != null) return
@@ -66,17 +143,12 @@ class AudioFxManager @Inject constructor() {
 
         try {
             val eq = Equalizer(0, audioSessionId)
-            eq.enabled = _fxState.value.isEqualizerEnabled
             equalizer = eq
 
             val bb = BassBoost(0, audioSessionId)
-            bb.enabled = _fxState.value.isBassBoostEnabled
-            if (bb.strengthSupported) {
-                bb.setStrength(_fxState.value.bassBoostStrength)
-            }
             bassBoost = bb
 
-            updateHardwareState()
+            applyCurrentStateToHardware()
         } catch (e: Exception) {
             e.printStackTrace()
             setupFallbackBands()
@@ -144,12 +216,13 @@ class AudioFxManager @Inject constructor() {
     private fun setupFallbackBands() {
         val fallbackCenterFreqs = intArrayOf(60, 230, 910, 3600, 14000)
         val bandList = fallbackCenterFreqs.mapIndexed { index, freq ->
+            val savedLevel = pendingBandLevels.getOrNull(index) ?: 0.toShort()
             BandInfo(
                 index = index.toShort(),
                 centerFreqHz = freq,
                 minLevelMilliBel = -1500,
                 maxLevelMilliBel = 1500,
-                currentLevelMilliBel = 0
+                currentLevelMilliBel = savedLevel
             )
         }
         _fxState.value = _fxState.value.copy(
@@ -165,6 +238,7 @@ class AudioFxManager @Inject constructor() {
             e.printStackTrace()
         }
         _fxState.value = _fxState.value.copy(isEqualizerEnabled = enabled)
+        persistCurrentState()
     }
 
     fun selectPreset(presetIndex: Int) {
@@ -176,6 +250,8 @@ class AudioFxManager @Inject constructor() {
             if (eq != null && presetIndex in 0 until eq.numberOfPresets) {
                 eq.usePreset(presetIndex.toShort())
                 updateHardwareState()
+                pendingBandLevels = _fxState.value.bands.map { it.currentLevelMilliBel }
+                persistCurrentState()
                 return
             }
         } catch (e: Exception) {
@@ -194,7 +270,9 @@ class AudioFxManager @Inject constructor() {
             }
             band.copy(currentLevelMilliBel = gain)
         }
+        pendingBandLevels = updatedBands.map { it.currentLevelMilliBel }
         _fxState.value = _fxState.value.copy(bands = updatedBands)
+        persistCurrentState()
     }
 
     fun setBandLevel(bandIndex: Short, levelMilliBel: Short) {
@@ -211,10 +289,12 @@ class AudioFxManager @Inject constructor() {
                 band
             }
         }
+        pendingBandLevels = updatedBands.map { it.currentLevelMilliBel }
         _fxState.value = _fxState.value.copy(
             selectedPresetIndex = -1, // Custom
             bands = updatedBands
         )
+        persistCurrentState()
     }
 
     fun setBassBoostEnabled(enabled: Boolean) {
@@ -224,6 +304,7 @@ class AudioFxManager @Inject constructor() {
             e.printStackTrace()
         }
         _fxState.value = _fxState.value.copy(isBassBoostEnabled = enabled)
+        persistCurrentState()
     }
 
     fun setBassBoostStrength(strength: Short) {
@@ -236,6 +317,7 @@ class AudioFxManager @Inject constructor() {
             e.printStackTrace()
         }
         _fxState.value = _fxState.value.copy(bassBoostStrength = strength)
+        persistCurrentState()
     }
 
     fun release() {
