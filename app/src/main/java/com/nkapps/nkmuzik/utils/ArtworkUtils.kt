@@ -11,6 +11,7 @@ import coil.size.Size
 import coil.transform.Transformation
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Coil Transformation that crops the exact center square of the image.
@@ -42,6 +43,8 @@ class SquareCropTransformation : Transformation {
 typealias OnlineSquareCropTransformation = SquareCropTransformation
 
 object ArtworkUtils {
+
+    private val missingEmbeddedArtworkKeys: MutableSet<Int> = ConcurrentHashMap.newKeySet()
 
     /**
      * Helper to verify whether a string is a valid 11-character YouTube video ID.
@@ -221,6 +224,19 @@ object ArtworkUtils {
     fun extractEmbeddedArtwork(context: Context, filePath: String?, contentUri: Uri? = null): Uri? {
         if (filePath.isNullOrBlank() && contentUri == null) return null
         return try {
+            val file = if (!filePath.isNullOrBlank()) File(filePath) else null
+            val lastModified = if (file != null && file.exists()) file.lastModified() else 0L
+            val key = "${filePath ?: contentUri.toString()}_$lastModified".hashCode()
+
+            if (missingEmbeddedArtworkKeys.contains(key)) {
+                return null
+            }
+
+            val cacheFile = File(context.cacheDir, "embedded_art_${key}.jpg")
+            if (cacheFile.exists() && cacheFile.length() > 0) {
+                return Uri.fromFile(cacheFile)
+            }
+
             val retriever = MediaMetadataRetriever()
             try {
                 var setSuccess = false
@@ -230,26 +246,22 @@ object ArtworkUtils {
                         setSuccess = true
                     } catch (_: Exception) {}
                 }
-                if (!setSuccess && !filePath.isNullOrBlank()) {
-                    val file = File(filePath)
-                    if (file.exists() && file.canRead()) {
-                        try {
-                            retriever.setDataSource(filePath)
-                            setSuccess = true
-                        } catch (_: Exception) {}
-                    }
+                if (!setSuccess && file != null && file.exists() && file.canRead()) {
+                    try {
+                        retriever.setDataSource(filePath)
+                        setSuccess = true
+                    } catch (_: Exception) {}
                 }
                 if (!setSuccess) return null
 
                 val pictureBytes = retriever.embeddedPicture
                 if (pictureBytes != null && pictureBytes.isNotEmpty()) {
-                    val key = (filePath ?: contentUri.toString()).hashCode()
-                    val cacheFile = File(context.cacheDir, "embedded_art_${key}.jpg")
                     if (!cacheFile.exists() || cacheFile.length() != pictureBytes.size.toLong()) {
                         cacheFile.writeBytes(pictureBytes)
                     }
                     Uri.fromFile(cacheFile)
                 } else {
+                    missingEmbeddedArtworkKeys.add(key)
                     null
                 }
             } finally {
