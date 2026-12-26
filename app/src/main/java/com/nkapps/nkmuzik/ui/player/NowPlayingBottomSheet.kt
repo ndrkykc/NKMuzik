@@ -488,6 +488,20 @@ fun NowPlayingBottomSheet(
                         )
                     }
 
+                    // Cast / Ekrana Yansıt Button (Üç noktanın hemen solunda)
+                    Icon(
+                        imageVector = Icons.Rounded.Cast,
+                        contentDescription = "Ekrana Yansıt",
+                        modifier = Modifier
+                            .clickable(
+                                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                                indication = androidx.compose.material3.ripple(bounded = false, radius = 20.dp),
+                                onClick = { CastManager.showCastDialog(context) }
+                            )
+                            .size(24.dp),
+                        tint = MaterialTheme.colorScheme.onSurface
+                    )
+
                     // Options Menu (Üç Nokta) (Sıfır padding ile, tam bitişik)
                     Box {
                         Icon(
@@ -506,15 +520,6 @@ fun NowPlayingBottomSheet(
                                 expanded = showOptionsMenu,
                                 onDismissRequest = { showOptionsMenu = false }
                             ) {
-                                // 1. Ekran Yansıtma / Cast (Moved into Options Menu)
-                                DropdownMenuItem(
-                                    text = { Text("Ekrana Yansıt") },
-                                    leadingIcon = { Icon(Icons.Rounded.Cast, contentDescription = null) },
-                                    onClick = {
-                                        showOptionsMenu = false
-                                        CastManager.showCastDialog(context)
-                                    }
-                                )
                                 if (isUndownloadedOnlineTrack || track.url.startsWith("http")) {
                                     if (enableOnlineFeatures) {
                                         DropdownMenuItem(
