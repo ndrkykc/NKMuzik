@@ -132,7 +132,7 @@ class GitHubUpdateManager @Inject constructor(
             _updateState.value = UpdateState.Idle
             if (showToastIfUpToDate) {
                 withContext(Dispatchers.Main) {
-                    android.widget.Toast.makeText(context, "Uygulamanız güncel (v${BuildConfig.VERSION_NAME})", android.widget.Toast.LENGTH_SHORT).show()
+                    android.widget.Toast.makeText(context, "Güncelleme kontrolü yapılamadı", android.widget.Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -210,6 +210,7 @@ class GitHubUpdateManager @Inject constructor(
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
                 context.startActivity(settingsIntent)
+                return
             }
         }
 

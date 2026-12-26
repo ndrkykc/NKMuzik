@@ -77,7 +77,7 @@
 
         <receiver
             android:name=".widget.MediaWidgetActionReceiver"
-            android:exported="true">
+            android:exported="false">
             <intent-filter>
                 <action android:name="com.nkapps.nkmuzik.ACTION_PLAY_PAUSE" />
                 <action android:name="com.nkapps.nkmuzik.ACTION_NEXT" />

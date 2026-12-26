@@ -25,7 +25,6 @@ object DatabaseModule {
             AppDatabase::class.java,
             "nk_muzik_db"
         )
-            .fallbackToDestructiveMigration()
             .build()
     }
 

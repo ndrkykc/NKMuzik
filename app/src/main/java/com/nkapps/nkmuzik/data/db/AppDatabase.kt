@@ -10,7 +10,7 @@ import com.nkapps.nkmuzik.data.db.entity.PlaylistTrackEntity
 @Database(
     entities = [PlaylistEntity::class, PlaylistTrackEntity::class, FavoriteTrackEntity::class],
     version = 2,
-    exportSchema = false
+    exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun playlistDao(): PlaylistDao
