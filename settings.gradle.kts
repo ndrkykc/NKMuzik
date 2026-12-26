@@ -1,8 +1,5 @@
 import java.net.URI
 
-include(":app")
-
-
 pluginManagement {
     repositories {
         google {
