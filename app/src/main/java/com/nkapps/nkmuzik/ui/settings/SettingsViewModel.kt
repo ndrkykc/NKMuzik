@@ -7,6 +7,7 @@ import com.nkapps.nkmuzik.data.analytics.AnalyticsManager
 import com.nkapps.nkmuzik.data.backup.BackupImportSummary
 import com.nkapps.nkmuzik.data.backup.PlaylistBackupManager
 import com.nkapps.nkmuzik.data.preferences.ThemePreferences
+import com.nkapps.nkmuzik.data.scanner.LocalMediaScanner
 import com.nkapps.nkmuzik.player.AudioFxManager
 import com.nkapps.nkmuzik.player.AudioFxState
 import com.nkapps.nkmuzik.player.SleepTimerController
@@ -29,7 +30,8 @@ class SettingsViewModel @Inject constructor(
     private val audioFxManager: AudioFxManager,
     private val sleepTimerController: SleepTimerController,
     private val analyticsManager: AnalyticsManager,
-    private val playlistBackupManager: PlaylistBackupManager
+    private val playlistBackupManager: PlaylistBackupManager,
+    private val localMediaScanner: LocalMediaScanner
 ) : ViewModel() {
 
     val themeMode: StateFlow<ThemeMode> = themePreferences.themeMode.stateIn(
@@ -269,6 +271,45 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             val result = playlistBackupManager.importFromUri(uri)
             onComplete(result)
+        }
+    }
+
+    val minTrackDurationSeconds: StateFlow<Int> = themePreferences.minTrackDurationSeconds.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = 0
+    )
+
+    val excludedFolders: StateFlow<Set<String>> = themePreferences.excludedFolders.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = emptySet()
+    )
+
+    private val _availableAudioFolders = MutableStateFlow<List<String>>(emptyList())
+    val availableAudioFolders: StateFlow<List<String>> = _availableAudioFolders.asStateFlow()
+
+    fun setMinTrackDurationSeconds(seconds: Int) {
+        viewModelScope.launch {
+            themePreferences.setMinTrackDurationSeconds(seconds)
+        }
+    }
+
+    fun toggleExcludedFolder(folderPath: String) {
+        viewModelScope.launch {
+            themePreferences.toggleExcludedFolder(folderPath)
+        }
+    }
+
+    fun clearExcludedFolders() {
+        viewModelScope.launch {
+            themePreferences.clearExcludedFolders()
+        }
+    }
+
+    fun loadAvailableAudioFolders() {
+        viewModelScope.launch {
+            _availableAudioFolders.value = localMediaScanner.scanAudioFolders()
         }
     }
 }

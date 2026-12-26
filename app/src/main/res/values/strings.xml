@@ -332,4 +332,15 @@
     <string name="backup_import_recovered_online">• %1$d silinmiş indirilen parça çevrimiçi olarak kurtarıldı</string>
     <string name="backup_import_skipped_local">• %1$d yerel dosya cihazda bulunamadığı için atlandı</string>
 
+    <!-- Library Filters Strings -->
+    <string name="library_min_duration_title">Kısa Sesleri Gizle (Minimum Süre)</string>
+    <string name="library_min_duration_off">Kapalı (Tüm ses dosyaları)</string>
+    <string name="library_min_duration_seconds">%1$d saniyeden kısa sesleri gizle</string>
+    <string name="library_excluded_folders_title">Hariç Tutulan Klasörler</string>
+    <string name="library_excluded_folders_none">Hiçbir klasör hariç tutulmadı</string>
+    <string name="library_excluded_folders_count">%1$d klasör kütüphaneden gizlendi</string>
+    <string name="library_excluded_folders_hint">İşaretlenen klasörlerdeki ses dosyaları kütüphanede gösterilmez.</string>
+    <string name="library_excluded_folders_empty">Cihazda taranabilir ses klasörü bulunamadı.</string>
+    <string name="library_excluded_folders_reset">Sıfırla</string>
+
 </resources>

@@ -653,4 +653,52 @@ class ThemePreferences @Inject constructor(
             prefs[AUDIO_FX_BASS_STRENGTH_KEY] = config.bassBoostStrength.toInt().coerceIn(0, 1000)
         }
     }
+
+    private val MIN_TRACK_DURATION_SECONDS_KEY = intPreferencesKey("min_track_duration_seconds_v1")
+    private val EXCLUDED_FOLDERS_KEY = stringPreferencesKey("excluded_folders_v1")
+
+    val minTrackDurationSeconds: Flow<Int> = context.dataStore.data.map { prefs ->
+        (prefs[MIN_TRACK_DURATION_SECONDS_KEY] ?: 0).coerceAtLeast(0)
+    }
+
+    suspend fun setMinTrackDurationSeconds(seconds: Int) {
+        context.dataStore.edit { prefs ->
+            prefs[MIN_TRACK_DURATION_SECONDS_KEY] = seconds.coerceAtLeast(0)
+        }
+    }
+
+    val excludedFolders: Flow<Set<String>> = context.dataStore.data.map { prefs ->
+        val raw = prefs[EXCLUDED_FOLDERS_KEY] ?: ""
+        if (raw.isBlank()) {
+            emptySet()
+        } else {
+            raw.split(":::").map { it.trim() }.filter { it.isNotBlank() }.toSet()
+        }
+    }
+
+    suspend fun toggleExcludedFolder(folderPath: String) {
+        val normalized = folderPath.trim().trimEnd('/', '\\')
+        if (normalized.isBlank()) return
+        context.dataStore.edit { prefs ->
+            val currentRaw = prefs[EXCLUDED_FOLDERS_KEY] ?: ""
+            val currentSet = if (currentRaw.isBlank()) {
+                mutableSetOf()
+            } else {
+                currentRaw.split(":::").map { it.trim() }.filter { it.isNotBlank() }.toMutableSet()
+            }
+            val existing = currentSet.firstOrNull { it.equals(normalized, ignoreCase = true) }
+            if (existing != null) {
+                currentSet.remove(existing)
+            } else {
+                currentSet.add(normalized)
+            }
+            prefs[EXCLUDED_FOLDERS_KEY] = currentSet.joinToString(":::")
+        }
+    }
+
+    suspend fun clearExcludedFolders() {
+        context.dataStore.edit { prefs ->
+            prefs[EXCLUDED_FOLDERS_KEY] = ""
+        }
+    }
 }

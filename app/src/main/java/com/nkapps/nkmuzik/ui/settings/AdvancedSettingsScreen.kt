@@ -29,12 +29,15 @@ import androidx.compose.material.icons.rounded.ColorLens
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.FilterAlt
+import androidx.compose.material.icons.rounded.FolderOff
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -83,12 +86,17 @@ fun AdvancedSettingsScreen(
     val dynamicColor by viewModel.dynamicColor.collectAsState()
     val rememberSearchHistory by viewModel.rememberSearchHistory.collectAsState()
     val isSearchDurationFilterEnabled by viewModel.isSearchDurationFilterEnabled.collectAsState()
+    val minTrackDurationSeconds by viewModel.minTrackDurationSeconds.collectAsState()
+    val excludedFolders by viewModel.excludedFolders.collectAsState()
+    val availableAudioFolders by viewModel.availableAudioFolders.collectAsState()
     val historyClearedMsg = stringResource(R.string.search_history_cleared)
     val backupExportSuccessMsg = stringResource(R.string.backup_export_success)
     val backupExportErrorMsg = stringResource(R.string.backup_export_error)
     val backupImportErrorMsg = stringResource(R.string.backup_import_error)
 
     var showThemeDialog by remember { mutableStateOf(false) }
+    var showMinDurationDialog by remember { mutableStateOf(false) }
+    var showExcludedFoldersDialog by remember { mutableStateOf(false) }
     var importSummaryDialog by remember { mutableStateOf<com.nkapps.nkmuzik.data.backup.BackupImportSummary?>(null) }
 
     val exportBackupLauncher = rememberLauncherForActivityResult(
@@ -490,6 +498,111 @@ fun AdvancedSettingsScreen(
 
 
 
+            // 5A-1. KÜTÜPHANE MİNİMUM SÜRE FİLTRESİ
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = cardBackgroundColor,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { showMinDurationDialog = true }
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Timer,
+                            contentDescription = null,
+                            tint = cardIconTint,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(modifier = Modifier.width(16.dp))
+                        Column {
+                            Text(
+                                text = stringResource(R.string.library_min_duration_title),
+                                style = settingTitleStyle
+                            )
+                            val durationLabel = if (minTrackDurationSeconds <= 0) {
+                                stringResource(R.string.library_min_duration_off)
+                            } else {
+                                stringResource(R.string.library_min_duration_seconds, minTrackDurationSeconds)
+                            }
+                            Text(
+                                text = durationLabel,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Icon(
+                        imageVector = Icons.Rounded.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            // 5A-2. HARİÇ TUTULAN KLASÖRLER
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = cardBackgroundColor,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        viewModel.loadAvailableAudioFolders()
+                        showExcludedFoldersDialog = true
+                    }
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.FolderOff,
+                            contentDescription = null,
+                            tint = cardIconTint,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(modifier = Modifier.width(16.dp))
+                        Column {
+                            Text(
+                                text = stringResource(R.string.library_excluded_folders_title),
+                                style = settingTitleStyle
+                            )
+                            val excludedSubtitle = if (excludedFolders.isEmpty()) {
+                                stringResource(R.string.library_excluded_folders_none)
+                            } else {
+                                stringResource(R.string.library_excluded_folders_count, excludedFolders.size)
+                            }
+                            Text(
+                                text = excludedSubtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Icon(
+                        imageVector = Icons.Rounded.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
             // 5B. LİSTE VE FAVORİLERİ YEDEKLE (DIŞA AKTAR)
             Surface(
                 shape = MaterialTheme.shapes.medium,
@@ -669,6 +782,124 @@ fun AdvancedSettingsScreen(
             dismissButton = {
                 TextButton(onClick = { showThemeDialog = false }) {
                     Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }
+
+    if (showMinDurationDialog) {
+        val options = listOf(0, 15, 30, 60)
+        AlertDialog(
+            onDismissRequest = { showMinDurationDialog = false },
+            title = { Text(stringResource(R.string.library_min_duration_title)) },
+            text = {
+                Column {
+                    options.forEach { sec ->
+                        val label = if (sec == 0) {
+                            stringResource(R.string.library_min_duration_off)
+                        } else {
+                            stringResource(R.string.library_min_duration_seconds, sec)
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .selectable(
+                                    selected = (minTrackDurationSeconds == sec),
+                                    onClick = {
+                                        viewModel.setMinTrackDurationSeconds(sec)
+                                        showMinDurationDialog = false
+                                    },
+                                    role = Role.RadioButton
+                                )
+                                .padding(vertical = 10.dp, horizontal = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = (minTrackDurationSeconds == sec),
+                                onClick = null,
+                                colors = RadioButtonDefaults.colors(selectedColor = MysticGoldMat)
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(text = label, style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { showMinDurationDialog = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }
+
+    if (showExcludedFoldersDialog) {
+        val allFolders = remember(availableAudioFolders, excludedFolders) {
+            (availableAudioFolders + excludedFolders).distinct().sorted()
+        }
+        AlertDialog(
+            onDismissRequest = { showExcludedFoldersDialog = false },
+            title = { Text(stringResource(R.string.library_excluded_folders_title)) },
+            text = {
+                if (allFolders.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.library_excluded_folders_empty),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                } else {
+                    Column(
+                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.library_excluded_folders_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = 8.dp)
+                        )
+                        allFolders.forEach { folderPath ->
+                            val isExcluded = excludedFolders.any { it.equals(folderPath, ignoreCase = true) }
+                            val displayName = folderPath.substringAfterLast('/').ifBlank { folderPath }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { viewModel.toggleExcludedFolder(folderPath) }
+                                    .padding(vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Checkbox(
+                                    checked = isExcluded,
+                                    onCheckedChange = { viewModel.toggleExcludedFolder(folderPath) }
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = displayName,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        text = folderPath,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showExcludedFoldersDialog = false }) {
+                    Text(stringResource(R.string.ok))
+                }
+            },
+            dismissButton = {
+                if (excludedFolders.isNotEmpty()) {
+                    TextButton(onClick = { viewModel.clearExcludedFolders() }) {
+                        Text(stringResource(R.string.library_excluded_folders_reset))
+                    }
                 }
             }
         )

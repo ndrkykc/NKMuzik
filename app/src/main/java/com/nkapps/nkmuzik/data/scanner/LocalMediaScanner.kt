@@ -7,10 +7,12 @@ import android.os.Build
 import android.provider.MediaStore
 import com.nkapps.nkmuzik.data.model.LocalAudioTrack
 import com.nkapps.nkmuzik.data.preferences.DeletedTracksStore
+import com.nkapps.nkmuzik.data.preferences.ThemePreferences
 import com.nkapps.nkmuzik.utils.ArtworkUtils
 import com.nkapps.nkmuzik.utils.MediaTitleParser
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
@@ -20,7 +22,8 @@ import javax.inject.Singleton
 @Singleton
 class LocalMediaScanner @Inject constructor(
     @param:ApplicationContext private val context: Context,
-    private val deletedTracksStore: DeletedTracksStore
+    private val deletedTracksStore: DeletedTracksStore,
+    private val themePreferences: ThemePreferences
 ) {
     suspend fun scanLocalAudio(): List<LocalAudioTrack> = scanAudioFiles()
 
@@ -47,6 +50,16 @@ class LocalMediaScanner @Inject constructor(
 
         val deletedIds = deletedTracksStore.getDeletedTrackIds()
         val deletedPaths = deletedTracksStore.getDeletedFilePaths()
+        val minDurationSec = try {
+            themePreferences.minTrackDurationSeconds.firstOrNull() ?: 0
+        } catch (_: Exception) {
+            0
+        }
+        val excludedFolders = try {
+            themePreferences.excludedFolders.firstOrNull() ?: emptySet()
+        } catch (_: Exception) {
+            emptySet()
+        }
 
         try {
             context.contentResolver.query(
@@ -68,6 +81,12 @@ class LocalMediaScanner @Inject constructor(
                     val id = if (idColumn != -1) cursor.getLong(idColumn) else 0L
                     val filePath = if (dataColumn != -1) cursor.getString(dataColumn) else null
                     val contentUri = ContentUris.withAppendedId(collection, id)
+                    val durationMs = if (durationColumn != -1) cursor.getLong(durationColumn) else 0L
+
+                    // User-configured library filters (min duration & excluded folders)
+                    if (shouldExcludeTrack(durationMs, filePath, minDurationSec, excludedFolders)) {
+                        continue
+                    }
 
                     // Fix 1: Check File(filePath).exists(). If File(filePath).exists() returns false, skip!
                     if (!filePath.isNullOrBlank()) {
@@ -101,9 +120,6 @@ class LocalMediaScanner @Inject constructor(
                         else -> rawAlbum
                     }
 
-                    val albumId = if (albumIdColumn != -1) cursor.getLong(albumIdColumn) else -1L
-                    val durationMs = if (durationColumn != -1) cursor.getLong(durationColumn) else 0L
-
                     val fileName = filePath?.let { File(it).nameWithoutExtension }
                     val embeddedArtwork = ArtworkUtils.extractEmbeddedArtwork(context, filePath, contentUri)
                     val localArtwork = ArtworkUtils.findArtworkForTrack(context, fileName)
@@ -133,11 +149,69 @@ class LocalMediaScanner @Inject constructor(
         tracks
     }
 
+    suspend fun scanAudioFolders(): List<String> = withContext(Dispatchers.IO) {
+        val folders = linkedSetOf<String>()
+        val collection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
+        } else {
+            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+        }
+        val projection = arrayOf(MediaStore.Audio.Media.DATA)
+        val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0"
+
+        try {
+            context.contentResolver.query(collection, projection, selection, null, null)?.use { cursor ->
+                val dataColumn = cursor.getColumnIndex(MediaStore.Audio.Media.DATA)
+                while (cursor.moveToNext()) {
+                    val filePath = if (dataColumn != -1) cursor.getString(dataColumn) else null
+                    if (!filePath.isNullOrBlank()) {
+                        val parent = File(filePath).parent?.trimEnd('/', '\\')
+                        if (!parent.isNullOrBlank()) {
+                            folders.add(parent)
+                        }
+                    }
+                }
+            }
+        } catch (_: Exception) {
+            // Return whatever folders were discovered
+        }
+
+        folders.sortedBy { it.lowercase(Locale.getDefault()) }
+    }
+
     private fun formatDuration(ms: Long): String {
         if (ms <= 0) return "0:00"
         val totalSeconds = ms / 1000
         val minutes = totalSeconds / 60
         val seconds = totalSeconds % 60
         return String.format(Locale.getDefault(), "%d:%02d", minutes, seconds)
+    }
+
+    companion object {
+        internal fun shouldExcludeTrack(
+            durationMs: Long,
+            filePath: String?,
+            minDurationSeconds: Int,
+            excludedFolders: Set<String>
+        ): Boolean {
+            if (minDurationSeconds > 0 && durationMs in 1L until (minDurationSeconds * 1000L)) {
+                return true
+            }
+
+            if (excludedFolders.isNotEmpty() && !filePath.isNullOrBlank()) {
+                val normalizedPath = filePath.replace('\\', '/')
+                val parentPath = normalizedPath.substringBeforeLast('/', "").trimEnd('/')
+                for (rawFolder in excludedFolders) {
+                    val folder = rawFolder.replace('\\', '/').trim().trimEnd('/')
+                    if (folder.isBlank()) continue
+                    if (parentPath.equals(folder, ignoreCase = true) ||
+                        parentPath.startsWith("$folder/", ignoreCase = true)
+                    ) {
+                        return true
+                    }
+                }
+            }
+            return false
+        }
     }
 }

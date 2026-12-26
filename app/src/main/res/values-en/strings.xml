@@ -332,4 +332,15 @@
     <string name="backup_import_recovered_online">• %1$d deleted downloaded tracks recovered as online streams</string>
     <string name="backup_import_skipped_local">• %1$d local files were skipped because they are not on this device</string>
 
+    <!-- Library Filters Strings -->
+    <string name="library_min_duration_title">Hide Short Audio (Min Duration)</string>
+    <string name="library_min_duration_off">Off (All audio files)</string>
+    <string name="library_min_duration_seconds">Hide audio shorter than %1$d seconds</string>
+    <string name="library_excluded_folders_title">Excluded Folders</string>
+    <string name="library_excluded_folders_none">No folders excluded</string>
+    <string name="library_excluded_folders_count">%1$d folders hidden from library</string>
+    <string name="library_excluded_folders_hint">Audio files inside checked folders will be hidden from your library.</string>
+    <string name="library_excluded_folders_empty">No audio folders found on this device.</string>
+    <string name="library_excluded_folders_reset">Reset</string>
+
 </resources>
