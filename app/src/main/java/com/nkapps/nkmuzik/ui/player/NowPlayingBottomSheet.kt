@@ -1137,7 +1137,8 @@ fun NowPlayingBottomSheet(
 
                         // YouTube Music Style Quick Action Pills (PRO Mode Only)
                         val pillContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
-                        val activePillColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+                        val activePillBgColor = if (isDarkTheme) Color.White else Color.Black
+                        val activePillContentColor = if (isDarkTheme) Color.Black else Color.White
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -1149,7 +1150,7 @@ fun NowPlayingBottomSheet(
                             Surface(
                                 onClick = onToggleFavorite,
                                 shape = CircleShape,
-                                color = if (isFavorite) activePillColor else pillContainerColor
+                                color = if (isFavorite) activePillBgColor else pillContainerColor
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
@@ -1159,13 +1160,13 @@ fun NowPlayingBottomSheet(
                                     Icon(
                                         imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                                         contentDescription = stringResource(R.string.section_favorites),
-                                        tint = if (isFavorite) yellowColor else MaterialTheme.colorScheme.onSurface,
+                                        tint = if (isFavorite) activePillContentColor else MaterialTheme.colorScheme.onSurface,
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Text(
                                         text = "Beğen",
                                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                                        color = if (isFavorite) yellowColor else MaterialTheme.colorScheme.onSurface
+                                        color = if (isFavorite) activePillContentColor else MaterialTheme.colorScheme.onSurface
                                     )
                                 }
                             }
@@ -1207,7 +1208,7 @@ fun NowPlayingBottomSheet(
                             Surface(
                                 onClick = { showLyrics = !showLyrics },
                                 shape = CircleShape,
-                                color = if (showLyrics) activePillColor else pillContainerColor
+                                color = if (showLyrics) activePillBgColor else pillContainerColor
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
@@ -1217,13 +1218,13 @@ fun NowPlayingBottomSheet(
                                     Icon(
                                         imageVector = Icons.Rounded.Lyrics,
                                         contentDescription = "Şarkı Sözleri",
-                                        tint = if (showLyrics) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                        tint = if (showLyrics) activePillContentColor else MaterialTheme.colorScheme.onSurface,
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Text(
                                         text = "Şarkı Sözleri",
                                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                                        color = if (showLyrics) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                        color = if (showLyrics) activePillContentColor else MaterialTheme.colorScheme.onSurface
                                     )
                                 }
                             }
