@@ -32,6 +32,7 @@ interface OnlineSearchRepository {
     suspend fun fetchPlaylistTracks(playlistUrlOrId: String): List<OnlineSearchResultDto>
     suspend fun searchAndFetchOfficialPlaylist(query: String): List<OnlineSearchResultDto>
     suspend fun fetchOfficialArtistAlbums(artistName: String): List<YouTubeMixSection>
+    suspend fun findArtistYouTubeChannelUrl(artistName: String): String?
 }
 
 @Singleton
@@ -343,6 +344,49 @@ class OnlineSearchRepositoryImpl @Inject constructor(
 
     private val STREAM_CACHE_TTL_MS = 5_400_000L // 1.5 Saat
     private val streamCache = java.util.concurrent.ConcurrentHashMap<String, CachedStreamEntry>()
+    private val artistChannelUrlCache = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    override suspend fun findArtistYouTubeChannelUrl(artistName: String): String? = withContext(Dispatchers.IO) {
+        val cleanName = artistName.trim()
+        if (cleanName.isBlank()) return@withContext null
+
+        val cacheKey = cleanName.lowercase(java.util.Locale.ROOT)
+        artistChannelUrlCache[cacheKey]?.let { return@withContext it }
+
+        try {
+            val foundUrl = withTimeoutOrNull(5_000L) {
+                val extractor = ServiceList.YouTube.getSearchExtractor(cleanName, listOf("channels"), null)
+                extractor.fetchPage()
+                val channels = extractor.initialPage?.items
+                    ?.filterIsInstance<org.schabi.newpipe.extractor.channel.ChannelInfoItem>()
+                    ?.filter { !it.url.isNullOrBlank() }
+                    ?: emptyList()
+
+                if (channels.isEmpty()) return@withTimeoutOrNull null
+
+                val normalizedTarget = cleanName.lowercase(java.util.Locale.ROOT)
+                val matchingName = channels.filter { ch ->
+                    val chName = (ch.name ?: "").lowercase(java.util.Locale.ROOT)
+                    chName.contains(normalizedTarget) || normalizedTarget.contains(chName)
+                }
+
+                val bestChannel = matchingName.firstOrNull { it.isVerified }
+                    ?: matchingName.maxByOrNull { it.subscriberCount }
+                    ?: channels.firstOrNull { it.isVerified }
+                    ?: channels.firstOrNull()
+
+                bestChannel?.url
+            }
+
+            if (!foundUrl.isNullOrBlank()) {
+                artistChannelUrlCache[cacheKey] = foundUrl
+                return@withContext foundUrl
+            }
+        } catch (e: Exception) {
+            logError("ArtistChannel", "YouTube kanal URL arama hatası ($cleanName): ${e.message}")
+        }
+        return@withContext null
+    }
 
     override fun getCachedStreamInfo(videoId: String): AudioStreamInfo? {
         val cleanVideoId = videoId.substringAfterLast("v=").substringBefore("&").substringBefore("?").trim()

@@ -2396,6 +2396,22 @@ class SearchViewModel @Inject constructor(
         }
     }
 
+    suspend fun resolveArtistShareUrl(artistName: String): String {
+        val cleanName = artistName.trim()
+        val channelUrl = try {
+            searchRepository.findArtistYouTubeChannelUrl(cleanName)
+        } catch (_: Exception) {
+            null
+        }
+        if (!channelUrl.isNullOrBlank()) return channelUrl
+        val encoded = try {
+            java.net.URLEncoder.encode(cleanName, "UTF-8")
+        } catch (_: Exception) {
+            cleanName
+        }
+        return "https://music.youtube.com/search?q=$encoded"
+    }
+
     fun setEqualizerEnabled(enabled: Boolean) = audioFxManager.setEqualizerEnabled(enabled)
     fun selectEqualizerPreset(presetIndex: Int) = audioFxManager.selectPreset(presetIndex)
     fun setEqualizerBandLevel(bandIndex: Short, levelMilliBel: Short) = audioFxManager.setBandLevel(bandIndex, levelMilliBel)

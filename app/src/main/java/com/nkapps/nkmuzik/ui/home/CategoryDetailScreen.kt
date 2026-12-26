@@ -1304,11 +1304,19 @@ fun CategoryDetailScreen(
                                 .clip(RoundedCornerShape(12.dp))
                                 .clickable {
                                     showMoreBottomSheet = false
-                                    val shareIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                                        type = "text/plain"
-                                        putExtra(android.content.Intent.EXTRA_TEXT, "$categoryName - NK Müzik'te dinleyin!")
+                                    coroutineScope.launch {
+                                        val artistUrl = viewModel.resolveArtistShareUrl(categoryName)
+                                        val shareText = buildString {
+                                            append("$categoryName — NK Müzik'te dinleyin!\n")
+                                            append(artistUrl)
+                                            append("\n\nNK Müzik: https://github.com/ndrkykc/NKMuzik/releases")
+                                        }
+                                        val shareIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                            type = "text/plain"
+                                            putExtra(android.content.Intent.EXTRA_TEXT, shareText)
+                                        }
+                                        context.startActivity(android.content.Intent.createChooser(shareIntent, "Sanatçıyı Paylaş"))
                                     }
-                                    context.startActivity(android.content.Intent.createChooser(shareIntent, "Sanatçıyı Paylaş"))
                                 }
                                 .padding(vertical = 12.dp, horizontal = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
