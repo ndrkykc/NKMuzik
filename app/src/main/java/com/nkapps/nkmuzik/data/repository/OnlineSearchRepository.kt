@@ -466,6 +466,9 @@ class OnlineSearchRepositoryImpl @Inject constructor(
             }
             throw Exception("NewPipe uygun ses formatı bulamadı.")
 
+        } catch (e: org.schabi.newpipe.extractor.exceptions.SignInConfirmNotBotException) {
+            logError("AudioStream", "NewPipe geçici istek sınırı: ${e.message}", e)
+            return@withContext Result.failure(Exception("Çok fazla ardışık istek gönderildi. Lütfen kısa bir süre bekleyip tekrar deneyin."))
         } catch (e: Exception) {
             logError("AudioStream", "NewPipe Stream Extraction hatası: ${e.message}", e)
             return@withContext Result.failure(Exception("Ses akışı çözülemedi (NewPipe Hatası)."))
