@@ -288,10 +288,19 @@ fun NowPlayingBottomSheet(
                             val bitmap = (result.drawable as? BitmapDrawable)?.bitmap
                             if (bitmap != null) {
                                 val palette = Palette.from(bitmap).generate()
-                                val swatch = palette.darkVibrantSwatch ?: palette.dominantSwatch
-                                val intColor = swatch?.rgb ?: palette.getDarkVibrantColor(palette.getDominantColor(0))
-                                if (intColor != 0) {
-                                    artworkPaletteColor = Color(intColor)
+                                val swatch = palette.darkVibrantSwatch
+                                    ?: palette.darkMutedSwatch
+                                    ?: palette.dominantSwatch
+                                val rawIntColor = swatch?.rgb
+                                    ?: palette.getDarkVibrantColor(palette.getDominantColor(0))
+                                if (rawIntColor != 0) {
+                                    val hsl = FloatArray(3)
+                                    androidx.core.graphics.ColorUtils.colorToHSL(rawIntColor, hsl)
+                                    if (hsl[2] > 0.26f) {
+                                        hsl[2] = 0.26f
+                                    }
+                                    val clampedColor = androidx.core.graphics.ColorUtils.HSLToColor(hsl)
+                                    artworkPaletteColor = Color(clampedColor)
                                 } else {
                                     artworkPaletteColor = null
                                 }
