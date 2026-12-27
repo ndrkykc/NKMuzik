@@ -15,7 +15,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class PlayerViewModelTest {
+class FavoriteStateTest {
 
     private class FakePlaylistRepository : PlaylistRepository {
         private val favoritesFlow = MutableStateFlow<List<OnlineSearchResultDto>>(emptyList())
