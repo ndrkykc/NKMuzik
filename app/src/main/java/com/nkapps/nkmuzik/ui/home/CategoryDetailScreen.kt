@@ -1095,11 +1095,11 @@ fun CategoryDetailScreen(
                 }
             }
 
-                // Sticky Overlay TopBar (100% Exact Page Background Match on Scroll - Zero Color Difference & Zero Lines)
+                // Sticky Overlay TopBar (Subtly translucent background on scroll while keeping artist title crisp)
                 val topBarColor = remember(defaultBg, collapseFraction) {
                     androidx.compose.ui.graphics.lerp(
                         start = Color.Transparent,
-                        stop = defaultBg,
+                        stop = defaultBg.copy(alpha = 0.80f),
                         fraction = collapseFraction
                     )
                 }

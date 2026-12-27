@@ -1917,11 +1917,17 @@ class SearchViewModel @Inject constructor(
             while (true) {
                 mediaController?.let { controller ->
                     _isBuffering.value = (controller.playbackState == Player.STATE_BUFFERING)
+                    val controllerDuration = controller.duration
+                    if (controllerDuration > 0L) {
+                        _duration.value = controllerDuration
+                    }
                     if (controller.isPlaying) {
                         _currentPosition.value = controller.currentPosition
-                        _duration.value = controller.duration.coerceAtLeast(0L)
                         _isPlaying.value = true
                     } else {
+                        if (controller.playbackState == Player.STATE_READY || controller.playbackState == Player.STATE_ENDED) {
+                            _currentPosition.value = controller.currentPosition.coerceAtLeast(0L)
+                        }
                         _isPlaying.value = controller.playbackState == Player.STATE_BUFFERING || controller.isPlaying
                     }
                 }

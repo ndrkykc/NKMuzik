@@ -373,7 +373,7 @@ fun NowPlayingBottomSheet(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 2.dp),
+                    .padding(horizontal = 20.dp, vertical = 2.dp),
                 contentAlignment = Alignment.Center
             ) {
                 // Left: Close Button (Dışa kaydırılarak kapak sol sınırı ile hizalandı)
@@ -437,11 +437,12 @@ fun NowPlayingBottomSheet(
                             Row(
                                 modifier = Modifier.padding(3.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(28.dp)
+                                        .width(40.dp)
+                                        .height(28.dp)
                                         .clip(CircleShape)
                                         .background(if (!isVideoMode) activeBgColor else Color.Transparent),
                                     contentAlignment = Alignment.Center
@@ -449,14 +450,15 @@ fun NowPlayingBottomSheet(
                                     Icon(
                                         imageVector = Icons.Default.MusicNote,
                                         contentDescription = "Müzik Modu",
-                                        modifier = Modifier.size(16.dp),
+                                        modifier = Modifier.size(17.dp),
                                         tint = if (!isVideoMode) activeIconTint else inactiveIconTint
                                     )
                                 }
 
                                 Box(
                                     modifier = Modifier
-                                        .size(28.dp)
+                                        .width(40.dp)
+                                        .height(28.dp)
                                         .clip(CircleShape)
                                         .background(if (isVideoMode) activeBgColor else Color.Transparent),
                                     contentAlignment = Alignment.Center
@@ -464,7 +466,7 @@ fun NowPlayingBottomSheet(
                                     Icon(
                                         imageVector = Icons.Rounded.OndemandVideo,
                                         contentDescription = "Video Modu",
-                                        modifier = Modifier.size(16.dp),
+                                        modifier = Modifier.size(17.dp),
                                         tint = if (isVideoMode) activeIconTint else inactiveIconTint
                                     )
                                 }
@@ -665,7 +667,7 @@ fun NowPlayingBottomSheet(
 
             // 1. Media Artwork (Full-Width HorizontalPager for Album Covers OR Animated Lyrics View)
             val configuration = LocalConfiguration.current
-            val coverSquareSize = (configuration.screenWidthDp.dp - 48.dp).coerceAtLeast(220.dp)
+            val coverSquareSize = (configuration.screenWidthDp.dp - 40.dp).coerceAtLeast(220.dp)
             val expandedLyricsHeight = (configuration.screenHeightDp.dp - animatedRootBottomPadding - 32.dp)
                 .coerceAtLeast(coverSquareSize)
             val animatedLyricsHeight by animateDpAsState(
@@ -694,7 +696,7 @@ fun NowPlayingBottomSheet(
                 ) { lyricsActive ->
                     if (lyricsActive) {
                         val lyricsHorizontalPadding by animateDpAsState(
-                            targetValue = if (isFullscreenLyrics) 12.dp else 24.dp,
+                            targetValue = if (isFullscreenLyrics) 12.dp else 20.dp,
                             animationSpec = tween(durationMillis = 360, easing = lyricsMotionEasing),
                             label = "lyricsHorizontalPadding"
                         )
@@ -774,7 +776,7 @@ fun NowPlayingBottomSheet(
                                     label = "coverAspectRatioAnim"
                                 )
 
-                                val targetHorizontalPadding = if (isVideoActive) 0.dp else 24.dp
+                                val targetHorizontalPadding = if (isVideoActive) 0.dp else 20.dp
                                 val animatedHorizontalPadding by animateDpAsState(
                                     targetValue = targetHorizontalPadding,
                                     animationSpec = tween(durationMillis = 480, easing = emphasizedEasing),
@@ -1056,7 +1058,7 @@ fun NowPlayingBottomSheet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp)
+                    .padding(horizontal = 20.dp)
                     .graphicsLayer { alpha = modeTransitionAlpha.value },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -1149,7 +1151,7 @@ fun NowPlayingBottomSheet(
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(top = 16.dp, start = 24.dp, end = 24.dp)
+                            .padding(top = 16.dp, start = 20.dp, end = 20.dp)
                     ) {
                         Text(
                             text = stringResource(R.string.up_next),
@@ -1187,23 +1189,23 @@ fun NowPlayingBottomSheet(
                     ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp)
                     .graphicsLayer { alpha = modeTransitionAlpha.value }
             ) {
                 Column(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     if (!isKolayAppMode) {
-                        Spacer(modifier = Modifier.height(14.dp))
+                        Spacer(modifier = Modifier.height(20.dp))
 
-                        // YouTube Music Style Quick Action Pills (PRO Mode Only)
+                        // YouTube Music Style Quick Action Pills (PRO Mode Only - Edge-to-Edge Scroll)
                         val pillContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
                         val activePillBgColor = if (isDarkTheme) Color.White else Color.Black
                         val activePillContentColor = if (isDarkTheme) Color.Black else Color.White
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
+                                .horizontalScroll(rememberScrollState())
+                                .padding(horizontal = 20.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -1325,7 +1327,11 @@ fun NowPlayingBottomSheet(
                     }
 
                     // 3. Playback Seek Bar (Slider with current position / total duration labels)
-                    Column(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp)
+                    ) {
                         val isLightTheme = !isDarkTheme
                         val activeProgressColor = if (isLightTheme) MysticGoldMat else Color.White
                         val inactiveProgressColor = if (isLightTheme) MysticGoldMat.copy(alpha = 0.20f) else Color(0xFF505050)
@@ -1354,8 +1360,18 @@ fun NowPlayingBottomSheet(
                                 ),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
+                            val effectiveDuration = if (duration > 0L) {
+                                duration
+                            } else {
+                                activePlayer?.duration?.takeIf { it > 0L } ?: 0L
+                            }
+                            val totalDurationText = when {
+                                effectiveDuration > 0L -> formatMs(effectiveDuration)
+                                track.durationString.isNotBlank() -> track.durationString
+                                else -> "0:00"
+                            }
                             Text(
-                                text = if (duration > 0) formatMs(duration) else track.durationString,
+                                text = totalDurationText,
                                 style = MaterialTheme.typography.bodyMedium.copy(
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 15.sp
@@ -1369,7 +1385,9 @@ fun NowPlayingBottomSheet(
 
                     // 4. Playback Controls (100% Equal Clear Distance/Gaps Between Adjacent Button Edges)
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {

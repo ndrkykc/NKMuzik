@@ -437,17 +437,17 @@ fun SettingsScreen(
 
                 Text(
                     text = "NK Müzik v${com.nkapps.nkmuzik.BuildConfig.VERSION_NAME}",
-                    style = MaterialTheme.typography.titleMedium, // Daha büyük yazı
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
                     color = infoColor.copy(alpha = 0.8f)
                 )
-                Spacer(modifier = Modifier.height(16.dp)) // Aradaki mesafe açıldı
+                Spacer(modifier = Modifier.height(10.dp))
                 Image(
                     painter = painterResource(R.drawable.ic_dev_signature),
                     contentDescription = "Geliştirici İmzası",
                     contentScale = ContentScale.Fit,
                     colorFilter = ColorFilter.tint(infoColor),
                     modifier = Modifier
-                        .height(56.dp) // İmza bariz şekilde büyütüldü
+                        .height(38.dp)
                         .clickable { showAboutDialog = true }
                 )
             }
@@ -755,7 +755,7 @@ fun SettingsScreen(
             Surface(
                 shape = RoundedCornerShape(24.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                tonalElevation = 6.dp,
+                tonalElevation = 0.dp,
                 shadowElevation = 10.dp,
                 border = BorderStroke(
                     width = 1.dp,
@@ -858,7 +858,12 @@ fun SettingsScreen(
                         }
                     }
                     Spacer(modifier = Modifier.height(12.dp))
-                    TextButton(onClick = { showAboutDialog = false }) {
+                    TextButton(
+                        onClick = { showAboutDialog = false },
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = MaterialTheme.colorScheme.onSurface
+                        )
+                    ) {
                         Text(stringResource(R.string.close))
                     }
                 }
