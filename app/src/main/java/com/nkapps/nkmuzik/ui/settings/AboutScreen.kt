@@ -27,6 +27,8 @@ import androidx.compose.material.icons.rounded.ColorLens
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.FilterAlt
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.OndemandVideo
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PhonelinkSetup
@@ -173,6 +175,16 @@ fun AboutScreen(
                 val changelogItems = if (isEnglish) {
                     listOf(
                         ChangelogItemData(
+                            icon = Icons.Rounded.Lyrics,
+                            title = "🎵 PRO Player & Fullscreen Lyrics",
+                            description = "Added quick action pills, expandable fullscreen lyrics mode, and a Cast shortcut to the player."
+                        ),
+                        ChangelogItemData(
+                            icon = Icons.Rounded.Language,
+                            title = "🌍 Complete Language & Theme Polish",
+                            description = "Completed English localization across all screens and balanced pill and dynamic cover colors for every theme."
+                        ),
+                        ChangelogItemData(
                             icon = Icons.Rounded.Backup,
                             title = "💾 Playlist & Favorites Backup",
                             description = "Back up and restore your playlists, favorite tracks, and favorite artists with a single tap."
@@ -220,6 +232,16 @@ fun AboutScreen(
                     )
                 } else {
                     listOf(
+                        ChangelogItemData(
+                            icon = Icons.Rounded.Lyrics,
+                            title = "🎵 PRO Oynatıcı & Tam Ekran Şarkı Sözleri",
+                            description = "Oynatıcıya hızlı aksiyon kapsülleri, genişletilebilir tam ekran şarkı sözü modu ve Ekrana Yansıt kısayolu eklendi."
+                        ),
+                        ChangelogItemData(
+                            icon = Icons.Rounded.Language,
+                            title = "🌍 Geliştirilmiş Dil & Tema Uyumu",
+                            description = "Tüm ekranlarda İngilizce dil desteği tamamlandı; kapsül ve dinamik kapak renkleri her temaya göre dengelendi."
+                        ),
                         ChangelogItemData(
                             icon = Icons.Rounded.Backup,
                             title = "💾 Liste ve Favori Yedekleme",
