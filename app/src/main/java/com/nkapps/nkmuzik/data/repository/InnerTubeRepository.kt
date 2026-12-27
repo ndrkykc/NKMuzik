@@ -693,7 +693,7 @@ class InnerTubeRepository @Inject constructor(
         return ""
     }
 
-    private fun extractThumbnailFromItem(itemObj: JSONObject): String {
+    internal fun extractThumbnailFromItem(itemObj: JSONObject): String {
         val thumbObj = itemObj.optJSONObject("thumbnailRenderer")
             ?: itemObj.optJSONObject("thumbnail")
         val url = extractThumbnail(thumbObj)
@@ -812,7 +812,7 @@ class InnerTubeRepository @Inject constructor(
         return@withContext tracks
     }
 
-    private fun extractVideoIdFromItem(itemObj: JSONObject): String {
+    internal fun extractVideoIdFromItem(itemObj: JSONObject): String {
         val fromPlaylistItem = itemObj.optJSONObject("playlistItemData")?.optString("videoId", "")
         if (!fromPlaylistItem.isNullOrBlank()) return fromPlaylistItem
 
@@ -858,7 +858,7 @@ class InnerTubeRepository @Inject constructor(
         return ""
     }
 
-    private fun extractText(jsonObj: JSONObject?): String {
+    internal fun extractText(jsonObj: JSONObject?): String {
         if (jsonObj == null) return ""
         val runs = jsonObj.optJSONArray("runs")
         if (runs != null && runs.length() > 0) {
@@ -871,7 +871,7 @@ class InnerTubeRepository @Inject constructor(
         return jsonObj.optString("simpleText", "")
     }
 
-    private fun extractThumbnail(thumbObj: JSONObject?): String {
+    internal fun extractThumbnail(thumbObj: JSONObject?): String {
         if (thumbObj == null) return ""
         val thumbnails = thumbObj.optJSONObject("musicThumbnailRenderer")
             ?.optJSONObject("thumbnail")

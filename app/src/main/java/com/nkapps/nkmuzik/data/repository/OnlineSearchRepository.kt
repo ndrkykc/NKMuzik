@@ -155,7 +155,7 @@ class OnlineSearchRepositoryImpl @Inject constructor(
         return true
     }
 
-    private fun formatDuration(seconds: Long): String {
+    internal fun formatDuration(seconds: Long): String {
         if (seconds <= 0) return "0:00"
         val m = seconds / 60
         val s = seconds % 60

@@ -1,0 +1,153 @@
+package com.nkapps.nkmuzik.data.repository
+
+import okhttp3.OkHttpClient
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+class InnerTubeParsingTest {
+
+    private lateinit var repository: InnerTubeRepository
+
+    @Before
+    fun setUp() {
+        repository = InnerTubeRepository(
+            onlineSearchRepository = OnlineSearchRepositoryImpl(preferences = null),
+            baseOkHttpClient = OkHttpClient()
+        )
+    }
+
+    @Test
+    fun `extractText concatenates runs array`() {
+        val json = JSONObject("""{"runs":[{"text":"Tarkan"},{"text":" • "},{"text":"Kuzu Kuzu"}]}""")
+        assertEquals("Tarkan • Kuzu Kuzu", repository.extractText(json))
+    }
+
+    @Test
+    fun `extractText falls back to simpleText and handles null`() {
+        val simple = JSONObject("""{"simpleText":"Albümler"}""")
+        assertEquals("Albümler", repository.extractText(simple))
+        assertEquals("", repository.extractText(null))
+        assertEquals("", repository.extractText(JSONObject("{}")))
+    }
+
+    @Test
+    fun `extractVideoIdFromItem resolves playlistItemData first`() {
+        val item = JSONObject("""{"playlistItemData":{"videoId":"dQw4w9WgXcQ"}}""")
+        assertEquals("dQw4w9WgXcQ", repository.extractVideoIdFromItem(item))
+    }
+
+    @Test
+    fun `extractVideoIdFromItem resolves overlay watchEndpoint`() {
+        val item = JSONObject(
+            """
+            {
+              "overlay": {
+                "musicItemHoverOverlayRenderer": {
+                  "content": {
+                    "musicPlayButtonRenderer": {
+                      "playNavigationEndpoint": {
+                        "watchEndpoint": { "videoId": "abcDEF12345" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+            """.trimIndent()
+        )
+        assertEquals("abcDEF12345", repository.extractVideoIdFromItem(item))
+    }
+
+    @Test
+    fun `extractVideoIdFromItem resolves menu queueTarget and flexColumns fallback`() {
+        val fromMenu = JSONObject(
+            """
+            {
+              "menu": {
+                "menuRenderer": {
+                  "items": [
+                    {
+                      "menuServiceItemRenderer": {
+                        "serviceEndpoint": {
+                          "queueAddEndpoint": {
+                            "queueTarget": { "videoId": "menuVid1234" }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+            """.trimIndent()
+        )
+        assertEquals("menuVid1234", repository.extractVideoIdFromItem(fromMenu))
+
+        val fromFlex = JSONObject(
+            """
+            {
+              "flexColumns": [
+                {
+                  "musicResponsiveListItemFlexColumnRenderer": {
+                    "text": {
+                      "runs": [
+                        {
+                          "text": "Song",
+                          "navigationEndpoint": {
+                            "watchEndpoint": { "videoId": "flexVid9876" }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+            """.trimIndent()
+        )
+        assertEquals("flexVid9876", repository.extractVideoIdFromItem(fromFlex))
+        assertEquals("", repository.extractVideoIdFromItem(JSONObject("{}")))
+    }
+
+    @Test
+    fun `extractThumbnail picks widest thumbnail from musicThumbnailRenderer`() {
+        val thumbObj = JSONObject(
+            """
+            {
+              "musicThumbnailRenderer": {
+                "thumbnail": {
+                  "thumbnails": [
+                    {"url": "https://lh3.googleusercontent.com/small", "width": 60},
+                    {"url": "https://lh3.googleusercontent.com/large", "width": 544},
+                    {"url": "https://lh3.googleusercontent.com/medium", "width": 226}
+                  ]
+                }
+              }
+            }
+            """.trimIndent()
+        )
+        assertEquals("https://lh3.googleusercontent.com/large", repository.extractThumbnail(thumbObj))
+        assertEquals("", repository.extractThumbnail(null))
+    }
+
+    @Test
+    fun `extractThumbnailFromItem falls back to thumbnailStack`() {
+        val item = JSONObject(
+            """
+            {
+              "thumbnailStack": {
+                "thumbnails": [
+                  {"url": "https://lh3.googleusercontent.com/first=w120-h120"},
+                  {"url": "https://lh3.googleusercontent.com/best=w226-h226"}
+                ]
+              }
+            }
+            """.trimIndent()
+        )
+        val result = repository.extractThumbnailFromItem(item)
+        assertTrue(result.contains("lh3.googleusercontent.com/best"))
+    }
+}
