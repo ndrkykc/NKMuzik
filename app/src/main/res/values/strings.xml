@@ -428,4 +428,19 @@
     <string name="pro_search_artist_card">Arama Sanatçı Öneri Kartı</string>
     <string name="track_info_audio_quality">Ses Kalitesi</string>
 
+    <!-- Pro Onboarding Dialog Strings -->
+    <string name="onboarding_mode_prompt">NK Müzik uygulamasını hangi görünüm modu ile kullanmak istersiniz?</string>
+    <string name="onboarding_theme_title">Tema Seçimi</string>
+    <string name="onboarding_theme_subtitle">Renkleri aşağıdaki medya oynatıcı kartı üzerinde deneyimleyebilirsiniz.</string>
+    <string name="onboarding_home_layout_title">Ana Sayfa Düzeni</string>
+    <string name="onboarding_home_layout_subtitle">Ana sayfanızda kullanmak istediğiniz görünümü seçin.</string>
+    <string name="onboarding_online_layout_title">Çevrim İçi Akıllı Keşif ve Mix\'ler</string>
+    <string name="onboarding_online_layout_desc">Sana özel şarkı mix\'leri, sanatçı radyoları ve günlük keşif listeleri dinamik olarak yüklenir.</string>
+    <string name="onboarding_offline_layout_desc">Çevrim içi veri yüklemesi yapılmaz, yalnızca cihazınızdaki müzikler gösterilir.</string>
+    <string name="onboarding_artists_title">Sevdiğiniz Sanatçılar</string>
+    <string name="onboarding_artists_subtitle">Lütfen en az 3 sanatçı seçin (%1$d/3)</string>
+    <string name="onboarding_artists_search_placeholder">Sanatçı ara... (ör. Müslüm, Dua Lipa, Sefo)</string>
+    <string name="onboarding_genres_title">Sevdiğiniz Müzik Türleri</string>
+    <string name="onboarding_genres_subtitle">Lütfen en az 3 tür seçin (%1$d/3)</string>
+
 </resources>

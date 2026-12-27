@@ -428,4 +428,19 @@
     <string name="pro_search_artist_card">Search Artist Suggestion Card</string>
     <string name="track_info_audio_quality">Audio Quality</string>
 
+    <!-- Pro Onboarding Dialog Strings -->
+    <string name="onboarding_mode_prompt">Which interface mode would you like to use for NK Music?</string>
+    <string name="onboarding_theme_title">Theme Selection</string>
+    <string name="onboarding_theme_subtitle">Preview colors live on the media player card below.</string>
+    <string name="onboarding_home_layout_title">Home Screen Layout</string>
+    <string name="onboarding_home_layout_subtitle">Choose the layout you prefer for your home screen.</string>
+    <string name="onboarding_online_layout_title">Online Smart Discovery &amp; Mixes</string>
+    <string name="onboarding_online_layout_desc">Personalized song mixes, artist radios, and daily discovery lists load dynamically.</string>
+    <string name="onboarding_offline_layout_desc">No online data is loaded; only music stored on your device is shown.</string>
+    <string name="onboarding_artists_title">Your Favorite Artists</string>
+    <string name="onboarding_artists_subtitle">Please select at least 3 artists (%1$d/3)</string>
+    <string name="onboarding_artists_search_placeholder">Search artist... (e.g. Dua Lipa, The Weeknd)</string>
+    <string name="onboarding_genres_title">Your Favorite Genres</string>
+    <string name="onboarding_genres_subtitle">Please select at least 3 genres (%1$d/3)</string>
+
 </resources>

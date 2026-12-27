@@ -338,7 +338,7 @@ fun Step0ModeSelectionView(
             )
 
             Text(
-                text = "NK Müzik uygulamasını hangi görünüm modu ile kullanmak istersiniz?",
+                text = androidx.compose.ui.res.stringResource(com.nkapps.nkmuzik.R.string.onboarding_mode_prompt),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -701,14 +701,14 @@ private fun Step1ThemeView(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "Tema Seçimi",
+                text = androidx.compose.ui.res.stringResource(com.nkapps.nkmuzik.R.string.onboarding_theme_title),
                 style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onBackground
             )
 
             Text(
-                text = "Renkleri aşağıdaki medya oynatıcı kartı üzerinde deneyimleyebilirsiniz.",
+                text = androidx.compose.ui.res.stringResource(com.nkapps.nkmuzik.R.string.onboarding_theme_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -851,14 +851,14 @@ private fun Step2HomeLayoutView(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = "Ana Sayfa Düzeni",
+            text = androidx.compose.ui.res.stringResource(com.nkapps.nkmuzik.R.string.onboarding_home_layout_title),
             style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onBackground
         )
 
         Text(
-            text = "Ana sayfanızda kullanmak istediğiniz görünümü seçin.",
+            text = androidx.compose.ui.res.stringResource(com.nkapps.nkmuzik.R.string.onboarding_home_layout_subtitle),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -892,7 +892,7 @@ private fun Step2HomeLayoutView(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Çevrim İçi Akıllı Keşif ve Mix'ler",
+                        text = androidx.compose.ui.res.stringResource(com.nkapps.nkmuzik.R.string.onboarding_online_layout_title),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -901,7 +901,7 @@ private fun Step2HomeLayoutView(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "Sana özel şarkı mix'leri, sanatçı radyoları ve günlük keşif listeleri dinamik olarak yüklenir.",
+                    text = androidx.compose.ui.res.stringResource(com.nkapps.nkmuzik.R.string.onboarding_online_layout_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 40.dp)
@@ -947,7 +947,7 @@ private fun Step2HomeLayoutView(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "Çevrim içi veri yüklemesi yapılmaz, yalnızca cihazınızdaki müzikler gösterilir.",
+                    text = androidx.compose.ui.res.stringResource(com.nkapps.nkmuzik.R.string.onboarding_offline_layout_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 40.dp)
@@ -1106,14 +1106,14 @@ private fun Step3ArtistsView(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = "Sevdiğiniz Sanatçılar",
+            text = androidx.compose.ui.res.stringResource(com.nkapps.nkmuzik.R.string.onboarding_artists_title),
             style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onBackground
         )
 
         Text(
-            text = "Lütfen en az 3 sanatçı seçin (${selectedArtists.size}/3)",
+            text = androidx.compose.ui.res.stringResource(com.nkapps.nkmuzik.R.string.onboarding_artists_subtitle, selectedArtists.size),
             style = MaterialTheme.typography.bodyMedium,
             color = if (isValid) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -1124,7 +1124,7 @@ private fun Step3ArtistsView(
         OutlinedTextField(
             value = searchQuery,
             onValueChange = { searchQuery = it },
-            placeholder = { Text("Sanatçı ara... (ör. Müslüm, Dua Lipa, Sefo)", fontSize = 13.sp) },
+            placeholder = { Text(androidx.compose.ui.res.stringResource(com.nkapps.nkmuzik.R.string.onboarding_artists_search_placeholder), fontSize = 13.sp) },
             leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(20.dp)) },
             trailingIcon = {
                 if (isSearchingOnline) {
@@ -1250,14 +1250,14 @@ private fun Step4GenresView(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = "Sevdiğiniz Müzik Türleri",
+            text = androidx.compose.ui.res.stringResource(com.nkapps.nkmuzik.R.string.onboarding_genres_title),
             style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onBackground
         )
 
         Text(
-            text = "Lütfen en az 3 tür seçin (${selectedGenres.size}/3)",
+            text = androidx.compose.ui.res.stringResource(com.nkapps.nkmuzik.R.string.onboarding_genres_subtitle, selectedGenres.size),
             style = MaterialTheme.typography.bodyMedium,
             color = if (isValid) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

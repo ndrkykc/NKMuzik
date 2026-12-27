@@ -180,7 +180,7 @@ class SearchViewModel @Inject constructor(
                             if (heroData != null && heroData.imageUrl.isNotBlank()) {
                                 currentMap[artistName] = heroData.imageUrl
                             }
-                        } catch (_: Exception) {}
+                        } catch (e: Exception) { if (com.nkapps.nkmuzik.BuildConfig.DEBUG) android.util.Log.w("SearchViewModel", "Ignored exception: ${e.message}", e) }
                     }
                     _favoriteArtistImages.value = currentMap.toMap()
                 }
@@ -427,7 +427,7 @@ class SearchViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 themePreferences.saveLastActiveMixData(encodeMixDetailData(mix))
-            } catch (_: Exception) {}
+            } catch (e: Exception) { if (com.nkapps.nkmuzik.BuildConfig.DEBUG) android.util.Log.w("SearchViewModel", "Ignored exception: ${e.message}", e) }
         }
     }
 
@@ -461,7 +461,7 @@ class SearchViewModel @Inject constructor(
                         try {
                             val radioTracks = searchRepository.fetchPlaylistTracks("RD${track.videoId}")
                             collected.addAll(radioTracks)
-                        } catch (_: Exception) {}
+                        } catch (e: Exception) { if (com.nkapps.nkmuzik.BuildConfig.DEBUG) android.util.Log.w("SearchViewModel", "Ignored exception: ${e.message}", e) }
                     }
 
                     // 2. Fallback: Similar tracks search by artist + title (works for local tracks too)
@@ -473,7 +473,7 @@ class SearchViewModel @Inject constructor(
                         try {
                             val similar = searchRepository.searchOnline(primaryQuery, enableFilter = true).first()
                             collected.addAll(similar)
-                        } catch (_: Exception) {}
+                        } catch (e: Exception) { if (com.nkapps.nkmuzik.BuildConfig.DEBUG) android.util.Log.w("SearchViewModel", "Ignored exception: ${e.message}", e) }
                     }
 
                     // 3. Secondary fallback: Artist top songs if still short
@@ -481,7 +481,7 @@ class SearchViewModel @Inject constructor(
                         try {
                             val artistSongs = searchRepository.searchOnline("${parsed.artist} şarkıları", enableFilter = true).first()
                             collected.addAll(artistSongs)
-                        } catch (_: Exception) {}
+                        } catch (e: Exception) { if (com.nkapps.nkmuzik.BuildConfig.DEBUG) android.util.Log.w("SearchViewModel", "Ignored exception: ${e.message}", e) }
                     }
 
                     val seenIds = mutableSetOf<String>()
@@ -601,7 +601,7 @@ class SearchViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 themePreferences.saveLastActiveMixData(encodeMixDetailData(mix))
-            } catch (_: Exception) {}
+            } catch (e: Exception) { if (com.nkapps.nkmuzik.BuildConfig.DEBUG) android.util.Log.w("SearchViewModel", "Ignored exception: ${e.message}", e) }
         }
         playStreamQueue(mix.tracks, startIndex, isFromMix = true, openFullPlayer = false)
     }
@@ -840,7 +840,7 @@ class SearchViewModel @Inject constructor(
                                         )
                                     }
                                 }
-                            } catch (_: Exception) {}
+                            } catch (e: Exception) { if (com.nkapps.nkmuzik.BuildConfig.DEBUG) android.util.Log.w("SearchViewModel", "Ignored exception: ${e.message}", e) }
                         }
                         newSeedSections
                     }
@@ -869,7 +869,7 @@ class SearchViewModel @Inject constructor(
                                         )
                                     )
                                 }
-                            } catch (_: Exception) {}
+                            } catch (e: Exception) { if (com.nkapps.nkmuzik.BuildConfig.DEBUG) android.util.Log.w("SearchViewModel", "Ignored exception: ${e.message}", e) }
                         }
                         newRadioSections
                     }
@@ -895,7 +895,7 @@ class SearchViewModel @Inject constructor(
                                         )
                                     )
                                 }
-                            } catch (_: Exception) {}
+                            } catch (e: Exception) { if (com.nkapps.nkmuzik.BuildConfig.DEBUG) android.util.Log.w("SearchViewModel", "Ignored exception: ${e.message}", e) }
                         }
                         newArtistMixes
                     }
@@ -1010,7 +1010,7 @@ class SearchViewModel @Inject constructor(
                 launch {
                     try {
                         _artistHeroCardData.value = innerTubeRepository.fetchDeezerArtistHeroCard(targetArtist)
-                    } catch (_: Exception) {}
+                    } catch (e: Exception) { if (com.nkapps.nkmuzik.BuildConfig.DEBUG) android.util.Log.w("SearchViewModel", "Ignored exception: ${e.message}", e) }
                 }
 
                 val (songQuery, playlistQuery, fallbackSongQuery, albumCategory) = arrayOf(
@@ -1808,7 +1808,7 @@ class SearchViewModel @Inject constructor(
                                     urlToPlay = fbRes.getOrNull()?.audioUrl
                                 }
                             }
-                        } catch (_: Exception) {}
+                        } catch (e: Exception) { if (com.nkapps.nkmuzik.BuildConfig.DEBUG) android.util.Log.w("SearchViewModel", "Ignored exception: ${e.message}", e) }
 
                         if (!urlToPlay.isNullOrBlank()) {
                             mediaController?.let { controller ->
@@ -1868,7 +1868,7 @@ class SearchViewModel @Inject constructor(
                         activeMixData = restoredMix
                     }
                 }
-            } catch (_: Exception) {}
+            } catch (e: Exception) { if (com.nkapps.nkmuzik.BuildConfig.DEBUG) android.util.Log.w("SearchViewModel", "Ignored exception: ${e.message}", e) }
             try {
                 val cachedData = themePreferences.cachedHomeData.first()
                 if (cachedData.seedRaw.isNotBlank()) {
@@ -1887,7 +1887,7 @@ class SearchViewModel @Inject constructor(
                     val decodedMoods = decodeMoodSectionsMap(cachedData.moodSectionsRaw)
                     _moodMap.value = decodedMoods
                 }
-            } catch (_: Exception) {}
+            } catch (e: Exception) { if (com.nkapps.nkmuzik.BuildConfig.DEBUG) android.util.Log.w("SearchViewModel", "Ignored exception: ${e.message}", e) }
             if (themePreferences.isFirstLaunchModeSelected.first()) {
                 loadGreatestHitsContent()
             }
@@ -2012,7 +2012,7 @@ class SearchViewModel @Inject constructor(
                                             val seconds = totalSeconds % 60
                                             durationStr = String.format(Locale.getDefault(), "%d:%02d", minutes, seconds)
                                         }
-                                    } catch (_: Exception) {}
+                                    } catch (e: Exception) { if (com.nkapps.nkmuzik.BuildConfig.DEBUG) android.util.Log.w("SearchViewModel", "Ignored exception: ${e.message}", e) }
 
                                     val artworkUriStr = ArtworkUtils.extractEmbeddedArtwork(context, file.absolutePath)?.toString()
                                         ?: ArtworkUtils.findArtworkForTrack(context, file.nameWithoutExtension)?.toString()
@@ -2142,7 +2142,7 @@ class SearchViewModel @Inject constructor(
                 val seconds = totalSeconds % 60
                 durationStr = String.format(Locale.getDefault(), "%d:%02d", minutes, seconds)
             }
-        } catch (_: Exception) {}
+        } catch (e: Exception) { if (com.nkapps.nkmuzik.BuildConfig.DEBUG) android.util.Log.w("SearchViewModel", "Ignored exception: ${e.message}", e) }
 
         val artworkUriStr = ArtworkUtils.extractEmbeddedArtwork(context, actualFile.absolutePath)?.toString()
             ?: ArtworkUtils.findArtworkForTrack(context, actualFile.nameWithoutExtension)?.toString()
@@ -2879,7 +2879,7 @@ class SearchViewModel @Inject constructor(
                         }
                     }
                 }
-            } catch (_: Exception) {}
+            } catch (e: Exception) { if (com.nkapps.nkmuzik.BuildConfig.DEBUG) android.util.Log.w("SearchViewModel", "Ignored exception: ${e.message}", e) }
         }
         
         if (actualPath.isNullOrBlank()) {
@@ -3032,7 +3032,7 @@ class SearchViewModel @Inject constructor(
         if (!isFromMix) {
             activeMixData = null
             viewModelScope.launch {
-                try { themePreferences.saveLastActiveMixData("") } catch (_: Exception) {}
+                try { themePreferences.saveLastActiveMixData("") } catch (e: Exception) { if (com.nkapps.nkmuzik.BuildConfig.DEBUG) android.util.Log.w("SearchViewModel", "Ignored exception: ${e.message}", e) }
             }
         }
 
@@ -3697,7 +3697,7 @@ class SearchViewModel @Inject constructor(
             } else {
                 activeMixData = null
                 viewModelScope.launch {
-                    try { themePreferences.saveLastActiveMixData("") } catch (_: Exception) {}
+                    try { themePreferences.saveLastActiveMixData("") } catch (e: Exception) { if (com.nkapps.nkmuzik.BuildConfig.DEBUG) android.util.Log.w("SearchViewModel", "Ignored exception: ${e.message}", e) }
                 }
             }
         }
@@ -3721,7 +3721,7 @@ class SearchViewModel @Inject constructor(
                             streamUrl = fbStreamRes.getOrNull()?.audioUrl
                         }
                     }
-                } catch (_: Exception) {}
+                } catch (e: Exception) { if (com.nkapps.nkmuzik.BuildConfig.DEBUG) android.util.Log.w("SearchViewModel", "Ignored exception: ${e.message}", e) }
 
                 val startMediaItem = buildMediaItemForTrackFast(restoredTrack, streamUrl)
                 controller.setMediaItems(listOf(startMediaItem), 0, startPosition)
