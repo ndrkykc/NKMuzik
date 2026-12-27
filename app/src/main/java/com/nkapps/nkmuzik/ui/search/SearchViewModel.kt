@@ -1420,6 +1420,25 @@ class SearchViewModel @Inject constructor(
     val rememberSearchHistory: StateFlow<Boolean> = themePreferences.rememberSearchHistory
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
+    val isSearchDurationFilterEnabled: StateFlow<Boolean> = themePreferences.isSearchDurationFilterEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val minTrackDurationSeconds: StateFlow<Int> = themePreferences.minTrackDurationSeconds
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
+    fun setSearchDurationFilterEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            themePreferences.setSearchDurationFilterEnabled(enabled)
+        }
+    }
+
+    fun setMinTrackDurationSeconds(seconds: Int) {
+        viewModelScope.launch {
+            themePreferences.setMinTrackDurationSeconds(seconds)
+            loadLocalTracks()
+        }
+    }
+
     val searchHistory: StateFlow<List<String>> = themePreferences.searchHistory
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 

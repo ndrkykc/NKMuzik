@@ -84,9 +84,6 @@ fun AdvancedSettingsScreen(
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val isCoverDynamicColorEnabled by viewModel.isCoverDynamicColorEnabled.collectAsStateWithLifecycle()
     val dynamicColor by viewModel.dynamicColor.collectAsStateWithLifecycle()
-    val rememberSearchHistory by viewModel.rememberSearchHistory.collectAsStateWithLifecycle()
-    val isSearchDurationFilterEnabled by viewModel.isSearchDurationFilterEnabled.collectAsStateWithLifecycle()
-    val minTrackDurationSeconds by viewModel.minTrackDurationSeconds.collectAsStateWithLifecycle()
     val excludedFolders by viewModel.excludedFolders.collectAsStateWithLifecycle()
     val availableAudioFolders by viewModel.availableAudioFolders.collectAsStateWithLifecycle()
     val historyClearedMsg = stringResource(R.string.search_history_cleared)
@@ -95,7 +92,6 @@ fun AdvancedSettingsScreen(
     val backupImportErrorMsg = stringResource(R.string.backup_import_error)
 
     var showThemeDialog by remember { mutableStateOf(false) }
-    var showMinDurationDialog by remember { mutableStateOf(false) }
     var showExcludedFoldersDialog by remember { mutableStateOf(false) }
     var importSummaryDialog by remember { mutableStateOf<com.nkapps.nkmuzik.data.backup.BackupImportSummary?>(null) }
 
@@ -400,154 +396,7 @@ fun AdvancedSettingsScreen(
                 }
             }
 
-            // 5. ARAMA GEÇMİŞİNİ KAYDET
-            Surface(
-                shape = MaterialTheme.shapes.medium,
-                color = cardBackgroundColor,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            viewModel.setRememberSearchHistory(!rememberSearchHistory)
-                        }
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.History,
-                            contentDescription = null,
-                            tint = cardIconTint,
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Spacer(modifier = Modifier.width(16.dp))
-                        Column {
-                            Text(
-                                text = stringResource(R.string.remember_search_history),
-                                style = settingTitleStyle
-                            )
-                            Text(
-                                text = if (rememberSearchHistory) stringResource(R.string.setting_enabled) else stringResource(R.string.setting_disabled),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                    Switch(
-                        checked = rememberSearchHistory,
-                        onCheckedChange = { isChecked ->
-                            viewModel.setRememberSearchHistory(isChecked)
-                        },
-                        colors = switchColors
-                    )
-                }
-            }
-
-            // 6. ARAMA SÜRE & İÇERİK FİLTRESİ (Standart KAPALI)
-            Surface(
-                shape = MaterialTheme.shapes.medium,
-                color = cardBackgroundColor,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { viewModel.setSearchDurationFilterEnabled(!isSearchDurationFilterEnabled) }
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.FilterAlt,
-                            contentDescription = null,
-                            tint = cardIconTint,
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Spacer(modifier = Modifier.width(16.dp))
-                        Column {
-                            Text(
-                                text = stringResource(R.string.search_duration_filter_setting),
-                                style = settingTitleStyle
-                            )
-                            Text(
-                                text = if (isSearchDurationFilterEnabled) stringResource(R.string.search_duration_filter_enabled) else stringResource(R.string.search_duration_filter_disabled),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                    Switch(
-                        checked = isSearchDurationFilterEnabled,
-                        onCheckedChange = { isChecked ->
-                            viewModel.setSearchDurationFilterEnabled(isChecked)
-                        },
-                        colors = switchColors
-                    )
-                }
-            }
-
-
-
-            // 5A-1. KÜTÜPHANE MİNİMUM SÜRE FİLTRESİ
-            Surface(
-                shape = MaterialTheme.shapes.medium,
-                color = cardBackgroundColor,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { showMinDurationDialog = true }
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Timer,
-                            contentDescription = null,
-                            tint = cardIconTint,
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Spacer(modifier = Modifier.width(16.dp))
-                        Column {
-                            Text(
-                                text = stringResource(R.string.library_min_duration_title),
-                                style = settingTitleStyle
-                            )
-                            val durationLabel = if (minTrackDurationSeconds <= 0) {
-                                stringResource(R.string.library_min_duration_off)
-                            } else {
-                                stringResource(R.string.library_min_duration_seconds, minTrackDurationSeconds)
-                            }
-                            Text(
-                                text = durationLabel,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                    Icon(
-                        imageVector = Icons.Rounded.ChevronRight,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
+            // (Arama geçmişi, süre/içerik filtresi ve kısa ses gizleme ayarları Ara & YT Online ekranlarına taşındı)
 
             // 5A-2. HARİÇ TUTULAN KLASÖRLER
             Surface(
@@ -700,40 +549,6 @@ fun AdvancedSettingsScreen(
                 }
             }
 
-            // 6. ARAMA GEÇMİŞİNİ TEMİZLE
-            Surface(
-                shape = MaterialTheme.shapes.medium,
-                color = cardBackgroundColor,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        viewModel.clearSearchHistory()
-                        Toast.makeText(context, historyClearedMsg, Toast.LENGTH_SHORT).show()
-                    }
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Rounded.DeleteOutline,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Spacer(modifier = Modifier.width(16.dp))
-                        Text(
-                            text = stringResource(R.string.clear_search_history_setting),
-                            style = settingTitleStyle,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-                }
-            }
         }
     }
 
@@ -781,53 +596,6 @@ fun AdvancedSettingsScreen(
             confirmButton = {},
             dismissButton = {
                 TextButton(onClick = { showThemeDialog = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            }
-        )
-    }
-
-    if (showMinDurationDialog) {
-        val options = listOf(0, 15, 30, 60)
-        AlertDialog(
-            onDismissRequest = { showMinDurationDialog = false },
-            title = { Text(stringResource(R.string.library_min_duration_title)) },
-            text = {
-                Column {
-                    options.forEach { sec ->
-                        val label = if (sec == 0) {
-                            stringResource(R.string.library_min_duration_off)
-                        } else {
-                            stringResource(R.string.library_min_duration_seconds, sec)
-                        }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .selectable(
-                                    selected = (minTrackDurationSeconds == sec),
-                                    onClick = {
-                                        viewModel.setMinTrackDurationSeconds(sec)
-                                        showMinDurationDialog = false
-                                    },
-                                    role = Role.RadioButton
-                                )
-                                .padding(vertical = 10.dp, horizontal = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            RadioButton(
-                                selected = (minTrackDurationSeconds == sec),
-                                onClick = null,
-                                colors = RadioButtonDefaults.colors(selectedColor = MysticGoldMat)
-                            )
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Text(text = label, style = MaterialTheme.typography.bodyLarge)
-                        }
-                    }
-                }
-            },
-            confirmButton = {},
-            dismissButton = {
-                TextButton(onClick = { showMinDurationDialog = false }) {
                     Text(stringResource(R.string.cancel))
                 }
             }

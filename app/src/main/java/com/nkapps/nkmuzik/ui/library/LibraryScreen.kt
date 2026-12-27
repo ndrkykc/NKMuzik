@@ -10,9 +10,11 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
@@ -105,6 +107,7 @@ import com.nkapps.nkmuzik.ui.common.TrackInfoDialog
 import com.nkapps.nkmuzik.ui.home.components.*
 import com.nkapps.nkmuzik.ui.search.OnlineSearchScreen
 import com.nkapps.nkmuzik.ui.search.SearchViewModel
+import com.nkapps.nkmuzik.ui.search.swipeUpToOpenSearchSettings
 import com.nkapps.nkmuzik.ui.search.matchesSearchQuery
 import com.nkapps.nkmuzik.ui.theme.MysticGoldMat
 import com.nkapps.nkmuzik.utils.ArtworkUtils
@@ -190,6 +193,7 @@ fun LibraryScreen(
     var selectedTab by remember { mutableIntStateOf(0) }
     var searchQuery by remember { mutableStateOf("") }
     var isSearchActive by remember { mutableStateOf(false) }
+    var showSearchFilterSheet by remember { mutableStateOf(false) }
     var searchBarHeightPx by remember { mutableIntStateOf(0) }
 
     val speechLauncher = rememberLauncherForActivityResult(
@@ -1394,6 +1398,19 @@ fun LibraryScreen(
                         }
                     }
                     "online" -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .swipeUpToOpenSearchSettings(
+                                    enabled = !isKolayAppMode && !showSearchFilterSheet,
+                                    onOpen = {
+                                        searchViewModel.dismissSuggestions()
+                                        focusManager.clearFocus()
+                                        keyboardController?.hide()
+                                        showSearchFilterSheet = true
+                                    }
+                                )
+                        ) {
                         if (isSearchingOnline || uiState is SearchUiState.Loading) {
                             Box(
                                 modifier = Modifier.fillMaxSize(),
@@ -1447,6 +1464,16 @@ fun LibraryScreen(
                         } else {
                             if (rememberSearchHistory && searchHistory.isNotEmpty()) {
                                 Column(modifier = Modifier.fillMaxSize()) {
+                                    AnimatedVisibility(
+                                        visible = !isKolayAppMode && searchQuery.isBlank(),
+                                        enter = fadeIn(tween(260)) + expandVertically(tween(260)),
+                                        exit = fadeOut(tween(240)) + shrinkVertically(tween(240))
+                                    ) {
+                                        com.nkapps.nkmuzik.ui.search.PullUpSearchSettingsHint(
+                                            onOpenSettings = { showSearchFilterSheet = true },
+                                            modifier = Modifier.padding(top = 6.dp, bottom = 6.dp)
+                                        )
+                                    }
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -1506,11 +1533,27 @@ fun LibraryScreen(
                                     }
                                 }
                             } else {
-                                HomeScreenEmptyState(
-                                    text = stringResource(R.string.search_music_placeholder),
-                                    icon = ShortHandleSearchIcon
-                                )
+                                Column(modifier = Modifier.fillMaxSize()) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .weight(1f),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        HomeScreenEmptyState(
+                                            text = stringResource(R.string.search_music_placeholder),
+                                            icon = ShortHandleSearchIcon
+                                        )
+                                    }
+                                    if (!isKolayAppMode && searchQuery.isBlank()) {
+                                        com.nkapps.nkmuzik.ui.search.PullUpSearchSettingsHint(
+                                            onOpenSettings = { showSearchFilterSheet = true },
+                                            modifier = Modifier.padding(bottom = 16.dp)
+                                        )
+                                    }
+                                }
                             }
+                        }
                         }
                     }
                 }
@@ -1569,6 +1612,13 @@ fun LibraryScreen(
                         Text(stringResource(R.string.cancel))
                     }
                 }
+            )
+        }
+
+        if (showSearchFilterSheet) {
+            com.nkapps.nkmuzik.ui.search.SearchFilterSettingsSheet(
+                viewModel = searchViewModel,
+                onDismiss = { showSearchFilterSheet = false }
             )
         }
 

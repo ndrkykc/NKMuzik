@@ -2,6 +2,12 @@ package com.nkapps.nkmuzik.ui.search
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -19,7 +25,6 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import com.nkapps.nkmuzik.data.preferences.AppUsageMode
 import androidx.compose.material.icons.rounded.Check
@@ -71,6 +76,7 @@ import com.nkapps.nkmuzik.R
 import coil.compose.AsyncImage
 import com.nkapps.nkmuzik.data.model.OnlineSearchResultDto
 import com.nkapps.nkmuzik.downloader.DownloadStatus
+import com.nkapps.nkmuzik.ui.common.ShortHandleSearchIcon
 import com.nkapps.nkmuzik.ui.library.AddToPlaylistDialog
 import android.widget.Toast
 import com.nkapps.nkmuzik.utils.ArtworkUtils
@@ -97,8 +103,11 @@ fun OnlineSearchScreen(
     val isOnlineSearchSource by viewModel.isOnlineSearchSource.collectAsStateWithLifecycle()
     val searchHistory by viewModel.searchHistory.collectAsStateWithLifecycle()
     val rememberSearchHistory by viewModel.rememberSearchHistory.collectAsStateWithLifecycle()
+    val currentUsageMode by viewModel.usageMode.collectAsStateWithLifecycle()
+    val isProMode = currentUsageMode == AppUsageMode.PRO
 
     var trackToAddToPlaylist by remember { mutableStateOf<OnlineSearchResultDto?>(null) }
+    var showSearchFilterSheet by remember { mutableStateOf(false) }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -173,6 +182,15 @@ fun OnlineSearchScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
                 .statusBarsPadding()
+                .swipeUpToOpenSearchSettings(
+                    enabled = isProMode && !showSearchFilterSheet,
+                    onOpen = {
+                        viewModel.dismissSuggestions()
+                        focusManager.clearFocus()
+                        keyboardController?.hide()
+                        showSearchFilterSheet = true
+                    }
+                )
                 .pointerInput(Unit) {
                     detectTapGestures(onTap = {
                         viewModel.dismissSuggestions()
@@ -209,7 +227,12 @@ fun OnlineSearchScreen(
                                 Text(stringResource(R.string.search_hint_all))
                             }
                         },
-                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = ShortHandleSearchIcon,
+                                contentDescription = null
+                            )
+                        },
                         trailingIcon = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 if (searchQuery.isNotEmpty()) {
@@ -293,7 +316,7 @@ fun OnlineSearchScreen(
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Icon(
-                                                Icons.Default.Search,
+                                                imageVector = ShortHandleSearchIcon,
                                                 contentDescription = null,
                                                 modifier = Modifier.size(16.dp),
                                                 tint = MaterialTheme.colorScheme.outline
@@ -331,6 +354,16 @@ fun OnlineSearchScreen(
                                         .fillMaxWidth()
                                         .padding(horizontal = 4.dp)
                                 ) {
+                                    AnimatedVisibility(
+                                        visible = isProMode && searchQuery.isBlank(),
+                                        enter = fadeIn(tween(260)) + expandVertically(tween(260)),
+                                        exit = fadeOut(tween(240)) + shrinkVertically(tween(240))
+                                    ) {
+                                        PullUpSearchSettingsHint(
+                                            onOpenSettings = { showSearchFilterSheet = true },
+                                            modifier = Modifier.padding(bottom = 10.dp)
+                                        )
+                                    }
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -414,19 +447,35 @@ fun OnlineSearchScreen(
                                     }
                                 }
                             } else {
-                                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Icon(
-                                            Icons.Default.Search,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(64.dp),
-                                            tint = MaterialTheme.colorScheme.outline
-                                        )
-                                        Spacer(modifier = Modifier.height(16.dp))
-                                        Text(
-                                            stringResource(R.string.online_search_idle_prompt),
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            color = MaterialTheme.colorScheme.outline
+                                Column(
+                                    modifier = Modifier.fillMaxSize(),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .weight(1f),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Icon(
+                                                imageVector = ShortHandleSearchIcon,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(64.dp),
+                                                tint = MaterialTheme.colorScheme.outline
+                                            )
+                                            Spacer(modifier = Modifier.height(16.dp))
+                                            Text(
+                                                stringResource(R.string.online_search_idle_prompt),
+                                                style = MaterialTheme.typography.bodyLarge,
+                                                color = MaterialTheme.colorScheme.outline
+                                            )
+                                        }
+                                    }
+                                    if (isProMode && searchQuery.isBlank()) {
+                                        PullUpSearchSettingsHint(
+                                            onOpenSettings = { showSearchFilterSheet = true },
+                                            modifier = Modifier.padding(bottom = 16.dp)
                                         )
                                     }
                                 }
@@ -632,6 +681,13 @@ fun OnlineSearchScreen(
             }
         }
     }
+
+        if (showSearchFilterSheet) {
+            SearchFilterSettingsSheet(
+                viewModel = viewModel,
+                onDismiss = { showSearchFilterSheet = false }
+            )
+        }
 
         selectedTrack?.let { track ->
             MediaActionBottomSheet(

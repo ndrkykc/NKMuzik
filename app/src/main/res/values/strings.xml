@@ -446,4 +446,11 @@
     <string name="onboarding_genres_title">Sevdiğiniz Müzik Türleri</string>
     <string name="onboarding_genres_subtitle">Lütfen en az 3 tür seçin (%1$d/3)</string>
 
+    <!-- Search Settings Sheet & Swipe-Up Hint -->
+    <string name="search_filter_settings_title">Arama Ayarları</string>
+    <string name="search_settings_swipe_up_hint">Arama ayarlarını açmak için sayfayı yukarı kaydırın</string>
+    <string name="min_duration_off_short">Kapalı</string>
+    <string name="min_duration_sec_short">%1$d sn</string>
+    <string name="search_history_cleared_msg">Arama geçmişi temizlendi.</string>
+
 </resources>

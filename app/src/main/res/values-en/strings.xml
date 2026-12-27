@@ -446,4 +446,11 @@
     <string name="onboarding_genres_title">Your Favorite Genres</string>
     <string name="onboarding_genres_subtitle">Please select at least 3 genres (%1$d/3)</string>
 
+    <!-- Search Settings Sheet & Swipe-Up Hint -->
+    <string name="search_filter_settings_title">Search Settings</string>
+    <string name="search_settings_swipe_up_hint">Swipe up to open search settings</string>
+    <string name="min_duration_off_short">Off</string>
+    <string name="min_duration_sec_short">%1$ds</string>
+    <string name="search_history_cleared_msg">Search history cleared.</string>
+
 </resources>
