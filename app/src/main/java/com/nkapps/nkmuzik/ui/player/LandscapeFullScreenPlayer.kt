@@ -1,6 +1,5 @@
 @file:OptIn(
-    androidx.compose.material3.ExperimentalMaterial3Api::class,
-    androidx.media3.common.util.UnstableApi::class
+    androidx.compose.material3.ExperimentalMaterial3Api::class
 )
 
 package com.nkapps.nkmuzik.ui.player
@@ -80,7 +79,7 @@ import java.util.Locale
 
 internal enum class SeekSide { LEFT, RIGHT }
 
-@OptIn(ExperimentalMaterial3Api::class, androidx.media3.common.util.UnstableApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LandscapeFullScreenPlayer(
     track: OnlineSearchResultDto,

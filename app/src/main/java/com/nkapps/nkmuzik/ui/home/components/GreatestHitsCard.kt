@@ -103,21 +103,12 @@ fun GreatestHitCard(
                     cropSquare = true
                 )
 
-                if (artModel != null) {
-                    AsyncImage(
-                        model = artModel,
-                        contentDescription = section.title,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Default.MusicNote,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(48.dp)
-                    )
-                }
+                AsyncImage(
+                    model = artModel,
+                    contentDescription = section.title,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
             }
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -207,23 +198,12 @@ fun GreatestHitCard(
                                 track.uploaderName,
                                 cropSquare = true
                             )
-                            if (trackArtModel != null) {
-                                AsyncImage(
-                                    model = trackArtModel,
-                                    contentDescription = track.title,
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentScale = ContentScale.Crop
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Default.MusicNote,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier
-                                        .size(20.dp)
-                                        .align(Alignment.Center)
-                                )
-                            }
+                            AsyncImage(
+                                model = trackArtModel,
+                                contentDescription = track.title,
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
                         }
 
                         Spacer(modifier = Modifier.width(10.dp))

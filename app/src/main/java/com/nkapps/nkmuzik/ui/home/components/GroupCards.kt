@@ -187,21 +187,12 @@ fun ArtistCard(
                     contentAlignment = Alignment.Center
                 ) {
                     val artModel = ArtworkUtils.getArtworkModel(context, artworkUri, artistName, artistName)
-                    if (artModel != null) {
-                        AsyncImage(
-                            model = artModel,
-                            contentDescription = null,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Default.Person,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(28.dp)
-                        )
-                    }
+                    AsyncImage(
+                        model = artModel,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
                 }
                 Spacer(modifier = Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -275,21 +266,12 @@ fun AlbumCard(
                     contentAlignment = Alignment.Center
                 ) {
                     val artModel = ArtworkUtils.getArtworkModel(context, artworkUri, albumTitle, albumTitle)
-                    if (artModel != null) {
-                        AsyncImage(
-                            model = artModel,
-                            contentDescription = null,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Default.Album,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(28.dp)
-                        )
-                    }
+                    AsyncImage(
+                        model = artModel,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
                 }
                 Spacer(modifier = Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -364,7 +346,7 @@ fun FolderCard(
                     contentAlignment = Alignment.Center
                 ) {
                     val artModel = ArtworkUtils.getArtworkModel(context, artworkUri, folderName, folderName)
-                    if (!artworkUri.isNullOrBlank() && artModel != null) {
+                    if (!artworkUri.isNullOrBlank()) {
                         AsyncImage(
                             model = artModel,
                             contentDescription = null,

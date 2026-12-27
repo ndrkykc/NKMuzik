@@ -1,5 +1,7 @@
 package com.nkapps.nkmuzik.ui.home.components
 
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.fadeIn
@@ -87,7 +89,7 @@ private fun String.normalizeTurkish(): String {
 }
 
 val sampleGenres = listOf(
-    OnboardingGenreItem("g_turku", "Türkü & Halk Müziği", listOf(Color(0xFF059669), Color(0xFF047857)), Icons.Rounded.QueueMusic),
+    OnboardingGenreItem("g_turku", "Türkü & Halk Müziği", listOf(Color(0xFF059669), Color(0xFF047857)), Icons.AutoMirrored.Rounded.QueueMusic),
     OnboardingGenreItem("g_sanat", "Geleneksel & Sanat Müziği", listOf(Color(0xFF991B1B), Color(0xFF7F1D1D)), Icons.Rounded.Album),
     OnboardingGenreItem("g_pop", "Pop", listOf(Color(0xFFEC4899), Color(0xFF8B5CF6)), Icons.Rounded.MusicNote),
     OnboardingGenreItem("g_rock", "Rock & Metal", listOf(Color(0xFF8B5CF6), Color(0xFF3B82F6)), Icons.Rounded.GraphicEq),
@@ -635,7 +637,7 @@ fun AuthenticBigMediaPlayerPreviewCard(themeMode: ThemeMode) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.QueueMusic,
+                        imageVector = Icons.AutoMirrored.Rounded.QueueMusic,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(20.dp)

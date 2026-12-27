@@ -101,7 +101,7 @@ class PlaybackService : MediaSessionService() {
                 val uri = mediaItem.localConfiguration?.uri
                 val audioUrlParam = uri?.getQueryParameter("nk_audio_url")
 
-                if (!audioUrlParam.isNullOrBlank() && uri != null) {
+                if (!audioUrlParam.isNullOrBlank()) {
                     val queryNames = uri.queryParameterNames
                     val cleanVideoUriBuilder = uri.buildUpon().clearQuery()
                     for (name in queryNames) {

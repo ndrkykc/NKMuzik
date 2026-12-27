@@ -2954,7 +2954,7 @@ class SearchViewModel @Inject constructor(
                 val updatedArtworkStr = newArtworkUri?.toString() ?: track.artworkUri
 
                 _localTracks.value = _localTracks.value.map { item ->
-                    if (item.id == track.id || item.uri == track.uri || (actualPath != null && item.filePath == actualPath)) {
+                    if (item.id == track.id || item.uri == track.uri || item.filePath == actualPath) {
                         item.copy(
                             title = newTitle.ifBlank { item.title },
                             artist = newArtist.ifBlank { item.artist },

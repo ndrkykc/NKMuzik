@@ -1,6 +1,5 @@
 @file:OptIn(
-    androidx.compose.material3.ExperimentalMaterial3Api::class,
-    androidx.media3.common.util.UnstableApi::class
+    androidx.compose.material3.ExperimentalMaterial3Api::class
 )
 
 package com.nkapps.nkmuzik.ui.player

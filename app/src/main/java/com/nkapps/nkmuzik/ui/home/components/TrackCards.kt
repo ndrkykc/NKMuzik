@@ -197,28 +197,12 @@ fun LocalTrackItemCard(
                     contentAlignment = Alignment.Center
                 ) {
                     val artModel = ArtworkUtils.getArtworkModel(context, track.artworkUri, track.title, track.id.toString(), track.duration, track.artist)
-                    if (artModel != null) {
-                        AsyncImage(
-                            model = artModel,
-                            contentDescription = null,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
-                        )
-                    } else {
-                        Surface(
-                            modifier = Modifier.fillMaxSize(),
-                            color = MaterialTheme.colorScheme.primaryContainer
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.MusicNote,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.size(if (isKolayView) 36.dp else 24.dp)
-                                )
-                            }
-                        }
-                    }
+                    AsyncImage(
+                        model = artModel,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
                 }
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -511,28 +495,12 @@ fun TrackCard(
                         uploaderName = track.uploaderName,
                         cropSquare = if (isFavoritesTab) true else !isKolayView
                     )
-                    if (artModel != null) {
-                        AsyncImage(
-                            model = artModel,
-                            contentDescription = null,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
-                        )
-                    } else {
-                        Surface(
-                            modifier = Modifier.fillMaxSize(),
-                            color = MaterialTheme.colorScheme.primaryContainer
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.MusicNote,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.size(if (isKolayView) 36.dp else 24.dp)
-                                )
-                            }
-                        }
-                    }
+                    AsyncImage(
+                        model = artModel,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
                 }
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -797,27 +765,12 @@ fun LocalTrackGridCard(
                     .clip(MaterialTheme.shapes.medium)
             ) {
                 val artModel = ArtworkUtils.getArtworkModel(context, track.artworkUri, track.title, track.id.toString(), track.duration, track.artist)
-                if (artModel != null) {
-                    AsyncImage(
-                        model = artModel,
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
-                } else {
-                    Surface(
-                        modifier = Modifier.fillMaxSize(),
-                        color = MaterialTheme.colorScheme.primaryContainer
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.MusicNote,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        }
-                    }
-                }
+                AsyncImage(
+                    model = artModel,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
                 if (isSelectionMode) {
                     Box(
                         modifier = Modifier
@@ -1087,27 +1040,12 @@ fun TrackGridCard(
                     .clip(MaterialTheme.shapes.medium)
             ) {
                 val artModel = ArtworkUtils.getArtworkModel(context, track.thumbnailUrl, track.title, track.videoId, track.durationString, track.uploaderName)
-                if (artModel != null) {
-                    AsyncImage(
-                        model = artModel,
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
-                } else {
-                    Surface(
-                        modifier = Modifier.fillMaxSize(),
-                        color = MaterialTheme.colorScheme.primaryContainer
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.MusicNote,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        }
-                    }
-                }
+                AsyncImage(
+                    model = artModel,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
                 if (isSelectionMode) {
                     Box(
                         modifier = Modifier

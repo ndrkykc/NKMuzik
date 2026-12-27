@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Sort
+import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.GridView
@@ -176,7 +177,7 @@ fun SortAndFilterBar(
                 }) {
                     Icon(
                         imageVector = when (viewMode) {
-                            0 -> Icons.Rounded.ViewList
+                            0 -> Icons.AutoMirrored.Rounded.ViewList
                             1 -> Icons.Rounded.GridView
                             else -> Icons.Rounded.ViewStream
                         },

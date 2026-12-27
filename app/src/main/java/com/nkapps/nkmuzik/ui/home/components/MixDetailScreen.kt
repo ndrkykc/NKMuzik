@@ -512,28 +512,12 @@ fun MixDetailScreen(
                                                 cropSquare = true
                                             )
                                         }
-                                        if (artModel != null) {
-                                            AsyncImage(
-                                                model = artModel,
-                                                contentDescription = mixData.title,
-                                                modifier = Modifier.fillMaxSize(),
-                                                contentScale = ContentScale.Crop
-                                            )
-                                        } else {
-                                            Surface(
-                                                modifier = Modifier.fillMaxSize(),
-                                                color = MaterialTheme.colorScheme.primaryContainer
-                                            ) {
-                                                Box(contentAlignment = Alignment.Center) {
-                                                    Icon(
-                                                        imageVector = Icons.Default.MusicNote,
-                                                        contentDescription = null,
-                                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                        modifier = Modifier.size(lerp(44.dp, 64.dp, pScale))
-                                                    )
-                                                }
-                                            }
-                                        }
+                                        AsyncImage(
+                                            model = artModel,
+                                            contentDescription = mixData.title,
+                                            modifier = Modifier.fillMaxSize(),
+                                            contentScale = ContentScale.Crop
+                                        )
                                     }
 
                                     // Compact View Text on the right of artwork (Fades out during Phase 1 scaling)
@@ -911,28 +895,12 @@ private fun MixTrackRowItem(
                     track.uploaderName,
                     cropSquare = true
                 )
-                if (artModel != null) {
-                    AsyncImage(
-                        model = artModel,
-                        contentDescription = track.title,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
-                } else {
-                    Surface(
-                        modifier = Modifier.fillMaxSize(),
-                        color = MaterialTheme.colorScheme.primaryContainer
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.MusicNote,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                    }
-                }
+                AsyncImage(
+                    model = artModel,
+                    contentDescription = track.title,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
             }
 
             Spacer(modifier = Modifier.width(12.dp))

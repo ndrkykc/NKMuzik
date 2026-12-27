@@ -60,7 +60,7 @@ object CastManager {
     }
 }
 
-private tailrec fun Context.findActivity(): FragmentActivity? {
+private fun Context.findActivity(): FragmentActivity? {
     var ctx = this
     while (ctx is ContextWrapper) {
         if (ctx is FragmentActivity) return ctx

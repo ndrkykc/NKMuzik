@@ -129,29 +129,20 @@ fun PlaylistSummaryCard(
                             title = firstTrack?.title ?: playlist.name,
                             videoId = firstTrack?.trackId ?: playlist.id.toString()
                         )
-                        if (artModel != null) {
-                            SubcomposeAsyncImage(
-                                model = artModel,
-                                contentDescription = playlist.name,
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop,
-                                error = {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.QueueMusic,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        modifier = Modifier.size(28.dp)
-                                    )
-                                }
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.QueueMusic,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(28.dp)
-                            )
-                        }
+                        SubcomposeAsyncImage(
+                            model = artModel,
+                            contentDescription = playlist.name,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop,
+                            error = {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.QueueMusic,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.size(28.dp)
+                                )
+                            }
+                        )
                     } else {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.QueueMusic,
