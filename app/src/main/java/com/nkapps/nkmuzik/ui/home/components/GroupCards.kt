@@ -147,7 +147,7 @@ fun ArtistCard(
     artistName: String,
     trackCount: Int,
     artworkUri: String? = null,
-    showTitleSheen: Boolean = true,
+    showTitleSheen: Boolean = false,
     onClick: () -> Unit
 ) {
     val context = LocalContext.current
@@ -226,7 +226,7 @@ fun AlbumCard(
     artistName: String,
     trackCount: Int,
     artworkUri: String? = null,
-    showTitleSheen: Boolean = true,
+    showTitleSheen: Boolean = false,
     onClick: () -> Unit
 ) {
     val context = LocalContext.current
@@ -306,7 +306,7 @@ fun FolderCard(
     folderName: String,
     trackCount: Int,
     artworkUri: String? = null,
-    showTitleSheen: Boolean = true,
+    showTitleSheen: Boolean = false,
     onClick: () -> Unit
 ) {
     val context = LocalContext.current

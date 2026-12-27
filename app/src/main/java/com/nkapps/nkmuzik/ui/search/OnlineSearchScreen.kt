@@ -668,7 +668,7 @@ fun OnlineSearchResultCard(
     downloadProgress: Int,
     enableDownloads: Boolean = true,
     viewMode: Int = 0,
-    showTitleSheen: Boolean = true,
+    showTitleSheen: Boolean = false,
     onPlayStream: () -> Unit,
     onDownload: () -> Unit,
     onCancelDownload: () -> Unit,

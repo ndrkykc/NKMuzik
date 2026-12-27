@@ -243,7 +243,7 @@
     <string name="bottom_nav_setting">Bottom Navigation Bar</string>
     <string name="bottom_nav_enabled_desc">Bottom navigation bar active (Home, Search, Library, Settings)</string>
     <string name="bottom_nav_disabled_desc">Standard navigation style</string>
-    <string name="online_home_setting">Online Home Layout</string>
+    <string name="online_home_setting">Online Home</string>
     <string name="online_home_enabled_desc">Dynamic smart mixes, radios, and discovery feeds active</string>
     <string name="online_home_disabled_desc">Only local media library view</string>
     <string name="online_home_nav_disabled_desc">Disabled because bottom navigation bar is inactive</string>
@@ -425,7 +425,10 @@
     <string name="permission_notifications_desc">Notifications: To show lock screen and notification playback controls in the background.</string>
     <string name="cancel_download_progress">Cancel Download (%1$d%%)</string>
     <string name="track_count_label">%1$d Songs</string>
-    <string name="pro_search_artist_card">Search Artist Suggestion Card</string>
+    <string name="pro_search_artist_card">Artist Suggestions</string>
+    <string name="pro_search_artist_card_requires_nav">Available only when Bottom Navigation Bar is enabled.</string>
+    <string name="pro_search_artist_card_enabled">Shows an artist profile card at the top of search results.</string>
+    <string name="pro_search_artist_card_disabled">Disabled (Will not be shown).</string>
     <string name="track_info_audio_quality">Audio Quality</string>
 
     <!-- Pro Onboarding Dialog Strings -->

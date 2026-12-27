@@ -290,9 +290,7 @@ class ThemePreferences @Inject constructor(
         }
     }
 
-    val showTitleSheen: Flow<Boolean> = context.dataStore.data.map { prefs ->
-        prefs[SHOW_TITLE_SHEEN_KEY] ?: false
-    }
+    val showTitleSheen: Flow<Boolean> = kotlinx.coroutines.flow.flowOf(false)
 
     suspend fun setShowTitleSheen(enabled: Boolean) {
         context.dataStore.edit { prefs ->

@@ -134,7 +134,7 @@ class SearchViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, com.nkapps.nkmuzik.data.preferences.AppUsageMode.PRO)
 
     val showTitleSheen: StateFlow<Boolean> = themePreferences.showTitleSheen
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     val useBottomNavBar: StateFlow<Boolean> = themePreferences.useBottomNavBar
         .stateIn(viewModelScope, SharingStarted.Eagerly, true)

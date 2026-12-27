@@ -267,7 +267,7 @@ fun DownloadingTrackMediaCard(
 @Composable
 fun TrackRowCard(
     track: LocalTrack,
-    showTitleSheen: Boolean = true,
+    showTitleSheen: Boolean = false,
     onPlayTrack: (LocalTrack) -> Unit,
     onPlayNextTrack: () -> Unit,
     onAddToPlaylist: () -> Unit,

@@ -70,7 +70,6 @@ fun ProSettingsScreen(
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val isProOnboardingCompleted by viewModel.isProOnboardingCompleted.collectAsStateWithLifecycle()
     val useBottomNavBar by viewModel.useBottomNavBar.collectAsStateWithLifecycle()
-    val showTitleSheen by viewModel.showTitleSheen.collectAsStateWithLifecycle()
     val miniPlayerFullStyle by viewModel.miniPlayerFullStyle.collectAsStateWithLifecycle()
     val isOnlineHomeLayoutEnabled by viewModel.isOnlineHomeLayoutEnabled.collectAsStateWithLifecycle()
     val showSearchArtistHeroCard by viewModel.showSearchArtistHeroCard.collectAsStateWithLifecycle()
@@ -378,9 +377,9 @@ fun ProSettingsScreen(
                                     color = if (isHeroCardEligible) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
                                 )
                                 val subtitleStr = when {
-                                    !isHeroCardEligible -> "Yalnızca Alt Menü Barı aktifken kullanılabilir."
-                                    showSearchArtistHeroCard -> "Aramalarda en üstte HD sanatçı profil kartı gösterilir."
-                                    else -> "Devre dışı bırakıldı (Gösterilmeyecek)."
+                                    !isHeroCardEligible -> stringResource(R.string.pro_search_artist_card_requires_nav)
+                                    showSearchArtistHeroCard -> stringResource(R.string.pro_search_artist_card_enabled)
+                                    else -> stringResource(R.string.pro_search_artist_card_disabled)
                                 }
                                 Text(
                                     text = subtitleStr,
@@ -394,54 +393,6 @@ fun ProSettingsScreen(
                             enabled = isHeroCardEligible,
                             onCheckedChange = { isChecked ->
                                 viewModel.setShowSearchArtistHeroCard(isChecked)
-                            },
-                            colors = switchColors
-                        )
-                    }
-                }
-
-                // 2. BAŞLIK GÖLGE GEÇİŞİ (TITLE SHEEN)
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = cardBackgroundColor,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { viewModel.setShowTitleSheen(!showTitleSheen) }
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Gradient,
-                                contentDescription = null,
-                                tint = cardIconTint,
-                                modifier = Modifier.size(24.dp)
-                            )
-                            Spacer(modifier = Modifier.width(16.dp))
-                            Column {
-                                Text(
-                                    text = stringResource(R.string.title_sheen_setting),
-                                    style = settingTitleStyle
-                                )
-                                Text(
-                                    text = if (showTitleSheen) stringResource(R.string.title_sheen_enabled) else stringResource(R.string.title_sheen_disabled),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                        Switch(
-                            checked = showTitleSheen,
-                            onCheckedChange = { isChecked ->
-                                viewModel.setShowTitleSheen(isChecked)
                             },
                             colors = switchColors
                         )
