@@ -22,18 +22,19 @@ enum class ThemeMode {
     SYSTEM, LIGHT, NIGHT_BLUE, DARK
 }
 
-// Karanlık Tema (Siyah / OLED)
+// Karanlık Tema (Siyah / OLED — Nötr Monokrom)
 private val DarkColorScheme = darkColorScheme(
-    primary = AmberPrimary,
+    primary = Color(0xFFF3F4F6),
     onPrimary = Color.Black,
-    primaryContainer = AmberContainer,
-    onPrimaryContainer = AmberPrimary,
-    secondary = NeonMint,
+    primaryContainer = Color(0xFF2A2A2A),
+    onPrimaryContainer = Color.White,
+    secondary = Color(0xFFD1D5DB),
     onSecondary = Color.Black,
     background = PureBlackBackground,
     onBackground = Color.White,
     surface = PureBlackBackground,
     surfaceVariant = PureBlackSurface,
+    surfaceTint = Color.Transparent,
     onSurface = Color.White,
     onSurfaceVariant = Color(0xFFC4C7C5),
     surfaceContainer = PureBlackSurface,
@@ -43,18 +44,19 @@ private val DarkColorScheme = darkColorScheme(
     onSecondaryContainer = Color.White
 )
 
-// Gece Mavisi Tema (Derin Lacivert / Deep Night Blue)
+// Gece Mavisi Tema (Derin Lacivert — Nötr Soğuk Beyaz Vurgu)
 private val NightBlueColorScheme = darkColorScheme(
-    primary = AmberPrimary,
-    onPrimary = Color.Black,
-    primaryContainer = AmberContainer,
-    onPrimaryContainer = AmberPrimary,
-    secondary = NeonMint,
-    onSecondary = Color.Black,
+    primary = Color(0xFFF1F5F9),
+    onPrimary = DeepNightBlue,
+    primaryContainer = Color(0xFF23304D),
+    onPrimaryContainer = Color(0xFFF8FAFC),
+    secondary = Color(0xFFCBD5E1),
+    onSecondary = DeepNightBlue,
     background = DeepNightBlue,
     onBackground = TextPrimary,
     surface = DeepNightBlue,
     surfaceVariant = DeepNightBlue,
+    surfaceTint = Color.Transparent,
     onSurface = TextPrimary,
     onSurfaceVariant = Color(0xFFC4C7C5),
     surfaceContainer = DarkSlateSurface,
@@ -64,17 +66,19 @@ private val NightBlueColorScheme = darkColorScheme(
     onSecondaryContainer = TextPrimary
 )
 
+// Açık Tema (Nötr Antrasit / Siyah Vurgu)
 private val LightColorScheme = lightColorScheme(
-    primary = LightAmberPrimary,
+    primary = Color(0xFF18181B),
     onPrimary = Color.White,
-    primaryContainer = LightAmberContainer,
-    onPrimaryContainer = LightAmberPrimary,
-    secondary = LightNeonMint,
+    primaryContainer = Color(0xFFE5E7EB),
+    onPrimaryContainer = Color(0xFF111827),
+    secondary = Color(0xFF4B5563),
     onSecondary = Color.White,
     background = LightBackground,
     onBackground = LightTextPrimary,
     surface = LightSurface,
     surfaceVariant = LightSurface,
+    surfaceTint = Color.Transparent,
     onSurface = LightTextPrimary,
     surfaceContainer = LightCardSurface,
     surfaceContainerHigh = LightCardSurface,
