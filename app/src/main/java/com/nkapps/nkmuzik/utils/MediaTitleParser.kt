@@ -52,8 +52,17 @@ object MediaTitleParser {
 
             val p1Clean = cleanArtistName(part1)
             val p1IsChannel = isUploaderChannelName(p1Clean) || (uploaderClean.isNotBlank() && p1Clean.equals(uploaderClean, ignoreCase = true))
+            val p1IsCompilation = isCompilationOrNonArtistLabel(p1Clean)
 
-            if (p1IsChannel && hasSeparator(part2)) {
+            if (p1IsCompilation) {
+                // Left side is a compilation/list title (e.g. "Tarkan En İyi 15 Şarkı") -> do not treat as artist
+                candidateTitle = cleanSongTitle(titleClean, uploaderClean)
+                candidateArtist = if (uploaderClean.isNotBlank() && !isDownloadedMarker(uploaderClean) && !isCompilationOrNonArtistLabel(uploaderClean)) {
+                    cleanArtistName(uploaderClean)
+                } else {
+                    "Sanatçı"
+                }
+            } else if (p1IsChannel && hasSeparator(part2)) {
                 val subParts = splitBySeparator(part2)
                 if (subParts.size == 2) {
                     candidateArtist = cleanArtistName(subParts[0])
@@ -215,6 +224,38 @@ object MediaTitleParser {
                 lower == "<unknown>" ||
                 lower == "unknown" ||
                 lower == "unknown artist" ||
-                lower == "bilinmeyen sanatçı"
+                lower == "bilinmeyen sanatçı" ||
+                lower == "sanatçı"
+    }
+
+    /**
+     * Detects compilation / playlist / megamix labels that should never be treated as a real artist name.
+     */
+    fun isCompilationOrNonArtistLabel(text: String): Boolean {
+        if (text.isBlank()) return true
+        val lower = text.trim()
+            .replace('İ', 'i')
+            .replace('I', 'i')
+            .replace('ı', 'i')
+            .replace('Ş', 's')
+            .replace('ş', 's')
+            .replace('Ğ', 'g')
+            .replace('ğ', 'g')
+            .replace('Ü', 'u')
+            .replace('ü', 'u')
+            .replace('Ö', 'o')
+            .replace('ö', 'o')
+            .replace('Ç', 'c')
+            .replace('ç', 'c')
+            .lowercase(java.util.Locale.ROOT)
+        if (isUnknownArtist(lower)) return true
+        val compilationKeywords = listOf(
+            "en iyi", "en iyiler", "en cok dinlenen", "best of", "best turkey",
+            "top 10", "top 15", "top 20", "top 50", "top 100",
+            "megamix", "mega mix", "non stop", "nonstop", "full album", "tum sarkilari",
+            "hit sarkilar", "playlist", "calma listesi", "1 saat", "2 saat", "3 saat",
+            "compilation", "dj mix", "remix mix", "karisik", "potpuri"
+        )
+        return compilationKeywords.any { lower.contains(it) }
     }
 }

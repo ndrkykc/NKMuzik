@@ -259,7 +259,7 @@
     <string name="most_played_title">En Çok Dinlenenler</string>
 
     <!-- Actions -->
-    <string name="action_go_to_artist">Sanatçıya Git</string>
+    <string name="action_go_to_artist">Sanatçıya Git (Beta)</string>
     <string name="action_go_to_album">Albüme Git (Beta)</string>
     <string name="action_shuffle_play">Karıştır ve Çal</string>
     <string name="action_shuffle">Karıştır</string>
@@ -452,5 +452,7 @@
     <string name="min_duration_off_short">Kapalı</string>
     <string name="min_duration_sec_short">%1$d sn</string>
     <string name="search_history_cleared_msg">Arama geçmişi temizlendi.</string>
+    <string name="album_player_hint_title">Büyük Medya Oynatıcı</string>
+    <string name="album_player_hint_desc">Sağ üstteki oka dokunarak tam ekran oynatıcıya geçebilirsiniz.</string>
 
 </resources>

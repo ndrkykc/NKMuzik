@@ -348,14 +348,16 @@ fun HomeScreen(
         proOnboardingTimestamp,
         onlineTrackPlayCount
     ) {
-        // 1. Filter ONLY online tracks from listening history & favorites (Strictly exclude local MP3s)
+        // 1. Filter ONLY online tracks from listening history & favorites (Strictly exclude local MP3s & compilations)
         val onlineHistoryCandidates = (recentTracks + favorites)
             .distinctBy { it.videoId }
             .filter { track ->
                 ArtworkUtils.isYouTubeVideoId(track.videoId) &&
                 !track.url.startsWith("content://") &&
                 !track.url.startsWith("file://") &&
-                !track.url.startsWith("/")
+                !track.url.startsWith("/") &&
+                !com.nkapps.nkmuzik.utils.MediaTitleParser.isCompilationOrNonArtistLabel(track.title) &&
+                !com.nkapps.nkmuzik.utils.MediaTitleParser.isCompilationOrNonArtistLabel(track.uploaderName)
             }
             .map { track -> track to viewModel.getPlayCount(track.videoId) }
             .sortedByDescending { it.second }
@@ -367,7 +369,9 @@ fun HomeScreen(
             section.tracks.filter { track ->
                 ArtworkUtils.isYouTubeVideoId(track.videoId) &&
                 !track.title.endsWith("Mix", ignoreCase = true) &&
-                !track.title.endsWith("Hitleri", ignoreCase = true)
+                !track.title.endsWith("Hitleri", ignoreCase = true) &&
+                !com.nkapps.nkmuzik.utils.MediaTitleParser.isCompilationOrNonArtistLabel(track.title) &&
+                !com.nkapps.nkmuzik.utils.MediaTitleParser.isCompilationOrNonArtistLabel(track.uploaderName)
             }
         }
 
@@ -389,23 +393,24 @@ fun HomeScreen(
         val isPhase1 = elapsedMillis < 24 * 3600_000L && onlineTrackPlayCount < 15L
         val isPhase2 = !isPhase1 && (elapsedMillis < 3 * 24 * 3600_000L || onlineTrackPlayCount < 50L)
 
+        val quickPickLimit = 15
         val result = mutableListOf<OnlineSearchResultDto>()
 
         if (isPhase1) {
             // Phase 1 (%100 Selected Artists)
-            result.addAll(cleanOnboardingPool.take(8))
-            if (result.size < 8) {
-                val remaining = 8 - result.size
+            result.addAll(cleanOnboardingPool.take(quickPickLimit))
+            if (result.size < quickPickLimit) {
+                val remaining = quickPickLimit - result.size
                 result.addAll(onlineHistoryCandidates.filter { cand -> result.none { it.videoId == cand.videoId } }.take(remaining))
             }
         } else if (isPhase2) {
             // Phase 2 (%70 Selected Artists / %30 Online History)
-            val onboardingTake = cleanOnboardingPool.take(5)
-            val historyTake = onlineHistoryCandidates.filter { cand -> onboardingTake.none { it.videoId == cand.videoId } }.take(3)
+            val onboardingTake = cleanOnboardingPool.take(10)
+            val historyTake = onlineHistoryCandidates.filter { cand -> onboardingTake.none { it.videoId == cand.videoId } }.take(5)
 
             var oIdx = 0
             var hIdx = 0
-            while (result.size < 8 && (oIdx < onboardingTake.size || hIdx < historyTake.size)) {
+            while (result.size < quickPickLimit && (oIdx < onboardingTake.size || hIdx < historyTake.size)) {
                 if (oIdx < onboardingTake.size && (result.size % 3 != 2 || hIdx >= historyTake.size)) {
                     result.add(onboardingTake[oIdx++])
                 } else if (hIdx < historyTake.size) {
@@ -413,9 +418,9 @@ fun HomeScreen(
                 }
             }
 
-            if (result.size < 8) {
+            if (result.size < quickPickLimit) {
                 val remaining = cleanOnboardingPool.filter { cand -> result.none { it.videoId == cand.videoId } }
-                result.addAll(remaining.take(8 - result.size))
+                result.addAll(remaining.take(quickPickLimit - result.size))
             }
         } else {
             // Phase 3 (%50-%50 Interleaved Hybrid)
@@ -424,7 +429,7 @@ fun HomeScreen(
             val onboardingList = cleanOnboardingPool.toList()
             val historyList = onlineHistoryCandidates.filter { cand -> onboardingList.none { it.videoId == cand.videoId } }
 
-            while (result.size < 8 && (oIdx < onboardingList.size || hIdx < historyList.size)) {
+            while (result.size < quickPickLimit && (oIdx < onboardingList.size || hIdx < historyList.size)) {
                 if (oIdx < onboardingList.size && (result.size % 2 == 0 || hIdx >= historyList.size)) {
                     result.add(onboardingList[oIdx++])
                 } else if (hIdx < historyList.size) {
@@ -432,16 +437,16 @@ fun HomeScreen(
                 }
             }
 
-            if (result.size < 8) {
+            if (result.size < quickPickLimit) {
                 val remaining = cleanOnboardingPool.filter { cand -> result.none { it.videoId == cand.videoId } }
-                result.addAll(remaining.take(8 - result.size))
+                result.addAll(remaining.take(quickPickLimit - result.size))
             }
         }
 
         if (result.isEmpty()) {
-            cleanOnboardingPool.take(8)
+            cleanOnboardingPool.take(quickPickLimit)
         } else {
-            result.distinctBy { it.videoId }.take(8)
+            result.distinctBy { it.videoId }.take(quickPickLimit)
         }
     }
 

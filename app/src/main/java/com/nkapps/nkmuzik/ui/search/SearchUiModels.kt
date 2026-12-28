@@ -33,7 +33,8 @@ data class CategoryDetailData(
     val categoryName: String,
     val songs: List<OnlineSearchResultDto>,
     val featuredPlaylists: List<YouTubeMixSection>,
-    val officialAlbums: List<YouTubeMixSection> = emptyList()
+    val officialAlbums: List<YouTubeMixSection> = emptyList(),
+    val artistHeroCard: com.nkapps.nkmuzik.data.repository.ArtistHeroCardData? = null
 )
 
 data class Playlist(

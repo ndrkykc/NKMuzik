@@ -157,7 +157,8 @@ fun MixDetailScreen(
     val isMixActive = currentPlayingTrack != null && mixData.tracks.any { it.videoId == currentPlayingTrack?.videoId }
     val listState = rememberLazyListState()
 
-    var showBetaNotice by remember { mutableStateOf(false) }
+    // 0 = Hero, 1 = Beta Notice (4s), 2 = Full Player Arrow Hint (3s)
+    var headerNoticeStage by remember { mutableStateOf(0) }
     var hasShownBetaNotice by rememberSaveable(mixData.title) { mutableStateOf(false) }
 
     val isAlbumView = mixData.subtitle.startsWith("Albüm", ignoreCase = true) || mixData.subtitle.startsWith("Album", ignoreCase = true)
@@ -165,9 +166,11 @@ fun MixDetailScreen(
     LaunchedEffect(mixData.title) {
         if (isAlbumView && !hasShownBetaNotice) {
             delay(3000)
-            showBetaNotice = true
-            delay(6000)
-            showBetaNotice = false
+            headerNoticeStage = 1
+            delay(4000)
+            headerNoticeStage = 2
+            delay(3000)
+            headerNoticeStage = 0
             hasShownBetaNotice = true
         }
     }
@@ -350,11 +353,22 @@ fun MixDetailScreen(
                                 tint = MaterialTheme.colorScheme.onBackground
                             )
                         }
-                        IconButton(onClick = { viewModel.openFullPlayer() }) {
+                        val highlightPlayerArrow = headerNoticeStage == 2
+                        IconButton(
+                            onClick = { viewModel.openFullPlayer() },
+                            modifier = if (highlightPlayerArrow) {
+                                Modifier.background(
+                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                    shape = CircleShape
+                                )
+                            } else {
+                                Modifier
+                            }
+                        ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                contentDescription = "Büyük Medya Oynatıcı",
-                                tint = MaterialTheme.colorScheme.onBackground
+                                contentDescription = stringResource(R.string.album_player_hint_title),
+                                tint = if (highlightPlayerArrow) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onBackground
                             )
                         }
                     }
@@ -381,9 +395,9 @@ fun MixDetailScreen(
                 val currentArtTitle = mixData.title
 
                 AnimatedContent(
-                    targetState = showBetaNotice,
+                    targetState = headerNoticeStage,
                     transitionSpec = {
-                        if (targetState) {
+                        if (targetState > initialState) {
                             (slideInHorizontally { width -> width } + fadeIn(animationSpec = tween(400)))
                                 .togetherWith(slideOutHorizontally { width -> -width } + fadeOut(animationSpec = tween(400)))
                         } else {
@@ -392,8 +406,8 @@ fun MixDetailScreen(
                         }
                     },
                     label = "HeaderBetaAnimation"
-                ) { isNotice ->
-                    if (isNotice) {
+                ) { stage ->
+                    if (stage == 1) {
                         Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -445,6 +459,62 @@ fun MixDetailScreen(
                                         ),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
+                                }
+                            }
+                        }
+                    } else if (stage == 2) {
+                        Surface(
+                            onClick = { viewModel.openFullPlayer() },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 12.dp)
+                                .height(120.dp),
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(16.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.album_player_hint_title),
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 15.sp
+                                        ),
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = stringResource(R.string.album_player_hint_desc),
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            fontSize = 13.sp,
+                                            lineHeight = 17.sp
+                                        ),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+
+                                Surface(
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                    modifier = Modifier.size(44.dp)
+                                ) {
+                                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                            contentDescription = stringResource(R.string.album_player_hint_title),
+                                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            modifier = Modifier.size(22.dp)
+                                        )
+                                    }
                                 }
                             }
                         }

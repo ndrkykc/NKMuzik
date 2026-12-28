@@ -13,6 +13,8 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import java.text.Normalizer
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -82,33 +84,103 @@ class InnerTubeRepository @Inject constructor(
         return@withContext null
     }
 
-    private fun isGenreOrMoodQuery(name: String): Boolean {
-        val q = name.lowercase().trim()
-        return q.contains(" ve ") ||
-                q.contains("türkü") ||
-                q.contains("geleneksel") ||
-                q.contains("arabesk") ||
-                q.contains("fantezi") ||
-                q.contains("pop") ||
-                q.contains("rock") ||
-                q.contains("rap") ||
-                q.contains("hip-hop") ||
-                q.contains("caz") ||
-                q.contains("jazz") ||
-                q.contains("klasik") ||
-                q.contains("spor") ||
-                q.contains("antrenman") ||
-                q.contains("odaklanma") ||
-                q.contains("uyku") ||
-                q.contains("hüzünlü") ||
-                q.contains("keyifli") ||
-                q.contains("enerjik") ||
-                q.contains("parti") ||
-                q.contains("rahatlama") ||
-                q.contains("yeni çıkanlar") ||
-                q.contains("top 100") ||
-                q.contains("trend")
+    companion object {
+        private val DIACRITICS_REGEX = Regex("\\p{InCombiningDiacriticalMarks}+")
+        private val NON_ALNUM_REGEX = Regex("[^a-z0-9\\s]+")
+        private val MULTI_SPACE_REGEX = Regex("\\s+")
+
+        /**
+         * Normalizes artist/category names with Turkish-safe folding and diacritic stripping
+         * so "İbrahim Tatlıses" matches "Ibrahim Tatlises" and "CEZA" matches "Ceza".
+         */
+        fun normalizeArtistKey(text: String): String {
+            if (text.isBlank()) return ""
+            val turkishFolded = text
+                .replace('İ', 'i')
+                .replace('I', 'i')
+                .replace('ı', 'i')
+                .replace('Ş', 's')
+                .replace('ş', 's')
+                .replace('Ğ', 'g')
+                .replace('ğ', 'g')
+                .replace('Ü', 'u')
+                .replace('ü', 'u')
+                .replace('Ö', 'o')
+                .replace('ö', 'o')
+                .replace('Ç', 'c')
+                .replace('ç', 'c')
+                .lowercase(Locale.ROOT)
+            val decomposed = Normalizer.normalize(turkishFolded, Normalizer.Form.NFD)
+            val stripped = DIACRITICS_REGEX.replace(decomposed, "")
+            return MULTI_SPACE_REGEX.replace(NON_ALNUM_REGEX.replace(stripped, " "), " ").trim()
+        }
+
+        /**
+         * Returns true when [candidate] reliably represents [target] artist.
+         * Handles Turkish diacritics, minor spacing/punctuation differences, and rejects
+         * false substring collisions like "Tarkan" matching "Tarkana" or short unrelated tokens.
+         */
+        fun isArtistNameMatch(candidate: String, target: String): Boolean {
+            if (com.nkapps.nkmuzik.utils.MediaTitleParser.isCompilationOrNonArtistLabel(candidate) ||
+                com.nkapps.nkmuzik.utils.MediaTitleParser.isCompilationOrNonArtistLabel(target)
+            ) {
+                return false
+            }
+            val cand = normalizeArtistKey(candidate)
+            val targ = normalizeArtistKey(target)
+            if (cand.isBlank() || targ.isBlank()) return false
+            if (cand == targ) return true
+
+            val candCompact = cand.replace(" ", "")
+            val targCompact = targ.replace(" ", "")
+            if (candCompact == targCompact) return true
+
+            val candWords = cand.split(" ").filter { it.isNotBlank() }
+            val targWords = targ.split(" ").filter { it.isNotBlank() }
+
+            // Multi-word target: require all significant words of the shorter side to appear as whole words
+            if (candWords.size >= 2 || targWords.size >= 2) {
+                val shorter = if (candWords.size <= targWords.size) candWords else targWords
+                val longer = if (candWords.size <= targWords.size) targWords else candWords
+                if (shorter.size >= 2 && shorter.all { it in longer }) return true
+                // e.g. "Tarkan" vs "Tarkan Tevetoglu" -> allow only 2-word expansion, never 3+ word list titles
+                if (shorter.size == 1 && longer.size == 2 && shorter[0].length >= 4 && longer.firstOrNull() == shorter[0]) {
+                    return true
+                }
+            }
+            return false
+        }
+
+        private val EXACT_GENRE_OR_MOOD_WORDS = setOf(
+            "turku", "turkuler", "geleneksel", "arabesk", "fantezi", "pop", "rock", "rap",
+            "hip hop", "hiphop", "caz", "jazz", "blues", "klasik", "tasavvuf", "nostalji",
+            "yabanci", "akustik", "indie", "alternatif", "elektronik", "trap",
+            "spor", "antrenman", "odaklanma", "uyku", "huzunlu", "keyifli", "enerjik",
+            "parti", "rahatlama", "yeni cikanlar", "top 100", "trend", "trendler", "90 lar", "90lar"
+        )
+
+        /**
+         * Detects genre/mood/chart categories using whole-word boundaries so artist names
+         * like "Serap", "Iggy Pop", or "A$AP Rocky" are never misclassified as genres.
+         */
+        fun isGenreOrMoodQuery(name: String): Boolean {
+            val normalized = normalizeArtistKey(name)
+            if (normalized.isBlank()) return false
+            if (normalized in EXACT_GENRE_OR_MOOD_WORDS) return true
+            if (normalized.contains(" ve ") ||
+                normalized.startsWith("turkce ") ||
+                normalized.startsWith("yeni cikanlar") ||
+                normalized.startsWith("top 100")
+            ) return true
+            val words = normalized.split(" ").filter { it.isNotBlank() }
+            if (words.size >= 2 && words.all { it in EXACT_GENRE_OR_MOOD_WORDS || it == "muzik" || it == "muzigi" || it == "sarkilari" || it == "hit" || it == "hitleri" }) {
+                return true
+            }
+            return false
+        }
     }
+
+    private fun isGenreOrMoodQuery(name: String): Boolean = InnerTubeRepository.isGenreOrMoodQuery(name)
 
     private fun getCleanGenreQuery(name: String): String {
         val q = name.lowercase().trim()
@@ -129,15 +201,30 @@ class InnerTubeRepository @Inject constructor(
         }
     }
 
-    suspend fun fetchOfficialAlbumsViaInnerTube(categoryName: String): List<YouTubeMixSection> = withContext(Dispatchers.IO) {
+    suspend fun fetchOfficialAlbumsViaInnerTube(
+        categoryName: String,
+        resolvedArtistId: Long? = null,
+        resolvedArtistName: String? = null
+    ): List<YouTubeMixSection> = withContext(Dispatchers.IO) {
         if (categoryName.isBlank()) return@withContext emptyList()
 
         val isGenreOrMood = isGenreOrMoodQuery(categoryName)
 
-        // 1. Primary for Specific Artists: Deezer Official API
+        // 1. Primary for Specific Artists: Deezer Official API (use canonical resolvedArtistId directly when available)
         if (!isGenreOrMood) {
+            if (resolvedArtistId != null && resolvedArtistId != 0L) {
+                try {
+                    val directAlbums = fetchDeezerAlbumsByArtistId(
+                        artistId = resolvedArtistId,
+                        parsedArtistName = resolvedArtistName?.ifBlank { categoryName } ?: categoryName
+                    )
+                    if (directAlbums.isNotEmpty()) return@withContext directAlbums
+                } catch (e: Exception) {
+                    Log.e("InnerTube", "Direct Deezer artistId album fetch failed: ${e.message}")
+                }
+            }
             try {
-                val deezerAlbums = fetchDeezerOfficialAlbums(categoryName)
+                val deezerAlbums = fetchDeezerOfficialAlbums(resolvedArtistName?.ifBlank { categoryName } ?: categoryName)
                 if (deezerAlbums.isNotEmpty()) return@withContext deezerAlbums
             } catch (e: Exception) {
                 Log.e("InnerTube", "Deezer album fetch failed: ${e.message}")
@@ -184,14 +271,18 @@ class InnerTubeRepository @Inject constructor(
                         val browseId = extractBrowseIdFromItem(itemObj)
                         val thumbUrl = extractThumbnailFromItem(itemObj)
 
-                        // STRICTLY reject 3rd party user playlists (PL / VLPL)
+                        val isCompilationTitle = !isGenreOrMood &&
+                                com.nkapps.nkmuzik.utils.MediaTitleParser.isCompilationOrNonArtistLabel(title)
+
+                        // STRICTLY reject 3rd party user playlists (PL / VLPL) and compilation mixes on artist pages
                         val isOfficialRelease = (browseId.startsWith("MPREb_") || 
                                                 browseId.startsWith("OLAK5uy_") ||
                                                 browseId.startsWith("VLOLAK5uy_")) &&
                                                 !browseId.startsWith("PL") && 
                                                 !browseId.startsWith("VLPL") &&
                                                 !subtitle.contains("Çalma Listesi", ignoreCase = true) &&
-                                                !subtitle.contains("Playlist", ignoreCase = true)
+                                                !subtitle.contains("Playlist", ignoreCase = true) &&
+                                                !isCompilationTitle
 
                         if (title.isNotBlank() && browseId.isNotBlank() && isOfficialRelease) {
                             val cleanBrowseId = if (browseId.startsWith("VLOLAK5uy_")) {
@@ -257,76 +348,48 @@ class InnerTubeRepository @Inject constructor(
         try {
             // 1. Try Artist Albums ONLY if it's an artist (not a broad genre/mood query)
             if (!isGenre) {
-                val searchUrl = "https://api.deezer.com/search/artist?q=${java.net.URLEncoder.encode(artistName, "UTF-8")}"
+                val searchUrl = "https://api.deezer.com/search/artist?q=${java.net.URLEncoder.encode(artistName, "UTF-8")}&limit=15"
                 val request = Request.Builder().url(searchUrl).get().build()
                 val responseBody = executeForBody(request)
                 if (responseBody != null) {
                     val json = JSONObject(responseBody)
                     val dataArray = json.optJSONArray("data")
                     if (dataArray != null && dataArray.length() > 0) {
-                        val artistObj = dataArray.optJSONObject(0)
+                        val normTarget = normalizeArtistKey(artistName)
+                        var exactMatch: JSONObject? = null
+                        var bestFuzzyMatch: JSONObject? = null
+                        var bestFuzzyFans = -1
+
+                        for (i in 0 until dataArray.length()) {
+                            val cand = dataArray.optJSONObject(i) ?: continue
+                            val candName = cand.optString("name", "")
+                            if (candName.isBlank()) continue
+                            val normCand = normalizeArtistKey(candName)
+                            val fans = cand.optInt("nb_fan", 0)
+                            if (normCand == normTarget) {
+                                if (exactMatch == null || fans > exactMatch.optInt("nb_fan", 0)) {
+                                    exactMatch = cand
+                                }
+                            } else if (isArtistNameMatch(candName, artistName) && fans > bestFuzzyFans) {
+                                bestFuzzyMatch = cand
+                                bestFuzzyFans = fans
+                            }
+                        }
+
+                        val artistObj = exactMatch ?: bestFuzzyMatch
                         val artistId = artistObj?.optLong("id", 0L) ?: 0L
                         val parsedArtistName = artistObj?.optString("name", "") ?: ""
 
-                        // Check if parsed artist actually matches artistName!
-                        val isNameMatch = parsedArtistName.lowercase().contains(artistName.lowercase()) ||
-                                artistName.lowercase().contains(parsedArtistName.lowercase())
-
-                        if (artistId != 0L && isNameMatch) {
-                            val albumsUrl = "https://api.deezer.com/artist/$artistId/albums?limit=100"
-                            val albumsReq = Request.Builder().url(albumsUrl).get().build()
-                            val albumsBody = executeForBody(albumsReq)
-                            if (albumsBody != null) {
-                                val albumsJson = JSONObject(albumsBody)
-                                val albumsArray = albumsJson.optJSONArray("data")
-                                if (albumsArray != null) {
-                                    for (i in 0 until albumsArray.length()) {
-                                        val albumObj = albumsArray.optJSONObject(i) ?: continue
-                                        val albumId = albumObj.optLong("id", 0L)
-                                        val title = albumObj.optString("title", "")
-                                        val coverUrl = albumObj.optString("cover_xl", "").ifBlank { albumObj.optString("cover_big", "") }
-                                        val releaseDate = albumObj.optString("release_date", "")
-                                        val rawRecordType = albumObj.optString("record_type", "album").lowercase()
-
-                                        val recordTypeLabel = when (rawRecordType) {
-                                            "single" -> "Single"
-                                            "ep" -> "EP"
-                                            "compile" -> "Derleme"
-                                            else -> "Albüm"
-                                        }
-
-                                        if (title.isNotBlank() && albumId != 0L) {
-                                            val year = if (releaseDate.length >= 4) releaseDate.substring(0, 4) else ""
-                                            val subtitle = if (year.isNotBlank()) "$recordTypeLabel • $year" else "$recordTypeLabel • $parsedArtistName"
-                                            albumSections.add(
-                                                YouTubeMixSection(
-                                                    id = "deezer_alb_$albumId",
-                                                    title = title,
-                                                    subtitle = subtitle,
-                                                    thumbnailUrl = coverUrl,
-                                                    seedTrack = OnlineSearchResultDto(
-                                                        videoId = "deezer_alb_$albumId",
-                                                        title = title,
-                                                        uploaderName = parsedArtistName,
-                                                        durationString = "",
-                                                        thumbnailUrl = coverUrl,
-                                                        url = "https://www.deezer.com/album/$albumId"
-                                                    ),
-                                                    tracks = emptyList()
-                                                )
-                                            )
-                                        }
-                                    }
-                                }
-                            }
+                        if (artistId != 0L && parsedArtistName.isNotBlank()) {
+                            albumSections.addAll(fetchDeezerAlbumsByArtistId(artistId, parsedArtistName))
                         }
                     }
                 }
             }
 
-            // 2. Genre / Mood Album Search (if artist albums are empty or it's a genre query)
-            if (albumSections.size < 5) {
-                val cleanQuery = getCleanGenreQuery(artistName)
+            // 2. Genre / Mood Album Search (ONLY for genre/mood queries, OR strict artist-matched fallback when artist albums are completely empty)
+            if (isGenre || albumSections.isEmpty()) {
+                val cleanQuery = if (isGenre) getCleanGenreQuery(artistName) else artistName
                 val genreAlbumSearchUrl = "https://api.deezer.com/search/album?q=${java.net.URLEncoder.encode(cleanQuery, "UTF-8")}&limit=50"
                 val genreReq = Request.Builder().url(genreAlbumSearchUrl).get().build()
                 val genreBody = executeForBody(genreReq)
@@ -340,8 +403,13 @@ class InnerTubeRepository @Inject constructor(
                             val title = albumObj.optString("title", "")
                             val coverUrl = albumObj.optString("cover_xl", "").ifBlank { albumObj.optString("cover_big", "") }
                             val artistObj = albumObj.optJSONObject("artist")
-                            val parsedArtistName = artistObj?.optString("name", artistName) ?: artistName
+                            val parsedArtistName = artistObj?.optString("name", "") ?: ""
                             val rawRecordType = albumObj.optString("record_type", "album").lowercase()
+
+                            // For specific artists, strictly require the album's artist to match the requested artist!
+                            if (!isGenre && !isArtistNameMatch(parsedArtistName, artistName)) {
+                                continue
+                            }
 
                             // Reject classical composers if query is Folk/Arabesk/Pop/Rock/Rap/Mood!
                             val isFolkOrTurkishGenre = cleanQuery.contains("Türk") || cleanQuery.contains("Türkü") || cleanQuery.contains("Arabesk")
@@ -363,7 +431,8 @@ class InnerTubeRepository @Inject constructor(
                             }
 
                             if (title.isNotBlank() && albumId != 0L) {
-                                val subtitle = "$recordTypeLabel • $parsedArtistName"
+                                val displayArtist = parsedArtistName.ifBlank { artistName }
+                                val subtitle = "$recordTypeLabel • $displayArtist"
                                 albumSections.add(
                                     YouTubeMixSection(
                                         id = "deezer_alb_$albumId",
@@ -373,7 +442,7 @@ class InnerTubeRepository @Inject constructor(
                                         seedTrack = OnlineSearchResultDto(
                                             videoId = "deezer_alb_$albumId",
                                             title = title,
-                                            uploaderName = parsedArtistName,
+                                            uploaderName = displayArtist,
                                             durationString = "",
                                             thumbnailUrl = coverUrl,
                                             url = "https://www.deezer.com/album/$albumId"
@@ -389,7 +458,58 @@ class InnerTubeRepository @Inject constructor(
         } catch (e: Exception) {
             Log.e("InnerTube", "fetchDeezerOfficialAlbums failed: ${e.message}")
         }
-        return@withContext albumSections.distinctBy { it.title.lowercase().trim() }
+        return@withContext albumSections.distinctBy { it.title.lowercase(Locale.ROOT).trim() }
+    }
+
+    private suspend fun fetchDeezerAlbumsByArtistId(artistId: Long, parsedArtistName: String): List<YouTubeMixSection> = withContext(Dispatchers.IO) {
+        val result = mutableListOf<YouTubeMixSection>()
+        try {
+            val albumsUrl = "https://api.deezer.com/artist/$artistId/albums?limit=100"
+            val albumsReq = Request.Builder().url(albumsUrl).get().build()
+            val albumsBody = executeForBody(albumsReq) ?: return@withContext emptyList()
+            val albumsJson = JSONObject(albumsBody)
+            val albumsArray = albumsJson.optJSONArray("data") ?: return@withContext emptyList()
+            for (i in 0 until albumsArray.length()) {
+                val albumObj = albumsArray.optJSONObject(i) ?: continue
+                val albumId = albumObj.optLong("id", 0L)
+                val title = albumObj.optString("title", "")
+                val coverUrl = albumObj.optString("cover_xl", "").ifBlank { albumObj.optString("cover_big", "") }
+                val releaseDate = albumObj.optString("release_date", "")
+                val rawRecordType = albumObj.optString("record_type", "album").lowercase(Locale.ROOT)
+
+                val recordTypeLabel = when (rawRecordType) {
+                    "single" -> "Single"
+                    "ep" -> "EP"
+                    "compile" -> "Derleme"
+                    else -> "Albüm"
+                }
+
+                if (title.isNotBlank() && albumId != 0L) {
+                    val year = if (releaseDate.length >= 4) releaseDate.substring(0, 4) else ""
+                    val subtitle = if (year.isNotBlank()) "$recordTypeLabel • $year" else "$recordTypeLabel • $parsedArtistName"
+                    result.add(
+                        YouTubeMixSection(
+                            id = "deezer_alb_$albumId",
+                            title = title,
+                            subtitle = subtitle,
+                            thumbnailUrl = coverUrl,
+                            seedTrack = OnlineSearchResultDto(
+                                videoId = "deezer_alb_$albumId",
+                                title = title,
+                                uploaderName = parsedArtistName,
+                                durationString = "",
+                                thumbnailUrl = coverUrl,
+                                url = "https://www.deezer.com/album/$albumId"
+                            ),
+                            tracks = emptyList()
+                        )
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            Log.e("InnerTube", "fetchDeezerAlbumsByArtistId failed for $artistId: ${e.message}")
+        }
+        return@withContext result.distinctBy { it.title.lowercase(Locale.ROOT).trim() }
     }
 
     private suspend fun fetchDeezerAlbumTracks(
@@ -490,6 +610,9 @@ class InnerTubeRepository @Inject constructor(
 
     suspend fun fetchDeezerArtistHeroCard(query: String, dominantArtistName: String? = null): ArtistHeroCardData? = withContext(Dispatchers.IO) {
         if (query.isBlank() && dominantArtistName.isNullOrBlank()) return@withContext null
+        if (dominantArtistName.isNullOrBlank() && com.nkapps.nkmuzik.utils.MediaTitleParser.isCompilationOrNonArtistLabel(query)) {
+            return@withContext null
+        }
         val cleanQueries = mutableListOf<String>()
 
         // 1. Priority: Dominant Artist Name from search results consensus
@@ -530,7 +653,7 @@ class InnerTubeRepository @Inject constructor(
 
         for (q in cleanQueries) {
             try {
-                val searchUrl = "https://api.deezer.com/search/artist?q=${java.net.URLEncoder.encode(q, "UTF-8")}"
+                val searchUrl = "https://api.deezer.com/search/artist?q=${java.net.URLEncoder.encode(q, "UTF-8")}&limit=15"
                 val req = Request.Builder().url(searchUrl).get().build()
                 val body = executeForBody(req) ?: continue
 
@@ -538,20 +661,29 @@ class InnerTubeRepository @Inject constructor(
                 val dataArray = json.optJSONArray("data") ?: continue
                 if (dataArray.length() == 0) continue
 
-                // Find best artist object matching query keywords
-                var bestArtistObj: JSONObject? = null
-                val qLower = q.lowercase()
+                // Pick the most reliable artist match using normalized Turkish-safe comparison
+                val normQ = normalizeArtistKey(q)
+                var exactMatch: JSONObject? = null
+                var bestFuzzyMatch: JSONObject? = null
+                var bestFuzzyFans = -1
 
                 for (i in 0 until dataArray.length()) {
                     val candidateObj = dataArray.optJSONObject(i) ?: continue
-                    val candName = candidateObj.optString("name", "").lowercase()
-                    if (candName.contains(qLower) || qLower.contains(candName) || words.any { candName.contains(it.lowercase()) }) {
-                        bestArtistObj = candidateObj
-                        break
+                    val candName = candidateObj.optString("name", "")
+                    if (candName.isBlank()) continue
+                    val normCand = normalizeArtistKey(candName)
+                    val fans = candidateObj.optInt("nb_fan", 0)
+                    if (normCand == normQ) {
+                        if (exactMatch == null || fans > exactMatch.optInt("nb_fan", 0)) {
+                            exactMatch = candidateObj
+                        }
+                    } else if (isArtistNameMatch(candName, q) && fans > bestFuzzyFans) {
+                        bestFuzzyMatch = candidateObj
+                        bestFuzzyFans = fans
                     }
                 }
 
-                val artistObj = bestArtistObj ?: dataArray.optJSONObject(0) ?: continue
+                val artistObj = exactMatch ?: bestFuzzyMatch ?: continue
                 val artistId = artistObj.optLong("id", 0L)
                 val name = artistObj.optString("name", "")
                 val pictureUrl = artistObj.optString("picture_xl", "").ifBlank {
@@ -559,11 +691,10 @@ class InnerTubeRepository @Inject constructor(
                 }
                 val nbAlbums = artistObj.optInt("nb_album", 0)
 
-                // Relevance check: ensure artist name matches query or dominant artist
-                val nameLower = name.lowercase()
-                val isRelevant = !dominantArtistName.isNullOrBlank() || 
-                                words.any { nameLower.contains(it.lowercase()) } ||
-                                nameLower.contains(qLower) || qLower.contains(nameLower)
+                // Always verify relevance even when dominantArtistName was supplied (prevents unfiltered search noise)
+                val isRelevant = isArtistNameMatch(name, q) ||
+                        (raw.isNotBlank() && isArtistNameMatch(name, raw)) ||
+                        (!dominantArtistName.isNullOrBlank() && isArtistNameMatch(name, dominantArtistName))
 
                 if (artistId != 0L && name.isNotBlank() && isRelevant) {
                     var latestAlbumTitle: String? = null

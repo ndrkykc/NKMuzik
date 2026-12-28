@@ -143,7 +143,9 @@ class OnlineSearchRepositoryImpl @Inject constructor(
             "1 saat", "1-saat", "1hour", "1-hour", "full album", "full-album",
             "dj mix", "dj-mix", "nonstop", "non-stop", "kolaj", "compilation",
             "10 saat", "10-hour", "30 dk", "45 dk", "saatlik", "2 saat", "3 saat",
-            "canlı performans", "reaksiyon", "reaction", "remix compilation", "potpuri 1 saat"
+            "canlı performans", "reaksiyon", "reaction", "remix compilation", "potpuri 1 saat",
+            "en iyi ", "en iyileri", "best of", "best turkey", "top 10", "top 15", "top 20", "top 50",
+            "megamix", "mega mix", "remix mix", "tüm şarkıları", "hit şarkılar", "full playlist"
         )
 
         for (kw in rejectedKeywords) {
@@ -292,16 +294,24 @@ class OnlineSearchRepositoryImpl @Inject constructor(
                             val albumTitle = item.name.trim()
                             val uploader = item.uploaderName.trim()
 
-                            val isOfficialAlbum = item.url.contains("OLAK5uy", ignoreCase = true) ||
-                                                  item.url.contains("MPREb", ignoreCase = true) ||
-                                                  item.url.contains("list=", ignoreCase = true) ||
-                                                  uploader.contains("- Topic", ignoreCase = true) ||
-                                                  uploader.contains("Müzik", ignoreCase = true) ||
-                                                  uploader.contains("Muzik", ignoreCase = true) ||
-                                                  uploader.contains("Records", ignoreCase = true) ||
-                                                  uploader.contains("Label", ignoreCase = true) ||
-                                                  albumTitle.contains("Albüm", ignoreCase = true) ||
-                                                  albumTitle.contains("Album", ignoreCase = true)
+                            val titleLower = albumTitle.lowercase(java.util.Locale.ROOT)
+                            val isMixOrCompilation = titleLower.contains("mix") ||
+                                    titleLower.contains("en iyi") ||
+                                    titleLower.contains("best of") ||
+                                    titleLower.contains("top 10") ||
+                                    titleLower.contains("top 15") ||
+                                    titleLower.contains("top 20") ||
+                                    titleLower.contains("playlist") ||
+                                    titleLower.contains("çalma listesi")
+
+                            val isOfficialAlbum = !isMixOrCompilation && (
+                                    item.url.contains("OLAK5uy", ignoreCase = true) ||
+                                    item.url.contains("MPREb", ignoreCase = true) ||
+                                    uploader.contains("- Topic", ignoreCase = true) ||
+                                    uploader.contains("Records", ignoreCase = true) ||
+                                    uploader.contains("Label", ignoreCase = true) ||
+                                    (uploader.contains("Müzik", ignoreCase = true) && (albumTitle.contains("Albüm", ignoreCase = true) || albumTitle.contains("Album", ignoreCase = true)))
+                            )
 
                             if (isOfficialAlbum) {
                                 val albumId = "album_${item.url.hashCode()}"

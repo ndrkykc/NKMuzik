@@ -351,19 +351,9 @@ fun OnlineSearchScreen(
                             if (rememberSearchHistory && searchHistory.isNotEmpty()) {
                                 Column(
                                     modifier = Modifier
-                                        .fillMaxWidth()
+                                        .fillMaxSize()
                                         .padding(horizontal = 4.dp)
                                 ) {
-                                    AnimatedVisibility(
-                                        visible = isProMode && searchQuery.isBlank(),
-                                        enter = fadeIn(tween(260)) + expandVertically(tween(260)),
-                                        exit = fadeOut(tween(240)) + shrinkVertically(tween(240))
-                                    ) {
-                                        PullUpSearchSettingsHint(
-                                            onOpenSettings = { showSearchFilterSheet = true },
-                                            modifier = Modifier.padding(bottom = 10.dp)
-                                        )
-                                    }
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -386,7 +376,9 @@ fun OnlineSearchScreen(
                                         }
                                     }
                                     LazyColumn(
-                                        modifier = Modifier.fillMaxWidth(),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .weight(1f),
                                         verticalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
                                         items(searchHistory) { historyQuery ->
@@ -444,6 +436,16 @@ fun OnlineSearchScreen(
                                                 }
                                             }
                                         }
+                                    }
+                                    AnimatedVisibility(
+                                        visible = isProMode && searchQuery.isBlank(),
+                                        enter = fadeIn(tween(260)) + expandVertically(tween(260)),
+                                        exit = fadeOut(tween(240)) + shrinkVertically(tween(240))
+                                    ) {
+                                        PullUpSearchSettingsHint(
+                                            onOpenSettings = { showSearchFilterSheet = true },
+                                            modifier = Modifier.padding(top = 8.dp, bottom = 16.dp)
+                                        )
                                     }
                                 }
                             } else {

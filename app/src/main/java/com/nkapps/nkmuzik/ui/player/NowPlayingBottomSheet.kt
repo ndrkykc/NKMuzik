@@ -214,7 +214,8 @@ fun NowPlayingBottomSheet(
         parsedArtist != "Sanatçı" &&
         parsedArtist != "Bilinmeyen Sanatçı" &&
         parsedArtist != "Unknown" &&
-        !com.nkapps.nkmuzik.utils.MediaTitleParser.isUploaderChannelName(parsedArtist)
+        !com.nkapps.nkmuzik.utils.MediaTitleParser.isUploaderChannelName(parsedArtist) &&
+        !com.nkapps.nkmuzik.utils.MediaTitleParser.isCompilationOrNonArtistLabel(parsedArtist)
     }
 
     val isArtistClickable = (usageMode == com.nkapps.nkmuzik.data.preferences.AppUsageMode.PRO) && isOnlineHomeLayoutEnabled && isValidArtist
@@ -244,12 +245,29 @@ fun NowPlayingBottomSheet(
                 track.url.startsWith("file:") ||
                 track.url.startsWith("/storage")
     }
-    val isLocalTrack = remember(localTracks, track) {
-        track.url.startsWith("content://") ||
-        track.url.startsWith("file://") ||
-        track.url.startsWith("/") ||
-        localTracks.any { (it.videoId != null && it.videoId == track.videoId) || it.id.toString() == track.videoId || it.uri == track.url }
+    val matchedLocalTrack = remember(localTracks, track) {
+        localTracks.firstOrNull {
+            (it.videoId != null && it.videoId == track.videoId) ||
+                it.id.toString() == track.videoId ||
+                it.uri == track.url
+        }
     }
+    val isLocalTrack = remember(matchedLocalTrack, track) {
+        track.url.startsWith("content://") ||
+            track.url.startsWith("file://") ||
+            track.url.startsWith("/") ||
+            matchedLocalTrack != null
+    }
+    val isPreviouslyDownloadedTrack = remember(matchedLocalTrack, track, isLocalTrack) {
+        val hasYtVideoId = com.nkapps.nkmuzik.utils.ArtworkUtils.isYouTubeVideoId(track.videoId) ||
+            (matchedLocalTrack?.videoId != null && com.nkapps.nkmuzik.utils.ArtworkUtils.isYouTubeVideoId(matchedLocalTrack.videoId))
+        val isInDownloadsFolder = matchedLocalTrack?.album.equals("İndirilenler", ignoreCase = true) ||
+            matchedLocalTrack?.filePath?.contains("NK Müzik", ignoreCase = true) == true ||
+            matchedLocalTrack?.filePath?.contains("NKMuzik", ignoreCase = true) == true
+        isLocalTrack && (hasYtVideoId || isInDownloadsFolder)
+    }
+    var downloadedInThisSession by remember(track.videoId, track.url) { mutableStateOf(false) }
+    val showDownloadPill = enableOnlineFeatures && (!isLocalTrack || isPreviouslyDownloadedTrack || downloadedInThisSession)
     val isUndownloadedOnlineTrack = !isDownloaded && track.videoId.isNotBlank()
 
     val sleepTimerFormatted by viewModel.sleepTimerFormatted.collectAsStateWithLifecycle()
@@ -1234,13 +1252,14 @@ fun NowPlayingBottomSheet(
                                 }
                             }
 
-                            // 2. İndir
-                            if (enableOnlineFeatures || isLocalTrack) {
+                            // 2. İndir (Yerel / önceden indirilmiş parçalarda gizli; yalnızca çevrimiçi parçalarda ve o oturumda indirildiyse gösterilir)
+                            if (showDownloadPill) {
                                 Surface(
                                     onClick = {
                                         if (isLocalTrack) {
                                             Toast.makeText(context, "Bu parça cihazda zaten mevcut", Toast.LENGTH_SHORT).show()
                                         } else {
+                                            downloadedInThisSession = true
                                             viewModel.onDownloadClicked(track)
                                         }
                                     },

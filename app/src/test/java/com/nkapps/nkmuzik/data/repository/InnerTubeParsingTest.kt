@@ -150,4 +150,44 @@ class InnerTubeParsingTest {
         val result = repository.extractThumbnailFromItem(item)
         assertTrue(result.contains("lh3.googleusercontent.com/best"))
     }
+
+    @Test
+    fun `normalizeArtistKey folds Turkish characters and diacritics`() {
+        assertEquals("ibrahim tatlises", InnerTubeRepository.normalizeArtistKey("İbrahim Tatlıses"))
+        assertEquals("muslum gurses", InnerTubeRepository.normalizeArtistKey("Müslüm Gürses"))
+        assertEquals("sebnem ferah", InnerTubeRepository.normalizeArtistKey("Şebnem Ferah"))
+        assertEquals("ceza", InnerTubeRepository.normalizeArtistKey("CEZA"))
+    }
+
+    @Test
+    fun `isArtistNameMatch matches diacritics and rejects unrelated names`() {
+        assertTrue(InnerTubeRepository.isArtistNameMatch("Ibrahim Tatlises", "İbrahim Tatlıses"))
+        assertTrue(InnerTubeRepository.isArtistNameMatch("Ceza", "CEZA"))
+        assertTrue(InnerTubeRepository.isArtistNameMatch("Mabel Matiz", "Mabel Matiz"))
+        org.junit.Assert.assertFalse(InnerTubeRepository.isArtistNameMatch("Tarkana", "Tarkan"))
+        org.junit.Assert.assertFalse(InnerTubeRepository.isArtistNameMatch("Random Mix Channel", "Sezen Aksu"))
+    }
+
+    @Test
+    fun `isGenreOrMoodQuery detects real genres without misclassifying artists`() {
+        assertTrue(InnerTubeRepository.isGenreOrMoodQuery("Türkçe Pop"))
+        assertTrue(InnerTubeRepository.isGenreOrMoodQuery("Arabesk ve Fantezi"))
+        assertTrue(InnerTubeRepository.isGenreOrMoodQuery("Top 100"))
+        org.junit.Assert.assertFalse(InnerTubeRepository.isGenreOrMoodQuery("Serap"))
+        org.junit.Assert.assertFalse(InnerTubeRepository.isGenreOrMoodQuery("Iggy Pop"))
+        org.junit.Assert.assertFalse(InnerTubeRepository.isGenreOrMoodQuery("A\$AP Rocky"))
+    }
+
+    @Test
+    fun `compilation labels never match real artist or parse as artist`() {
+        assertTrue(com.nkapps.nkmuzik.utils.MediaTitleParser.isCompilationOrNonArtistLabel("Tarkan En İyi 15 Şarkı"))
+        org.junit.Assert.assertFalse(com.nkapps.nkmuzik.utils.MediaTitleParser.isCompilationOrNonArtistLabel("Tarkan"))
+        org.junit.Assert.assertFalse(InnerTubeRepository.isArtistNameMatch("Tarkan", "Tarkan En İyi 15 Şarkı"))
+
+        val parsed = com.nkapps.nkmuzik.utils.MediaTitleParser.parse(
+            "Tarkan En İyi 15 Şarkı - Best Turkey Pop Remix",
+            "Mix Channel"
+        )
+        org.junit.Assert.assertNotEquals("Tarkan En İyi 15 Şarkı", parsed.artist)
+    }
 }

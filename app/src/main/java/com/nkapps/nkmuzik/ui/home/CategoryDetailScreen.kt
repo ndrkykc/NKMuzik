@@ -123,7 +123,6 @@ fun CategoryDetailScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
 
     val categoryData by viewModel.categoryDetailData.collectAsStateWithLifecycle()
-    val artistHeroCardData by viewModel.artistHeroCardData.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoadingCategoryDetail.collectAsStateWithLifecycle()
     val toastMessage by viewModel.toastMessage.collectAsStateWithLifecycle()
 
@@ -142,10 +141,11 @@ fun CategoryDetailScreen(
     var expandedSections by remember { mutableStateOf(setOf<String>()) }
     val coroutineScope = rememberCoroutineScope()
 
-    val heroData = artistHeroCardData
-    val heroProfileUrl = remember(categoryData, heroData) {
+    val scopedDetailData = categoryData?.takeIf { it.categoryName == categoryName }
+    val heroData = scopedDetailData?.artistHeroCard
+    val heroProfileUrl = remember(scopedDetailData, heroData) {
         heroData?.imageUrl?.ifBlank { null }
-            ?: categoryData?.songs?.firstOrNull { it.thumbnailUrl.isNotBlank() }?.thumbnailUrl
+            ?: scopedDetailData?.songs?.firstOrNull { it.thumbnailUrl.isNotBlank() }?.thumbnailUrl
             ?: ""
     }
 
@@ -273,19 +273,14 @@ fun CategoryDetailScreen(
                                 }
 
                                 val isGenreOrMoodCategory = remember(categoryName) {
-                                    val genresAndMoods = listOf(
-                                        "Pop", "Rock", "Türkü", "Arabesk", "Rap", "Trap", "Akustik", "Indie", "Alternatif",
-                                        "Elektronik", "Caz", "Blues", "Klasik", "Tasavvuf", "Nostalji", "Yabancı",
-                                        "Enerjik", "Keyifli", "Rahatlama", "Parti", "Hüzünlü", "Antrenman", "90'lar"
-                                    )
-                                    genresAndMoods.any { categoryName.contains(it, ignoreCase = true) }
+                                    com.nkapps.nkmuzik.data.repository.InnerTubeRepository.isGenreOrMoodQuery(categoryName)
                                 }
 
-                                val heroData = artistHeroCardData
-                                val isDeezerVerifiedArtist = remember(cleanArtistQuery, heroData, isGenreOrMoodCategory) {
+                                val heroData = detailData.artistHeroCard
+                                val isDeezerVerifiedArtist = remember(cleanArtistQuery, categoryName, heroData, isGenreOrMoodCategory) {
                                     !isGenreOrMoodCategory && heroData != null && (
-                                        heroData.name.equals(cleanArtistQuery, ignoreCase = true) ||
-                                        heroData.name.equals(categoryName, ignoreCase = true)
+                                        com.nkapps.nkmuzik.data.repository.InnerTubeRepository.isArtistNameMatch(heroData.name, cleanArtistQuery) ||
+                                        com.nkapps.nkmuzik.data.repository.InnerTubeRepository.isArtistNameMatch(heroData.name, categoryName)
                                     )
                                 }
 
@@ -1178,10 +1173,10 @@ fun CategoryDetailScreen(
         }
 
             if (showMoreBottomSheet) {
-                val heroData = artistHeroCardData
-                val heroProfileUrl = remember(heroData, categoryData?.songs) {
-                    heroData?.imageUrl?.ifBlank { null }
-                        ?: categoryData?.songs?.firstOrNull { it.thumbnailUrl.isNotBlank() }?.thumbnailUrl
+                val sheetHeroData = scopedDetailData?.artistHeroCard
+                val heroProfileUrl = remember(sheetHeroData, scopedDetailData) {
+                    sheetHeroData?.imageUrl?.ifBlank { null }
+                        ?: scopedDetailData?.songs?.firstOrNull { it.thumbnailUrl.isNotBlank() }?.thumbnailUrl
                         ?: ""
                 }
 

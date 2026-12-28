@@ -152,6 +152,8 @@ class SearchViewModel @Inject constructor(
 
     private val _artistHeroCardData = MutableStateFlow<com.nkapps.nkmuzik.data.repository.ArtistHeroCardData?>(null)
     val artistHeroCardData: StateFlow<com.nkapps.nkmuzik.data.repository.ArtistHeroCardData?> = _artistHeroCardData.asStateFlow()
+    private var searchArtistHeroJob: kotlinx.coroutines.Job? = null
+    private var categoryDetailJob: kotlinx.coroutines.Job? = null
 
     val isProOnboardingCompleted: StateFlow<Boolean> = themePreferences.isProOnboardingCompleted
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
@@ -297,7 +299,7 @@ class SearchViewModel @Inject constructor(
                                 } else {
                                     val query = "${track.uploaderName} ${track.title} official audio"
                                     try {
-                                        val searchResults = searchRepository.searchOnline(query).first()
+                                        val searchResults = searchRepository.searchOnline(query, enableFilter = true).first()
                                         
                                         val cleanTargetTitle = track.title.toNormalizedSearchQuery()
 
@@ -809,7 +811,7 @@ class SearchViewModel @Inject constructor(
                             val mixQuery = if (cleanArtist.isNotBlank()) "$cleanArtist şarkıları" else "$cleanTitle official audio"
 
                             try {
-                                val results = searchRepository.searchOnline(mixQuery).first()
+                                val results = searchRepository.searchOnline(mixQuery, enableFilter = true).first()
                                 if (results.isNotEmpty()) {
                                     // Derleme videolarını temizleyip gerçek tekil şarkı isimlerini süzme
                                     val sanitizedTracks = results
@@ -852,7 +854,7 @@ class SearchViewModel @Inject constructor(
                         for ((idx, artist) in targetRadioArtists.withIndex()) {
                             try {
                                 val query = "$artist radio mix"
-                                val results = searchRepository.searchOnline(query).first()
+                                val results = searchRepository.searchOnline(query, enableFilter = true).first()
                                 if (results.isNotEmpty()) {
                                     val radioTitle = "$artist Radyosu ve Benzerleri"
                                     val radioSubtitle = "$artist & Benzer Tarzlar"
@@ -881,7 +883,7 @@ class SearchViewModel @Inject constructor(
                         for (artist in targetBannerArtists) {
                             try {
                                 val query = "$artist mix"
-                                val results = searchRepository.searchOnline(query).first()
+                                val results = searchRepository.searchOnline(query, enableFilter = true).first()
                                 if (results.isNotEmpty()) {
                                     val seed = results.first()
                                     newArtistMixes.add(
@@ -951,7 +953,7 @@ class SearchViewModel @Inject constructor(
                     var results = searchRepository.searchAndFetchOfficialPlaylist(config.title)
 
                     if (results.isEmpty()) {
-                        results = searchRepository.searchOnline(config.fallbackQuery).first()
+                        results = searchRepository.searchOnline(config.fallbackQuery, enableFilter = true).first()
                     }
 
                     if (results.isNotEmpty()) {
@@ -997,20 +999,25 @@ class SearchViewModel @Inject constructor(
             return
         }
 
+        categoryDetailJob?.cancel()
         _categoryDetailData.value = null
-        _artistHeroCardData.value = null
-
         _isLoadingCategoryDetail.value = true
-        viewModelScope.launch {
-            try {
-                val cleanCategory = categoryName
 
+        categoryDetailJob = viewModelScope.launch {
+            val currentJob = coroutineContext[kotlinx.coroutines.Job]
+            try {
+                val isGenreOrMood = com.nkapps.nkmuzik.data.repository.InnerTubeRepository.isGenreOrMoodQuery(categoryName)
                 val parsed = com.nkapps.nkmuzik.utils.MediaTitleParser.parse(categoryName, "")
                 val targetArtist = if (parsed.artist.isNotBlank() && parsed.artist != "Sanatçı") parsed.artist else categoryName
-                launch {
-                    try {
-                        _artistHeroCardData.value = innerTubeRepository.fetchDeezerArtistHeroCard(targetArtist)
-                    } catch (e: Exception) { if (com.nkapps.nkmuzik.BuildConfig.DEBUG) android.util.Log.w("SearchViewModel", "Ignored exception: ${e.message}", e) }
+
+                val heroDeferred = async {
+                    if (isGenreOrMood) {
+                        null
+                    } else {
+                        kotlinx.coroutines.withTimeoutOrNull(6500L) {
+                            runCatching { innerTubeRepository.fetchDeezerArtistHeroCard(targetArtist) }.getOrNull()
+                        }
+                    }
                 }
 
                 val (songQuery, playlistQuery, fallbackSongQuery, albumCategory) = arrayOf(
@@ -1021,26 +1028,35 @@ class SearchViewModel @Inject constructor(
                 )
 
                 val playlistDeferred = async {
-                    kotlinx.coroutines.withTimeoutOrNull(5000L) {
+                    kotlinx.coroutines.withTimeoutOrNull(6500L) {
                         runCatching { searchRepository.searchAndFetchOfficialPlaylist(playlistQuery) }.getOrDefault(emptyList())
                     } ?: emptyList()
                 }
                 val searchDeferred = async {
-                    kotlinx.coroutines.withTimeoutOrNull(5000L) {
-                        runCatching { searchRepository.searchOnline(songQuery).first() }.getOrDefault(emptyList())
+                    kotlinx.coroutines.withTimeoutOrNull(6500L) {
+                        runCatching { searchRepository.searchOnline(songQuery, enableFilter = true).first() }.getOrDefault(emptyList())
                     } ?: emptyList()
                 }
+
+                // Resolve canonical artist hero first so official albums use the exact artistId when available
+                val artistHeroCard = heroDeferred.await()
                 val albumsDeferred = async {
-                    kotlinx.coroutines.withTimeoutOrNull(5000L) {
-                        runCatching { innerTubeRepository.fetchOfficialAlbumsViaInnerTube(albumCategory) }.getOrDefault(emptyList())
+                    kotlinx.coroutines.withTimeoutOrNull(8000L) {
+                        runCatching {
+                            innerTubeRepository.fetchOfficialAlbumsViaInnerTube(
+                                categoryName = albumCategory,
+                                resolvedArtistId = artistHeroCard?.artistId,
+                                resolvedArtistName = artistHeroCard?.name
+                            )
+                        }.getOrDefault(emptyList())
                     } ?: emptyList()
                 }
 
                 val officialPlaylistTracks = playlistDeferred.await()
                 var searchTracks = searchDeferred.await()
                 if (searchTracks.isEmpty()) {
-                    searchTracks = kotlinx.coroutines.withTimeoutOrNull(4000L) {
-                        runCatching { searchRepository.searchOnline(fallbackSongQuery).first() }.getOrDefault(emptyList())
+                    searchTracks = kotlinx.coroutines.withTimeoutOrNull(5000L) {
+                        runCatching { searchRepository.searchOnline(fallbackSongQuery, enableFilter = true).first() }.getOrDefault(emptyList())
                     } ?: emptyList()
                 }
                 val officialAlbums = albumsDeferred.await()
@@ -1072,35 +1088,49 @@ class SearchViewModel @Inject constructor(
 
                 val uniqueSongs = combinedCandidates.filter { it.videoId.isNotBlank() }.distinctBy { it.videoId }
 
-                // Ensure artist diversity so no single artist/channel dominates the list
-                val diverseSongs = mutableListOf<OnlineSearchResultDto>()
-                val artistCountMap = mutableMapOf<String, Int>()
-
-                for (track in uniqueSongs) {
-                    val artistKey = track.uploaderName.lowercase().trim()
-                    if (artistKey.isBlank() || artistKey == "youtube" || artistKey == "various artists") {
-                        diverseSongs.add(track)
-                    } else {
-                        val count = artistCountMap.getOrDefault(artistKey, 0)
-                        if (count < 2) {
+                val finalSongs = if (isGenreOrMood) {
+                    // For genre/mood categories, ensure artist diversity so no single artist dominates
+                    val diverseSongs = mutableListOf<OnlineSearchResultDto>()
+                    val artistCountMap = mutableMapOf<String, Int>()
+                    for (track in uniqueSongs) {
+                        val artistKey = track.uploaderName.lowercase().trim()
+                        if (artistKey.isBlank() || artistKey == "youtube" || artistKey == "various artists") {
                             diverseSongs.add(track)
-                            artistCountMap[artistKey] = count + 1
+                        } else {
+                            val count = artistCountMap.getOrDefault(artistKey, 0)
+                            if (count < 2) {
+                                diverseSongs.add(track)
+                                artistCountMap[artistKey] = count + 1
+                            }
                         }
                     }
+                    if (diverseSongs.size >= 12) diverseSongs else uniqueSongs
+                } else {
+                    // For specific artist pages, prioritize tracks belonging to this artist
+                    val normTarget = com.nkapps.nkmuzik.data.repository.InnerTubeRepository.normalizeArtistKey(targetArtist)
+                    val matchingArtistTracks = uniqueSongs.filter { track ->
+                        com.nkapps.nkmuzik.data.repository.InnerTubeRepository.isArtistNameMatch(track.uploaderName, targetArtist) ||
+                            (normTarget.length >= 3 && com.nkapps.nkmuzik.data.repository.InnerTubeRepository.normalizeArtistKey(track.title).contains(normTarget))
+                    }
+                    val otherTracks = uniqueSongs.filterNot { it in matchingArtistTracks }
+                    matchingArtistTracks + otherTracks
                 }
-
-                val finalSongs = if (diverseSongs.size >= 12) diverseSongs else uniqueSongs
 
                 _categoryDetailData.value = CategoryDetailData(
                     categoryName = categoryName,
                     songs = finalSongs.take(24),
                     featuredPlaylists = featuredSections,
-                    officialAlbums = officialAlbums
+                    officialAlbums = officialAlbums,
+                    artistHeroCard = artistHeroCard
                 )
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 android.util.Log.e("SearchViewModel", "loadCategoryDetail failed for $categoryName: ${e.message}")
             } finally {
-                _isLoadingCategoryDetail.value = false
+                if (categoryDetailJob == currentJob) {
+                    _isLoadingCategoryDetail.value = false
+                }
             }
         }
     }
@@ -2550,10 +2580,13 @@ class SearchViewModel @Inject constructor(
             return
         }
 
+        searchArtistHeroJob?.cancel()
         _artistHeroCardData.value = null
-        viewModelScope.launch {
+        searchArtistHeroJob = viewModelScope.launch {
             try {
                 _artistHeroCardData.value = innerTubeRepository.fetchDeezerArtistHeroCard(query)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (_: Exception) {
                 _artistHeroCardData.value = null
             }
@@ -2580,18 +2613,23 @@ class SearchViewModel @Inject constructor(
                         _uiState.value = SearchUiState.Success(results)
                         logDebug("OnlineSearch", "SearchViewModel -> UI state transition: Success(count=${results.size})")
 
-                        // 3-Tier Optimization: Extract dominant artist from track results
-                        val dominantArtist = results.take(8)
+                        // 3-Tier Optimization: Extract dominant artist only when there is real consensus
+                        val topArtistEntry = results.take(8)
                             .map { it.uploaderName.replace("VEVO", "", ignoreCase = true).replace("Official", "", ignoreCase = true).trim() }
                             .filter { it.isNotBlank() && !it.contains("Bilinmeyen", ignoreCase = true) && !it.contains("Various", ignoreCase = true) }
                             .groupingBy { it }
                             .eachCount()
                             .maxByOrNull { it.value }
-                            ?.key
+                        val dominantArtist = topArtistEntry?.takeIf {
+                            it.value >= 2 || com.nkapps.nkmuzik.data.repository.InnerTubeRepository.isArtistNameMatch(it.key, query)
+                        }?.key
 
-                        viewModelScope.launch {
+                        searchArtistHeroJob?.cancel()
+                        searchArtistHeroJob = viewModelScope.launch {
                             try {
                                 _artistHeroCardData.value = innerTubeRepository.fetchDeezerArtistHeroCard(query, dominantArtist)
+                            } catch (e: kotlinx.coroutines.CancellationException) {
+                                throw e
                             } catch (_: Exception) {
                                 _artistHeroCardData.value = null
                             }

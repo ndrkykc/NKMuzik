@@ -1464,16 +1464,6 @@ fun LibraryScreen(
                         } else {
                             if (rememberSearchHistory && searchHistory.isNotEmpty()) {
                                 Column(modifier = Modifier.fillMaxSize()) {
-                                    AnimatedVisibility(
-                                        visible = !isKolayAppMode && searchQuery.isBlank(),
-                                        enter = fadeIn(tween(260)) + expandVertically(tween(260)),
-                                        exit = fadeOut(tween(240)) + shrinkVertically(tween(240))
-                                    ) {
-                                        com.nkapps.nkmuzik.ui.search.PullUpSearchSettingsHint(
-                                            onOpenSettings = { showSearchFilterSheet = true },
-                                            modifier = Modifier.padding(top = 6.dp, bottom = 6.dp)
-                                        )
-                                    }
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -1494,8 +1484,10 @@ fun LibraryScreen(
                                         }
                                     }
                                     LazyColumn(
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentPadding = PaddingValues(bottom = 80.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .weight(1f),
+                                        contentPadding = PaddingValues(bottom = 12.dp),
                                         verticalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                         items(searchHistory) { historyItem ->
@@ -1530,6 +1522,16 @@ fun LibraryScreen(
                                                 }
                                             }
                                         }
+                                    }
+                                    AnimatedVisibility(
+                                        visible = !isKolayAppMode && searchQuery.isBlank(),
+                                        enter = fadeIn(tween(260)) + expandVertically(tween(260)),
+                                        exit = fadeOut(tween(240)) + shrinkVertically(tween(240))
+                                    ) {
+                                        com.nkapps.nkmuzik.ui.search.PullUpSearchSettingsHint(
+                                            onOpenSettings = { showSearchFilterSheet = true },
+                                            modifier = Modifier.padding(top = 8.dp, bottom = 16.dp)
+                                        )
                                     }
                                 }
                             } else {

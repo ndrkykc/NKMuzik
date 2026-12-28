@@ -259,7 +259,7 @@
     <string name="most_played_title">Most Played</string>
 
     <!-- Actions -->
-    <string name="action_go_to_artist">Go to Artist</string>
+    <string name="action_go_to_artist">Go to Artist (Beta)</string>
     <string name="action_go_to_album">Go to Album (Beta)</string>
     <string name="action_shuffle_play">Shuffle Play</string>
     <string name="action_shuffle">Shuffle</string>
@@ -452,5 +452,7 @@
     <string name="min_duration_off_short">Off</string>
     <string name="min_duration_sec_short">%1$ds</string>
     <string name="search_history_cleared_msg">Search history cleared.</string>
+    <string name="album_player_hint_title">Full Media Player</string>
+    <string name="album_player_hint_desc">Tap the arrow in the top-right corner to open the full player.</string>
 
 </resources>

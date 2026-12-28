@@ -102,24 +102,32 @@ fun MediaActionBottomSheet(
             Spacer(modifier = Modifier.height(20.dp))
 
             if (viewModel != null) {
+            val candidateArtistForAction = remember(track.uploaderName, track.title) {
+                val cleanArtist = track.uploaderName.trim()
+                    .replace("VEVO", "", ignoreCase = true)
+                    .replace("Official", "", ignoreCase = true)
+                    .trim()
+                when {
+                    cleanArtist.isNotBlank() &&
+                        !cleanArtist.contains("Bilinmeyen", ignoreCase = true) &&
+                        !com.nkapps.nkmuzik.utils.MediaTitleParser.isCompilationOrNonArtistLabel(cleanArtist) -> cleanArtist
+                    track.title.contains("-") -> {
+                        val beforeHyphen = track.title.substringBefore("-").trim()
+                        if (beforeHyphen.isNotBlank() && !com.nkapps.nkmuzik.utils.MediaTitleParser.isCompilationOrNonArtistLabel(beforeHyphen)) {
+                            beforeHyphen
+                        } else ""
+                    }
+                    else -> ""
+                }
+            }
+
+            if (candidateArtistForAction.isNotBlank()) {
                 OutlinedButton(
                     onClick = {
                         onDismiss()
-                        val cleanArtist = track.uploaderName.trim()
-                            .replace("VEVO", "", ignoreCase = true)
-                            .replace("Official", "", ignoreCase = true)
-                            .trim()
-                        val artistName = if (cleanArtist.isNotBlank() && !cleanArtist.contains("Bilinmeyen", ignoreCase = true)) {
-                            cleanArtist
-                        } else if (track.title.contains("-")) {
-                            track.title.substringBefore("-").trim()
-                        } else {
-                            track.title.trim()
-                        }
-
-                        if (artistName.isNotBlank() && onNavigateToCategoryDetail != null) {
-                            viewModel.loadCategoryDetail(artistName)
-                            onNavigateToCategoryDetail.invoke(artistName)
+                        if (onNavigateToCategoryDetail != null) {
+                            viewModel.loadCategoryDetail(candidateArtistForAction)
+                            onNavigateToCategoryDetail.invoke(candidateArtistForAction)
                         } else {
                             viewModel.navigateToTrackArtist(track)
                         }
@@ -132,6 +140,7 @@ fun MediaActionBottomSheet(
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
+            }
             }
 
             if (isLiveStreamResult) {
@@ -234,7 +243,13 @@ fun MediaActionBottomSheet(
                     Text(stringResource(R.string.action_share), maxLines = 1)
                 }
 
-                if (viewModel != null) {
+                val isEligibleForAlbumLookup = remember(track.title, track.uploaderName) {
+                    track.title.isNotBlank() &&
+                        !com.nkapps.nkmuzik.utils.MediaTitleParser.isCompilationOrNonArtistLabel(track.title) &&
+                        !com.nkapps.nkmuzik.utils.MediaTitleParser.isCompilationOrNonArtistLabel(track.uploaderName)
+                }
+
+                if (viewModel != null && isEligibleForAlbumLookup) {
                     Spacer(modifier = Modifier.height(8.dp))
 
                     OutlinedButton(
