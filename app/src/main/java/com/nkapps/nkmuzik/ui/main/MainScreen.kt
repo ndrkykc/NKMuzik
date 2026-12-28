@@ -103,6 +103,8 @@ fun MainScreen(viewModel: SearchViewModel = hiltViewModel()) {
         val currentRoute = navBackStackEntry?.destination?.route
 
         val useBottomNavBar by viewModel.useBottomNavBar.collectAsStateWithLifecycle()
+        val queueItems by viewModel.queueItems.collectAsStateWithLifecycle()
+        val currentQueueIndex by viewModel.currentQueueIndex.collectAsStateWithLifecycle()
         val currentPlayingTrack by viewModel.currentPlayingTrack.collectAsStateWithLifecycle()
         val activeDownloadInfo by viewModel.activeDownloadInfo.collectAsStateWithLifecycle()
         val isPlaying by viewModel.isPlaying.collectAsStateWithLifecycle()
@@ -238,6 +240,16 @@ fun MainScreen(viewModel: SearchViewModel = hiltViewModel()) {
                 },
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             bottomBar = {
+                val nextQueueTrack = remember(queueItems, currentQueueIndex) {
+                    if (queueItems.size > 1 && currentQueueIndex in queueItems.indices) {
+                        queueItems[(currentQueueIndex + 1) % queueItems.size]
+                    } else null
+                }
+                val prevQueueTrack = remember(queueItems, currentQueueIndex) {
+                    if (queueItems.size > 1 && currentQueueIndex in queueItems.indices) {
+                        queueItems[(currentQueueIndex - 1 + queueItems.size) % queueItems.size]
+                    } else null
+                }
                 if (useBottomNavBar) {
                     Column(
                         modifier = Modifier
@@ -253,6 +265,8 @@ fun MainScreen(viewModel: SearchViewModel = hiltViewModel()) {
                             ) {
                                 MiniPlayer(
                                     track = track,
+                                    prevTrack = prevQueueTrack,
+                                    nextTrack = nextQueueTrack,
                                     isPlaying = isPlaying,
                                     currentPosition = currentPosition,
                                     duration = duration,
@@ -385,6 +399,8 @@ fun MainScreen(viewModel: SearchViewModel = hiltViewModel()) {
                                 }
                                 MiniPlayer(
                                     track = track,
+                                    prevTrack = prevQueueTrack,
+                                    nextTrack = nextQueueTrack,
                                     isPlaying = isPlaying,
                                     currentPosition = currentPosition,
                                     duration = duration,

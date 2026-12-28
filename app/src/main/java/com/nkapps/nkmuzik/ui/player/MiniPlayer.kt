@@ -1,7 +1,13 @@
 package com.nkapps.nkmuzik.ui.player
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,14 +38,28 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -48,6 +68,7 @@ import coil.compose.AsyncImage
 import com.nkapps.nkmuzik.data.model.OnlineSearchResultDto
 import com.nkapps.nkmuzik.ui.theme.MysticGoldMat
 import com.nkapps.nkmuzik.utils.ArtworkUtils
+import kotlinx.coroutines.launch
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
@@ -60,6 +81,8 @@ fun MiniPlayer(
     onSkipNext: () -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    prevTrack: OnlineSearchResultDto? = null,
+    nextTrack: OnlineSearchResultDto? = null,
     dynamicColor: Boolean = true,
     isFavorite: Boolean = false,
     isFullStyle: Boolean = true,
@@ -70,25 +93,182 @@ fun MiniPlayer(
     activeDownloadInfo: com.nkapps.nkmuzik.downloader.DownloadProgressInfo? = null,
     onCancelDownload: (() -> Unit)? = null
 ) {
-    val context = LocalContext.current
     val isLightTheme = MaterialTheme.colorScheme.background == Color(0xFFF8F9FA)
     val activeProgressColor = if (isLightTheme) MysticGoldMat else Color.White
     val inactiveProgressColor = if (isLightTheme) MysticGoldMat.copy(alpha = 0.20f) else Color(0xFF505050)
 
-    val displayTitle = activeDownloadInfo?.title ?: track.title
-    val displaySubtitle = if (activeDownloadInfo != null) {
-        if (activeDownloadInfo.artist.isNotBlank()) "${activeDownloadInfo.artist} • %${activeDownloadInfo.progress}" else "İndiriliyor... %${activeDownloadInfo.progress}"
-    } else {
-        track.uploaderName
-    }
-    val displayThumbnailUrl = activeDownloadInfo?.thumbnailUrl?.ifBlank { track.thumbnailUrl } ?: track.thumbnailUrl
-    val displayVideoId = activeDownloadInfo?.videoId ?: track.videoId
-
     val isLocalTrack = track.url.startsWith("content://") || track.url.startsWith("file://") || track.url.startsWith("/")
     val isVideoActive = isVideoMode && !isLocalTrack && activePlayer != null && activeDownloadInfo == null
 
+    // Synchronized 3-track sliding strip: current, prev (-width), and next (+width) move locked 1:1 with the finger
+    val density = LocalDensity.current
+    val swipeThresholdPx = remember(density) { with(density) { 48.dp.toPx() } }
+    var viewportWidthPx by remember { mutableFloatStateOf(0f) }
+    val dragOffsetX = remember { Animatable(0f) }
+    var visualOffsetX by remember { mutableFloatStateOf(0f) }
+    val swipeScope = rememberCoroutineScope()
+
+    // Frozen visual trio held steady during the release-completion glide AND until MediaController emits the new track
+    var frozenCurrent by remember { mutableStateOf<OnlineSearchResultDto?>(null) }
+    var frozenPrev by remember { mutableStateOf<OnlineSearchResultDto?>(null) }
+    var frozenNext by remember { mutableStateOf<OnlineSearchResultDto?>(null) }
+    var isCompletingTransition by remember { mutableStateOf(false) }
+    var awaitingTrackChange by remember { mutableStateOf(false) }
+    var preSkipTrackKey by remember { mutableStateOf<String?>(null) }
+
+    val currentTrackKey = "${track.videoId}|${track.url}"
+    val canSwipe by rememberUpdatedState(activeDownloadInfo == null)
+    val latestTrack by rememberUpdatedState(track)
+    val latestPrev by rememberUpdatedState(prevTrack)
+    val latestNext by rememberUpdatedState(nextTrack)
+    val latestOnSkipNext by rememberUpdatedState(onSkipNext)
+    val latestOnSkipPrevious by rememberUpdatedState(onSkipPrevious)
+
+    fun resetTransitionAtomically() {
+        Snapshot.withMutableSnapshot {
+            frozenCurrent = null
+            frozenPrev = null
+            frozenNext = null
+            awaitingTrackChange = false
+            preSkipTrackKey = null
+            isCompletingTransition = false
+            visualOffsetX = 0f
+        }
+    }
+
+    // Atomic handoff: the instant glide is done AND real `track` has updated, swap frozen->live at x=0 in ONE frame
+    LaunchedEffect(currentTrackKey, awaitingTrackChange) {
+        if (awaitingTrackChange && currentTrackKey != preSkipTrackKey) {
+            resetTransitionAtomically()
+            dragOffsetX.snapTo(0f)
+        } else if (!isCompletingTransition && !awaitingTrackChange && visualOffsetX != 0f) {
+            resetTransitionAtomically()
+            dragOffsetX.snapTo(0f)
+        }
+    }
+
+    // Safety fallback in case player repeated the exact same track (e.g. Repeat-One) so UI never stays frozen
+    LaunchedEffect(awaitingTrackChange) {
+        if (awaitingTrackChange) {
+            kotlinx.coroutines.delay(550L)
+            if (awaitingTrackChange) {
+                resetTransitionAtomically()
+                dragOffsetX.snapTo(0f)
+            }
+        }
+    }
+
+    fun triggerAnimatedSkip(isNext: Boolean) {
+        if (!canSwipe || isCompletingTransition) return
+        val width = viewportWidthPx.coerceAtLeast(with(density) { 220.dp.toPx() })
+        val targetOffset = if (isNext) -width else width
+        val hasAdjacent = if (isNext) latestNext != null else latestPrev != null
+        val startKey = "${latestTrack.videoId}|${latestTrack.url}"
+
+        swipeScope.launch {
+            isCompletingTransition = true
+            preSkipTrackKey = startKey
+            frozenCurrent = latestTrack
+            frozenPrev = latestPrev
+            frozenNext = latestNext
+
+            // Start playback skip immediately so audio transition has zero delay
+            if (isNext) latestOnSkipNext() else latestOnSkipPrevious?.invoke()
+
+            if (hasAdjacent) {
+                dragOffsetX.snapTo(visualOffsetX)
+                dragOffsetX.animateTo(
+                    targetValue = targetOffset,
+                    animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)
+                ) {
+                    visualOffsetX = value
+                }
+                // If MediaController already updated `track` during the 220ms glide, hand off atomically right now;
+                // otherwise keep incoming track parked cleanly at x==0 until `track` arrives.
+                val liveKeyNow = "${latestTrack.videoId}|${latestTrack.url}"
+                if (liveKeyNow != startKey) {
+                    resetTransitionAtomically()
+                    dragOffsetX.snapTo(0f)
+                } else {
+                    awaitingTrackChange = true
+                }
+            } else {
+                dragOffsetX.snapTo(visualOffsetX)
+                dragOffsetX.animateTo(
+                    targetValue = 0f,
+                    animationSpec = spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMedium)
+                ) {
+                    visualOffsetX = value
+                }
+                resetTransitionAtomically()
+            }
+        }
+    }
+
+    val horizontalSwipeModifier = Modifier.pointerInput(swipeThresholdPx) {
+        var accumulatedX = 0f
+        detectHorizontalDragGestures(
+            onDragStart = {
+                if (canSwipe && !isCompletingTransition) {
+                    accumulatedX = visualOffsetX
+                }
+            },
+            onDragCancel = {
+                accumulatedX = 0f
+                if (!isCompletingTransition) {
+                    swipeScope.launch {
+                        dragOffsetX.snapTo(visualOffsetX)
+                        dragOffsetX.animateTo(0f, spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMedium)) {
+                            visualOffsetX = value
+                        }
+                    }
+                }
+            },
+            onDragEnd = {
+                if (!isCompletingTransition) {
+                    val currentDx = visualOffsetX
+                    when {
+                        canSwipe && currentDx <= -swipeThresholdPx -> triggerAnimatedSkip(isNext = true)
+                        canSwipe && currentDx >= swipeThresholdPx -> triggerAnimatedSkip(isNext = false)
+                        else -> {
+                            swipeScope.launch {
+                                dragOffsetX.snapTo(visualOffsetX)
+                                dragOffsetX.animateTo(0f, spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMedium)) {
+                                    visualOffsetX = value
+                                }
+                            }
+                        }
+                    }
+                }
+                accumulatedX = 0f
+            },
+            onHorizontalDrag = { _, dragAmount ->
+                if (!canSwipe || isCompletingTransition) return@detectHorizontalDragGestures
+                val width = viewportWidthPx.coerceAtLeast(with(density) { 220.dp.toPx() })
+                accumulatedX = (accumulatedX + dragAmount).coerceIn(-width, width)
+                visualOffsetX = accumulatedX
+            }
+        )
+    }
+
+    val activeCenterTrack = remember(frozenCurrent, track, activeDownloadInfo) {
+        val base = frozenCurrent ?: track
+        if (activeDownloadInfo != null) {
+            base.copy(
+                videoId = activeDownloadInfo.videoId,
+                title = activeDownloadInfo.title,
+                uploaderName = if (activeDownloadInfo.artist.isNotBlank()) "${activeDownloadInfo.artist} • %${activeDownloadInfo.progress}" else "İndiriliyor... %${activeDownloadInfo.progress}",
+                thumbnailUrl = activeDownloadInfo.thumbnailUrl.ifBlank { base.thumbnailUrl }
+            )
+        } else {
+            base
+        }
+    }
+    val activePrevTrack = if (activeDownloadInfo == null) (frozenPrev ?: prevTrack) else null
+    val activeNextTrack = if (activeDownloadInfo == null) (frozenNext ?: nextTrack) else null
+
     if (isFullStyle) {
-        // --- AKTİF SEÇENEK: DETAYLI MİNİ OYNATICI (DOKUNULMADI) ---
+        // --- AKTİF SEÇENEK: DETAYLI MİNİ OYNATICI ---
         val progress = if (duration > 0) {
             (currentPosition.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
         } else {
@@ -111,6 +291,7 @@ fun MiniPlayer(
             modifier = modifier
                 .fillMaxWidth()
                 .height(56.dp)
+                .then(horizontalSwipeModifier)
                 .clickable(onClick = onClick)
         ) {
             Box(
@@ -125,64 +306,45 @@ fun MiniPlayer(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(56.dp)
+                            .onSizeChanged { viewportWidthPx = it.width.toFloat() }
+                            .clipToBounds(),
+                        contentAlignment = Alignment.CenterStart
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .aspectRatio(1f)
-                                .clip(CircleShape)
-                        ) {
-                            if (isVideoActive) {
-                                androidx.compose.ui.viewinterop.AndroidView(
-                                    factory = { ctx ->
-                                        androidx.media3.ui.PlayerView(ctx).apply {
-                                            player = activePlayer
-                                            useController = false
-                                            resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                                        }
-                                    },
-                                    update = { playerView ->
-                                        playerView.player = activePlayer
-                                    },
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            } else {
-                                val artworkModel = androidx.compose.runtime.remember(displayVideoId, displayThumbnailUrl, displayTitle) {
-                                    ArtworkUtils.getArtworkModel(
-                                        context,
-                                        displayThumbnailUrl,
-                                        displayTitle,
-                                        displayVideoId,
-                                        track.durationString,
-                                        track.uploaderName
-                                    )
-                                }
-                                AsyncImage(
-                                    model = artworkModel,
-                                    contentDescription = null,
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentScale = ContentScale.Crop
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = displayTitle,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                        val dx = visualOffsetX
+                        val w = viewportWidthPx
+
+                        // Previous track sliding in from the left (-w + dx)
+                        if (dx > 0.5f && activePrevTrack != null && w > 0f) {
+                            MiniPlayerFullTrackRow(
+                                item = activePrevTrack,
+                                isVideoSlot = false,
+                                activePlayer = null,
+                                isDownloading = false,
+                                modifier = Modifier.graphicsLayer { translationX = -w + dx }
                             )
-                            Text(
-                                text = displaySubtitle,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (activeDownloadInfo != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                        }
+
+                        // Current track sliding directly with the finger (dx)
+                        MiniPlayerFullTrackRow(
+                            item = activeCenterTrack,
+                            isVideoSlot = isVideoActive && frozenCurrent == null,
+                            activePlayer = activePlayer,
+                            isDownloading = activeDownloadInfo != null,
+                            modifier = Modifier.graphicsLayer { translationX = dx }
+                        )
+
+                        // Next track sliding in from the right (+w + dx)
+                        if (dx < -0.5f && activeNextTrack != null && w > 0f) {
+                            MiniPlayerFullTrackRow(
+                                item = activeNextTrack,
+                                isVideoSlot = false,
+                                activePlayer = null,
+                                isDownloading = false,
+                                modifier = Modifier.graphicsLayer { translationX = w + dx }
                             )
                         }
                     }
@@ -251,7 +413,7 @@ fun MiniPlayer(
                         }
                         if (activeDownloadInfo == null) {
                             IconButton(
-                                onClick = onSkipNext,
+                                onClick = { triggerAnimatedSkip(isNext = true) },
                                 modifier = Modifier.size(32.dp)
                             ) {
                                 Icon(
@@ -277,6 +439,7 @@ fun MiniPlayer(
             modifier = modifier
                 .fillMaxWidth()
                 .height(72.dp)
+                .then(horizontalSwipeModifier)
                 .clickable(onClick = onClick)
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
@@ -287,76 +450,48 @@ fun MiniPlayer(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                    // Solda kenarları oval kare biçiminde kapak görseli (58dp)
                     Box(
                         modifier = Modifier
-                            .size(58.dp)
-                            .clip(RoundedCornerShape(6.dp))
+                            .weight(1f)
+                            .height(58.dp)
+                            .onSizeChanged { viewportWidthPx = it.width.toFloat() }
+                            .clipToBounds(),
+                        contentAlignment = Alignment.CenterStart
                     ) {
-                        if (isVideoActive) {
-                            androidx.compose.ui.viewinterop.AndroidView(
-                                factory = { ctx ->
-                                    androidx.media3.ui.PlayerView(ctx).apply {
-                                        player = activePlayer
-                                        useController = false
-                                        resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                                    }
-                                },
-                                update = { playerView ->
-                                    playerView.player = activePlayer
-                                },
-                                modifier = Modifier.fillMaxSize()
+                        val dx = visualOffsetX
+                        val w = viewportWidthPx
+
+                        // Previous track sliding in from the left (-w + dx)
+                        if (dx > 0.5f && activePrevTrack != null && w > 0f) {
+                            MiniPlayerSimpleTrackRow(
+                                item = activePrevTrack,
+                                isVideoSlot = false,
+                                activePlayer = null,
+                                isDownloading = false,
+                                modifier = Modifier.graphicsLayer { translationX = -w + dx }
                             )
-                        } else {
-                            val artworkModel = androidx.compose.runtime.remember(displayVideoId, displayThumbnailUrl, displayTitle) {
-                                ArtworkUtils.getArtworkModel(
-                                    context,
-                                    displayThumbnailUrl,
-                                    displayTitle,
-                                    displayVideoId,
-                                    track.durationString,
-                                    track.uploaderName
-                                )
-                            }
-                            AsyncImage(
-                                model = artworkModel,
-                                contentDescription = null,
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop
+                        }
+
+                        // Current track sliding directly with the finger (dx)
+                        MiniPlayerSimpleTrackRow(
+                            item = activeCenterTrack,
+                            isVideoSlot = isVideoActive && frozenCurrent == null,
+                            activePlayer = activePlayer,
+                            isDownloading = activeDownloadInfo != null,
+                            modifier = Modifier.graphicsLayer { translationX = dx }
+                        )
+
+                        // Next track sliding in from the right (+w + dx)
+                        if (dx < -0.5f && activeNextTrack != null && w > 0f) {
+                            MiniPlayerSimpleTrackRow(
+                                item = activeNextTrack,
+                                isVideoSlot = false,
+                                activePlayer = null,
+                                isDownloading = false,
+                                modifier = Modifier.graphicsLayer { translationX = w + dx }
                             )
                         }
                     }
-
-                    Spacer(modifier = Modifier.width(14.dp))
-
-                    // Sağında üst alanda şarkı adı, altında sanatçı adı
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = displayTitle,
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp
-                            ),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = displaySubtitle,
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontSize = 13.5.sp
-                            ),
-                            color = if (activeDownloadInfo != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
 
                 // En sağda play/pause tuşu veya indirme ikonu
                 if (activeDownloadInfo != null) {
@@ -419,4 +554,155 @@ fun MiniPlayer(
         }
     }
 }
+}
+
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+@Composable
+private fun MiniPlayerFullTrackRow(
+    item: OnlineSearchResultDto,
+    isVideoSlot: Boolean,
+    activePlayer: androidx.media3.common.Player?,
+    isDownloading: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .aspectRatio(1f)
+                .clip(CircleShape)
+        ) {
+            if (isVideoSlot && activePlayer != null) {
+                androidx.compose.ui.viewinterop.AndroidView(
+                    factory = { ctx ->
+                        androidx.media3.ui.PlayerView(ctx).apply {
+                            player = activePlayer
+                            useController = false
+                            resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                        }
+                    },
+                    update = { playerView ->
+                        playerView.player = activePlayer
+                    },
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                val artworkModel = remember(item.videoId, item.thumbnailUrl, item.title) {
+                    ArtworkUtils.getArtworkModel(
+                        context,
+                        item.thumbnailUrl,
+                        item.title,
+                        item.videoId,
+                        item.durationString,
+                        item.uploaderName
+                    )
+                }
+                AsyncImage(
+                    model = artworkModel,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            }
+        }
+        Spacer(modifier = Modifier.width(10.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = item.title,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = item.uploaderName,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (isDownloading) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+@Composable
+private fun MiniPlayerSimpleTrackRow(
+    item: OnlineSearchResultDto,
+    isVideoSlot: Boolean,
+    activePlayer: androidx.media3.common.Player?,
+    isDownloading: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Box(
+            modifier = Modifier
+                .size(58.dp)
+                .clip(RoundedCornerShape(6.dp))
+        ) {
+            if (isVideoSlot && activePlayer != null) {
+                androidx.compose.ui.viewinterop.AndroidView(
+                    factory = { ctx ->
+                        androidx.media3.ui.PlayerView(ctx).apply {
+                            player = activePlayer
+                            useController = false
+                            resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                        }
+                    },
+                    update = { playerView ->
+                        playerView.player = activePlayer
+                    },
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                val artworkModel = remember(item.videoId, item.thumbnailUrl, item.title) {
+                    ArtworkUtils.getArtworkModel(
+                        context,
+                        item.thumbnailUrl,
+                        item.title,
+                        item.videoId,
+                        item.durationString,
+                        item.uploaderName
+                    )
+                }
+                AsyncImage(
+                    model = artworkModel,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            }
+        }
+        Spacer(modifier = Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = item.title,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp
+                ),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = item.uploaderName,
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontSize = 13.5.sp
+                ),
+                color = if (isDownloading) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
 }
