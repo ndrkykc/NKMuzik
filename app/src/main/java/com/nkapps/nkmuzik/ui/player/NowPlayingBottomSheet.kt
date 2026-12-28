@@ -439,7 +439,7 @@ fun NowPlayingBottomSheet(
 
                         val videoModeWarning = stringResource(R.string.video_mode_online_only_warning)
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
+                            shape = CircleShape,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
                             modifier = Modifier
                                 .height(34.dp)
@@ -461,7 +461,7 @@ fun NowPlayingBottomSheet(
                                     modifier = Modifier
                                         .width(40.dp)
                                         .height(28.dp)
-                                        .clip(RoundedCornerShape(8.dp))
+                                        .clip(CircleShape)
                                         .background(if (!isVideoMode) activeBgColor else Color.Transparent),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -477,7 +477,7 @@ fun NowPlayingBottomSheet(
                                     modifier = Modifier
                                         .width(40.dp)
                                         .height(28.dp)
-                                        .clip(RoundedCornerShape(8.dp))
+                                        .clip(CircleShape)
                                         .background(if (isVideoMode) activeBgColor else Color.Transparent),
                                     contentAlignment = Alignment.Center
                                 ) {

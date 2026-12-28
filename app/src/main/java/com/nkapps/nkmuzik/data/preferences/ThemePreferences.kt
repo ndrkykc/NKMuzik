@@ -74,6 +74,7 @@ class ThemePreferences @Inject constructor(
     private val HOME_VIEW_MODE_KEY = stringPreferencesKey("home_view_mode")
     private val REMEMBER_SEARCH_HISTORY_KEY = booleanPreferencesKey("remember_search_history")
     private val SEARCH_DURATION_FILTER_KEY = booleanPreferencesKey("search_duration_filter_v1")
+    private val HAS_SEEN_SEARCH_SETTINGS_HINT_ANIM_KEY = booleanPreferencesKey("has_seen_search_settings_hint_anim_v1")
     private val SEARCH_HISTORY_KEY = stringPreferencesKey("search_history_json")
     private val RECENT_ONLINE_TRACKS_KEY = stringPreferencesKey("recent_online_tracks_v2")
     private val PLAY_COUNTS_KEY = stringPreferencesKey("play_counts_v2")
@@ -362,6 +363,16 @@ class ThemePreferences @Inject constructor(
     suspend fun setSearchDurationFilterEnabled(enabled: Boolean) {
         context.dataStore.edit { prefs ->
             prefs[SEARCH_DURATION_FILTER_KEY] = enabled
+        }
+    }
+
+    val hasSeenSearchSettingsHintAnim: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        prefs[HAS_SEEN_SEARCH_SETTINGS_HINT_ANIM_KEY] ?: false
+    }
+
+    suspend fun setHasSeenSearchSettingsHintAnim(seen: Boolean) {
+        context.dataStore.edit { prefs ->
+            prefs[HAS_SEEN_SEARCH_SETTINGS_HINT_ANIM_KEY] = seen
         }
     }
 

@@ -107,7 +107,6 @@ import com.nkapps.nkmuzik.ui.common.TrackInfoDialog
 import com.nkapps.nkmuzik.ui.home.components.*
 import com.nkapps.nkmuzik.ui.search.OnlineSearchScreen
 import com.nkapps.nkmuzik.ui.search.SearchViewModel
-import com.nkapps.nkmuzik.ui.search.swipeUpToOpenSearchSettings
 import com.nkapps.nkmuzik.ui.search.matchesSearchQuery
 import com.nkapps.nkmuzik.ui.theme.MysticGoldMat
 import com.nkapps.nkmuzik.utils.ArtworkUtils
@@ -187,6 +186,7 @@ fun LibraryScreen(
     val showSuggestions by searchViewModel.showSuggestions.collectAsStateWithLifecycle()
     val searchHistory by searchViewModel.searchHistory.collectAsStateWithLifecycle()
     val rememberSearchHistory by searchViewModel.rememberSearchHistory.collectAsStateWithLifecycle()
+    val hasSeenSearchSettingsHintAnim by searchViewModel.hasSeenSearchSettingsHintAnim.collectAsStateWithLifecycle()
     val isSearchingOnline by searchViewModel.isSearchingOnline.collectAsStateWithLifecycle()
     val uiState by searchViewModel.uiState.collectAsStateWithLifecycle()
 
@@ -1399,17 +1399,7 @@ fun LibraryScreen(
                     }
                     "online" -> {
                         Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .swipeUpToOpenSearchSettings(
-                                    enabled = !isKolayAppMode && !showSearchFilterSheet,
-                                    onOpen = {
-                                        searchViewModel.dismissSuggestions()
-                                        focusManager.clearFocus()
-                                        keyboardController?.hide()
-                                        showSearchFilterSheet = true
-                                    }
-                                )
+                            modifier = Modifier.fillMaxSize()
                         ) {
                         if (isSearchingOnline || uiState is SearchUiState.Loading) {
                             Box(
@@ -1529,7 +1519,14 @@ fun LibraryScreen(
                                         exit = fadeOut(tween(240)) + shrinkVertically(tween(240))
                                     ) {
                                         com.nkapps.nkmuzik.ui.search.PullUpSearchSettingsHint(
-                                            onOpenSettings = { showSearchFilterSheet = true },
+                                            onOpenSettings = {
+                                                searchViewModel.dismissSuggestions()
+                                                focusManager.clearFocus()
+                                                keyboardController?.hide()
+                                                showSearchFilterSheet = true
+                                            },
+                                            shouldPlayIntroBounce = hasSeenSearchSettingsHintAnim == false,
+                                            onIntroBouncePlayed = { searchViewModel.markSearchSettingsHintAnimSeen() },
                                             modifier = Modifier.padding(top = 8.dp, bottom = 16.dp)
                                         )
                                     }
@@ -1549,7 +1546,14 @@ fun LibraryScreen(
                                     }
                                     if (!isKolayAppMode && searchQuery.isBlank()) {
                                         com.nkapps.nkmuzik.ui.search.PullUpSearchSettingsHint(
-                                            onOpenSettings = { showSearchFilterSheet = true },
+                                            onOpenSettings = {
+                                                searchViewModel.dismissSuggestions()
+                                                focusManager.clearFocus()
+                                                keyboardController?.hide()
+                                                showSearchFilterSheet = true
+                                            },
+                                            shouldPlayIntroBounce = hasSeenSearchSettingsHintAnim == false,
+                                            onIntroBouncePlayed = { searchViewModel.markSearchSettingsHintAnimSeen() },
                                             modifier = Modifier.padding(bottom = 16.dp)
                                         )
                                     }

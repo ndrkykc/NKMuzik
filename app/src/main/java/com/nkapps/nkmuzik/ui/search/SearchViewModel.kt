@@ -1453,6 +1453,15 @@ class SearchViewModel @Inject constructor(
     val isSearchDurationFilterEnabled: StateFlow<Boolean> = themePreferences.isSearchDurationFilterEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
+    val hasSeenSearchSettingsHintAnim: StateFlow<Boolean?> = themePreferences.hasSeenSearchSettingsHintAnim
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    fun markSearchSettingsHintAnimSeen() {
+        viewModelScope.launch {
+            themePreferences.setHasSeenSearchSettingsHintAnim(true)
+        }
+    }
+
     val minTrackDurationSeconds: StateFlow<Int> = themePreferences.minTrackDurationSeconds
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 

@@ -1,14 +1,22 @@
 package com.nkapps.nkmuzik.ui.search
 
 import android.widget.Toast
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -18,7 +26,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.FilterAlt
 import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -31,134 +38,198 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nkapps.nkmuzik.R
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
- * Detects an upward swipe (both on empty non-scrollable areas and on bottom overscroll of a LazyColumn)
- * to naturally pull up the SearchFilterSettingsSheet from the bottom of the screen.
- */
-fun Modifier.swipeUpToOpenSearchSettings(
-    enabled: Boolean,
-    onOpen: () -> Unit
-): Modifier = composed {
-    if (!enabled) return@composed this
-
-    val thresholdPx = with(LocalDensity.current) { 72.dp.toPx() }
-    val latestOnOpen by rememberUpdatedState(onOpen)
-    var nestedOverscrollUp by remember { mutableFloatStateOf(0f) }
-
-    val nestedConnection = remember(thresholdPx) {
-        object : NestedScrollConnection {
-            override fun onPostScroll(
-                consumed: Offset,
-                available: Offset,
-                source: NestedScrollSource
-            ): Offset {
-                if (source == NestedScrollSource.UserInput && available.y < 0f) {
-                    nestedOverscrollUp += -available.y
-                    if (nestedOverscrollUp >= thresholdPx) {
-                        nestedOverscrollUp = 0f
-                        latestOnOpen()
-                    }
-                } else if (available.y > 0f) {
-                    nestedOverscrollUp = 0f
-                }
-                return Offset.Zero
-            }
-
-            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-                nestedOverscrollUp = 0f
-                return Velocity.Zero
-            }
-        }
-    }
-
-    this
-        .nestedScroll(nestedConnection)
-        .pointerInput(thresholdPx) {
-            var dragUp = 0f
-            detectVerticalDragGestures(
-                onDragStart = { dragUp = 0f },
-                onDragEnd = { dragUp = 0f },
-                onDragCancel = { dragUp = 0f },
-                onVerticalDrag = { _, dragAmount ->
-                    if (dragAmount < 0f) {
-                        dragUp += -dragAmount
-                        if (dragUp >= thresholdPx) {
-                            dragUp = 0f
-                            latestOnOpen()
-                        }
-                    } else {
-                        dragUp = 0f
-                    }
-                }
-            )
-        }
-}
-
-/**
- * Subtle, clean banner telling the user they can swipe up to open Search Settings.
+ * Card-free centered bottom swipe-up handle for Search Settings:
+ * "Arama Ayarları" label resting above a wide upward chevron.
+ * - On the user's very first visit after install ([shouldPlayIntroBounce] == true), plays a single
+ *   staggered nudge bounce (chevron bumps up first, then the label reacts right after impact) and
+ *   marks itself seen via [onIntroBouncePlayed].
+ * - Dragging upward directly on this handle (or tapping it) opens Search Settings.
  */
 @Composable
 fun PullUpSearchSettingsHint(
     onOpenSettings: () -> Unit,
+    shouldPlayIntroBounce: Boolean = false,
+    onIntroBouncePlayed: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        onClick = onOpenSettings,
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.78f),
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.KeyboardArrowUp,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp)
+    val density = LocalDensity.current
+    val arrowBumpPx = remember(density) { with(density) { 8.dp.toPx() } }
+    val textBumpPx = remember(density) { with(density) { 10.dp.toPx() } }
+    val dragTriggerPx = remember(density) { with(density) { 28.dp.toPx() } }
+    val maxDragFollowPx = remember(density) { with(density) { 20.dp.toPx() } }
+
+    val arrowOffsetY = remember { Animatable(0f) }
+    val textOffsetY = remember { Animatable(0f) }
+    val dragFollowY = remember { Animatable(0f) }
+    val dragScope = rememberCoroutineScope()
+    val latestOnOpen by rememberUpdatedState(onOpenSettings)
+    val latestOnIntroPlayed by rememberUpdatedState(onIntroBouncePlayed)
+
+    LaunchedEffect(shouldPlayIntroBounce) {
+        if (!shouldPlayIntroBounce) return@LaunchedEffect
+        delay(380L)
+        // 1. Wide upward chevron nudges up smoothly first and settles gently
+        val arrowJob = launch {
+            arrowOffsetY.animateTo(
+                targetValue = -arrowBumpPx,
+                animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing)
             )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.search_filter_settings_title),
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp
-                    ),
-                    color = MaterialTheme.colorScheme.onSurface
+            arrowOffsetY.animateTo(
+                targetValue = 0f,
+                animationSpec = spring(
+                    dampingRatio = 0.68f,
+                    stiffness = Spring.StiffnessLow
                 )
-                Text(
-                    text = stringResource(R.string.search_settings_swipe_up_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        // 2. Staggered impact: label reacts and hops smoothly right after chevron nudge
+        delay(165L)
+        val textJob = launch {
+            textOffsetY.animateTo(
+                targetValue = -textBumpPx,
+                animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing)
+            )
+            textOffsetY.animateTo(
+                targetValue = 0f,
+                animationSpec = spring(
+                    dampingRatio = 0.60f,
+                    stiffness = Spring.StiffnessLow
+                )
+            )
+        }
+        arrowJob.join()
+        textJob.join()
+        latestOnIntroPlayed()
+    }
+
+    val labelColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.88f)
+    val arrowColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .pointerInput(dragTriggerPx) {
+                var accumulatedUp = 0f
+                var triggered = false
+                detectVerticalDragGestures(
+                    onDragStart = {
+                        accumulatedUp = 0f
+                        triggered = false
+                    },
+                    onDragEnd = {
+                        accumulatedUp = 0f
+                        triggered = false
+                        dragScope.launch {
+                            dragFollowY.animateTo(0f, spring(stiffness = Spring.StiffnessMedium))
+                        }
+                    },
+                    onDragCancel = {
+                        accumulatedUp = 0f
+                        triggered = false
+                        dragScope.launch {
+                            dragFollowY.animateTo(0f, spring(stiffness = Spring.StiffnessMedium))
+                        }
+                    },
+                    onVerticalDrag = { _, dragAmount ->
+                        if (dragAmount < 0f) {
+                            accumulatedUp += -dragAmount
+                            dragScope.launch {
+                                dragFollowY.snapTo((-accumulatedUp * 0.45f).coerceAtLeast(-maxDragFollowPx))
+                            }
+                            if (!triggered && accumulatedUp >= dragTriggerPx) {
+                                triggered = true
+                                latestOnOpen()
+                                dragScope.launch {
+                                    dragFollowY.animateTo(0f, spring(stiffness = Spring.StiffnessMedium))
+                                }
+                            }
+                        } else if (accumulatedUp > 0f) {
+                            accumulatedUp = (accumulatedUp - dragAmount).coerceAtLeast(0f)
+                            dragScope.launch {
+                                dragFollowY.snapTo((-accumulatedUp * 0.45f).coerceAtLeast(-maxDragFollowPx))
+                            }
+                        }
+                    }
+                )
+            }
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onOpenSettings
+            )
+            .padding(vertical = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier.graphicsLayer {
+                translationY = dragFollowY.value
+            }
+        ) {
+            Text(
+                text = stringResource(R.string.search_filter_settings_title),
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp,
+                    letterSpacing = 0.15.sp
+                ),
+                color = labelColor,
+                modifier = Modifier.graphicsLayer {
+                    translationY = textOffsetY.value
+                }
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Canvas(
+                modifier = Modifier
+                    .width(50.dp)
+                    .height(13.dp)
+                    .graphicsLayer {
+                        translationY = arrowOffsetY.value
+                    }
+            ) {
+                val strokePx = 2.5.dp.toPx()
+                val inset = strokePx / 2f
+                val path = Path().apply {
+                    moveTo(inset, size.height - inset)
+                    lineTo(size.width / 2f, inset)
+                    lineTo(size.width - inset, size.height - inset)
+                }
+                drawPath(
+                    path = path,
+                    color = arrowColor,
+                    style = Stroke(
+                        width = strokePx,
+                        cap = StrokeCap.Round,
+                        join = StrokeJoin.Round
+                    )
                 )
             }
         }

@@ -103,6 +103,7 @@ fun OnlineSearchScreen(
     val isOnlineSearchSource by viewModel.isOnlineSearchSource.collectAsStateWithLifecycle()
     val searchHistory by viewModel.searchHistory.collectAsStateWithLifecycle()
     val rememberSearchHistory by viewModel.rememberSearchHistory.collectAsStateWithLifecycle()
+    val hasSeenSearchSettingsHintAnim by viewModel.hasSeenSearchSettingsHintAnim.collectAsStateWithLifecycle()
     val currentUsageMode by viewModel.usageMode.collectAsStateWithLifecycle()
     val isProMode = currentUsageMode == AppUsageMode.PRO
 
@@ -182,15 +183,6 @@ fun OnlineSearchScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
                 .statusBarsPadding()
-                .swipeUpToOpenSearchSettings(
-                    enabled = isProMode && !showSearchFilterSheet,
-                    onOpen = {
-                        viewModel.dismissSuggestions()
-                        focusManager.clearFocus()
-                        keyboardController?.hide()
-                        showSearchFilterSheet = true
-                    }
-                )
                 .pointerInput(Unit) {
                     detectTapGestures(onTap = {
                         viewModel.dismissSuggestions()
@@ -443,7 +435,14 @@ fun OnlineSearchScreen(
                                         exit = fadeOut(tween(240)) + shrinkVertically(tween(240))
                                     ) {
                                         PullUpSearchSettingsHint(
-                                            onOpenSettings = { showSearchFilterSheet = true },
+                                            onOpenSettings = {
+                                                viewModel.dismissSuggestions()
+                                                focusManager.clearFocus()
+                                                keyboardController?.hide()
+                                                showSearchFilterSheet = true
+                                            },
+                                            shouldPlayIntroBounce = hasSeenSearchSettingsHintAnim == false,
+                                            onIntroBouncePlayed = { viewModel.markSearchSettingsHintAnimSeen() },
                                             modifier = Modifier.padding(top = 8.dp, bottom = 16.dp)
                                         )
                                     }
@@ -476,7 +475,14 @@ fun OnlineSearchScreen(
                                     }
                                     if (isProMode && searchQuery.isBlank()) {
                                         PullUpSearchSettingsHint(
-                                            onOpenSettings = { showSearchFilterSheet = true },
+                                            onOpenSettings = {
+                                                viewModel.dismissSuggestions()
+                                                focusManager.clearFocus()
+                                                keyboardController?.hide()
+                                                showSearchFilterSheet = true
+                                            },
+                                            shouldPlayIntroBounce = hasSeenSearchSettingsHintAnim == false,
+                                            onIntroBouncePlayed = { viewModel.markSearchSettingsHintAnimSeen() },
                                             modifier = Modifier.padding(bottom = 16.dp)
                                         )
                                     }
