@@ -455,5 +455,6 @@
     <string name="album_player_hint_title">Full Media Player</string>
     <string name="album_player_hint_desc">Tap the arrow in the top-right corner to open the full player.</string>
     <string name="category_go_to_radio">Go to %1$s Radio</string>
+    <string name="lyrics_fullscreen_label">Swipe Full Screen</string>
 
 </resources>

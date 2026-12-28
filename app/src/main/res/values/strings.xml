@@ -455,5 +455,6 @@
     <string name="album_player_hint_title">Büyük Medya Oynatıcı</string>
     <string name="album_player_hint_desc">Sağ üstteki oka dokunarak tam ekran oynatıcıya geçebilirsiniz.</string>
     <string name="category_go_to_radio">%1$s Radyosuna Git</string>
+    <string name="lyrics_fullscreen_label">Tam Ekran Kaydır</string>
 
 </resources>

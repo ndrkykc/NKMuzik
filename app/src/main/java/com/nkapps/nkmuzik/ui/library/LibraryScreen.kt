@@ -63,6 +63,7 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.Pageview
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -156,14 +157,14 @@ fun LibraryScreen(
     val currentViewMode = if (isKolayAppMode) 2 else homeViewMode
     val isGridViewMode = currentViewMode == 1
 
-    var selectedSection by remember { mutableStateOf("all") }
-    var currentSort by remember { mutableStateOf(TrackSortOption.DATE_ADDED) }
-    var currentFilter by remember { mutableStateOf(TrackFilterOption.SONG) }
+    var selectedSection by rememberSaveable { mutableStateOf("all") }
+    var currentSort by rememberSaveable { mutableStateOf(TrackSortOption.DATE_ADDED) }
+    var currentFilter by rememberSaveable { mutableStateOf(TrackFilterOption.SONG) }
 
-    var selectedArtistGroup by remember { mutableStateOf<String?>(null) }
-    var selectedAlbumGroup by remember { mutableStateOf<String?>(null) }
-    var selectedFolderGroup by remember { mutableStateOf<String?>(null) }
-    var selectedPlaylistId by remember { mutableStateOf<Long?>(null) }
+    var selectedArtistGroup by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedAlbumGroup by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedFolderGroup by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedPlaylistId by rememberSaveable { mutableStateOf<Long?>(null) }
 
     var showDeleteSelectedDialog by remember { mutableStateOf(false) }
     var showAddSelectedToPlaylistDialog by remember { mutableStateOf(false) }
