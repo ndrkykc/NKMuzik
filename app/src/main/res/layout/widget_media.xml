@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_container"
     android:layout_width="match_parent"
-    android:layout_height="72dp"
+    android:layout_height="62dp"
     android:background="@drawable/bg_widget_container_dynamic"
     android:clipToOutline="true"
     android:baselineAligned="false"
@@ -10,10 +10,10 @@
     android:orientation="horizontal"
     android:padding="0dp">
 
-    <!-- Far Left: Full Height Album Artwork (72dp x match_parent, ZERO Top/Bottom Padding) -->
+    <!-- Far Left: Full Height Album Artwork (62dp x match_parent, ZERO Top/Bottom Padding) -->
     <ImageView
         android:id="@+id/widget_iv_artwork"
-        android:layout_width="72dp"
+        android:layout_width="62dp"
         android:layout_height="match_parent"
         android:layout_margin="0dp"
         android:padding="0dp"

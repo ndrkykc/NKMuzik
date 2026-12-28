@@ -78,6 +78,7 @@ class PlaybackService : MediaSessionService() {
     private var mediaSession: MediaSession? = null
     private lateinit var player: ExoPlayer
     private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+    private var widgetUpdateJob: kotlinx.coroutines.Job? = null
 
     @OptIn(UnstableApi::class)
     override fun onCreate() {
@@ -506,7 +507,9 @@ class PlaybackService : MediaSessionService() {
                 position = currentPos
             )
 
-            serviceScope.launch(Dispatchers.IO) {
+            widgetUpdateJob?.cancel()
+            widgetUpdateJob = serviceScope.launch(Dispatchers.IO) {
+                kotlinx.coroutines.delay(60L)
                 if (title.isNotBlank()) {
                     try {
                         themePreferences.saveLastPlayedTrack(
@@ -519,16 +522,23 @@ class PlaybackService : MediaSessionService() {
                         )
                         themePreferences.setIsPlayingState(isPlaying)
                     } catch (e: Exception) {
-                        e.printStackTrace()
+                        if (com.nkapps.nkmuzik.BuildConfig.DEBUG) {
+                            android.util.Log.w("PlaybackService", "Failed saving last played track: ${e.message}", e)
+                        }
                     }
                 }
 
                 try {
+                    NKMediaGlanceWidget.preloadArtwork(this@PlaybackService, resolvedArt)
                     val widget = NKMediaGlanceWidget()
                     val glanceIds = GlanceAppWidgetManager(this@PlaybackService).getGlanceIds(NKMediaGlanceWidget::class.java)
                     if (glanceIds.isNotEmpty()) {
                         for (glanceId in glanceIds) {
                             updateAppWidgetState(this@PlaybackService, glanceId) { prefs ->
+                                prefs[NKMediaGlanceWidget.KEY_TITLE] = title
+                                prefs[NKMediaGlanceWidget.KEY_ARTIST] = artist
+                                prefs[NKMediaGlanceWidget.KEY_ARTWORK_URI] = resolvedArt
+                                prefs[NKMediaGlanceWidget.KEY_IS_PLAYING] = isPlaying
                                 prefs[NKMediaGlanceWidget.KEY_REVISION] = (prefs[NKMediaGlanceWidget.KEY_REVISION] ?: 0) + 1
                             }
                             widget.update(this@PlaybackService, glanceId)
@@ -537,17 +547,22 @@ class PlaybackService : MediaSessionService() {
                         widget.updateAll(this@PlaybackService)
                     }
                 } catch (e: Exception) {
-                    e.printStackTrace()
+                    if (com.nkapps.nkmuzik.BuildConfig.DEBUG) {
+                        android.util.Log.w("PlaybackService", "Failed updating Glance widget: ${e.message}", e)
+                    }
                 }
             }
         } else {
-            serviceScope.launch(Dispatchers.IO) {
+            widgetUpdateJob?.cancel()
+            widgetUpdateJob = serviceScope.launch(Dispatchers.IO) {
+                kotlinx.coroutines.delay(60L)
                 try {
                     val widget = NKMediaGlanceWidget()
                     val glanceIds = GlanceAppWidgetManager(this@PlaybackService).getGlanceIds(NKMediaGlanceWidget::class.java)
                     if (glanceIds.isNotEmpty()) {
                         for (glanceId in glanceIds) {
                             updateAppWidgetState(this@PlaybackService, glanceId) { prefs ->
+                                prefs[NKMediaGlanceWidget.KEY_IS_PLAYING] = isPlaying
                                 prefs[NKMediaGlanceWidget.KEY_REVISION] = (prefs[NKMediaGlanceWidget.KEY_REVISION] ?: 0) + 1
                             }
                             widget.update(this@PlaybackService, glanceId)
@@ -556,7 +571,9 @@ class PlaybackService : MediaSessionService() {
                         widget.updateAll(this@PlaybackService)
                     }
                 } catch (e: Exception) {
-                    e.printStackTrace()
+                    if (com.nkapps.nkmuzik.BuildConfig.DEBUG) {
+                        android.util.Log.w("PlaybackService", "Failed updating idle Glance widget: ${e.message}", e)
+                    }
                 }
             }
         }
