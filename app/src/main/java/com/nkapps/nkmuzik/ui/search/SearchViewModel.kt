@@ -1041,15 +1041,19 @@ class SearchViewModel @Inject constructor(
                 // Resolve canonical artist hero first so official albums use the exact artistId when available
                 val artistHeroCard = heroDeferred.await()
                 val albumsDeferred = async {
-                    kotlinx.coroutines.withTimeoutOrNull(8000L) {
-                        runCatching {
-                            innerTubeRepository.fetchOfficialAlbumsViaInnerTube(
-                                categoryName = albumCategory,
-                                resolvedArtistId = artistHeroCard?.artistId,
-                                resolvedArtistName = artistHeroCard?.name
-                            )
-                        }.getOrDefault(emptyList())
-                    } ?: emptyList()
+                    if (isGenreOrMood) {
+                        emptyList()
+                    } else {
+                        kotlinx.coroutines.withTimeoutOrNull(8000L) {
+                            runCatching {
+                                innerTubeRepository.fetchOfficialAlbumsViaInnerTube(
+                                    categoryName = albumCategory,
+                                    resolvedArtistId = artistHeroCard?.artistId,
+                                    resolvedArtistName = artistHeroCard?.name
+                                )
+                            }.getOrDefault(emptyList())
+                        } ?: emptyList()
+                    }
                 }
 
                 val officialPlaylistTracks = playlistDeferred.await()
@@ -1451,7 +1455,7 @@ class SearchViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
     val isSearchDurationFilterEnabled: StateFlow<Boolean> = themePreferences.isSearchDurationFilterEnabled
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
     val hasSeenSearchSettingsHintAnim: StateFlow<Boolean?> = themePreferences.hasSeenSearchSettingsHintAnim
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)

@@ -531,12 +531,19 @@ fun CategoryDetailScreen(
 
                                 Spacer(modifier = Modifier.height(12.dp))
 
-                                val filterOptions = listOf(
-                                    "songs" to stringResource(R.string.artist_chip_songs),
-                                    "albums" to stringResource(R.string.artist_chip_albums),
-                                    "singles" to stringResource(R.string.artist_chip_singles_eps),
-                                    "playlists" to stringResource(R.string.artist_chip_playlists)
-                                )
+                                val filterOptions = if (isGenreOrMoodCategory) {
+                                    listOf(
+                                        "songs" to stringResource(R.string.artist_chip_songs),
+                                        "playlists" to stringResource(R.string.artist_chip_playlists)
+                                    )
+                                } else {
+                                    listOf(
+                                        "songs" to stringResource(R.string.artist_chip_songs),
+                                        "albums" to stringResource(R.string.artist_chip_albums),
+                                        "singles" to stringResource(R.string.artist_chip_singles_eps),
+                                        "playlists" to stringResource(R.string.artist_chip_playlists)
+                                    )
+                                }
                                 val isDarkThemeForPills = MaterialTheme.colorScheme.background.luminance() < 0.5f
                                 val pillContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
                                 val activePillBgColor = if (isDarkThemeForPills) Color.White else Color.Black
@@ -589,7 +596,8 @@ fun CategoryDetailScreen(
                                         modifier = Modifier.padding(start = 16.dp, bottom = 10.dp)
                                     )
 
-                                    val songChunks = remember(detailData.songs) { detailData.songs.chunked(3) }
+                                    val songsPerColumn = if (isGenreOrMoodCategory) 4 else 3
+                                    val songChunks = remember(detailData.songs, songsPerColumn) { detailData.songs.chunked(songsPerColumn) }
 
                                     LazyRow(
                                         contentPadding = PaddingValues(horizontal = 16.dp),
@@ -602,7 +610,7 @@ fun CategoryDetailScreen(
                                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                                             ) {
                                                 chunk.forEachIndexed { itemIdxInChunk, track ->
-                                                    val overallIndex = chunkIdx * 3 + itemIdxInChunk
+                                                    val overallIndex = chunkIdx * songsPerColumn + itemIdxInChunk
                                                     Row(
                                                         modifier = Modifier
                                                             .fillMaxWidth()
@@ -704,8 +712,8 @@ fun CategoryDetailScreen(
                                 }
                             }
 
-                            // Section 2: Categorized Discography (Albümler, Single & EP'ler, Derlemeler)
-                            if (detailData.officialAlbums.isNotEmpty()) {
+                            // Section 2: Categorized Discography (Only for real artists — hidden for moods & genres)
+                            if (!isGenreOrMoodCategory && detailData.officialAlbums.isNotEmpty()) {
                                 val singlesAndEps = remember(detailData.officialAlbums) {
                                     detailData.officialAlbums.filter { album ->
                                         album.subtitle.contains("Single", ignoreCase = true) || 

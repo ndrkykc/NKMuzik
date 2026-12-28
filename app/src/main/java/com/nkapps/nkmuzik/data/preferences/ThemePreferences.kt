@@ -357,7 +357,7 @@ class ThemePreferences @Inject constructor(
     }
 
     val isSearchDurationFilterEnabled: Flow<Boolean> = context.dataStore.data.map { prefs ->
-        prefs[SEARCH_DURATION_FILTER_KEY] ?: false
+        prefs[SEARCH_DURATION_FILTER_KEY] ?: true
     }
 
     suspend fun setSearchDurationFilterEnabled(enabled: Boolean) {

@@ -132,7 +132,7 @@ class SettingsViewModel @Inject constructor(
     val isSearchDurationFilterEnabled: StateFlow<Boolean> = themePreferences.isSearchDurationFilterEnabled.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
-        initialValue = false
+        initialValue = true
     )
 
     val showSearchArtistHeroCard: StateFlow<Boolean> = themePreferences.showSearchArtistHeroCard.stateIn(

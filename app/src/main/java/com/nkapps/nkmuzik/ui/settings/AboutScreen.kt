@@ -175,6 +175,21 @@ fun AboutScreen(
                 val changelogItems = if (isEnglish) {
                     listOf(
                         ChangelogItemData(
+                            icon = Icons.Rounded.AutoAwesome,
+                            title = "✨ Interactive Playback Controls",
+                            description = "Added horizontal swipe track switching in the mini player and pull-down fullscreen lyrics support."
+                        ),
+                        ChangelogItemData(
+                            icon = Icons.Rounded.Tune,
+                            title = "🔍 Search Settings & Smart Filtering",
+                            description = "Consolidated search filters and history controls into the Search Settings sheet, with duration and content filtering enabled by default in Pro mode."
+                        ),
+                        ChangelogItemData(
+                            icon = Icons.Rounded.PhonelinkSetup,
+                            title = "📱 Widget & Interface Refinements",
+                            description = "Refreshed the home screen widget with adaptive cover colors and streamlined home, artist, and category layouts."
+                        ),
+                        ChangelogItemData(
                             icon = Icons.Rounded.Lyrics,
                             title = "🎵 PRO Player & Fullscreen Lyrics",
                             description = "Added quick action pills, expandable fullscreen lyrics mode, and a Cast shortcut to the player."
@@ -232,6 +247,21 @@ fun AboutScreen(
                     )
                 } else {
                     listOf(
+                        ChangelogItemData(
+                            icon = Icons.Rounded.AutoAwesome,
+                            title = "✨ Etkileşimli Oynatma Kontrolleri",
+                            description = "Mini oynatıcıda yatay kaydırma ile parça geçişi ve şarkı sözü ekranında aşağı sürükleyerek tam ekran görünümü desteği eklendi."
+                        ),
+                        ChangelogItemData(
+                            icon = Icons.Rounded.Tune,
+                            title = "🔍 Arama Ayarları & Akıllı Filtreleme",
+                            description = "Arama filtreleri ve geçmiş yönetimi Arama Ayarları panelinde toplandı; Profesyonel modda içerik ve süre filtresi varsayılan olarak etkinleştirildi."
+                        ),
+                        ChangelogItemData(
+                            icon = Icons.Rounded.PhonelinkSetup,
+                            title = "📱 Widget & Arayüz İyileştirmeleri",
+                            description = "Ana ekran widget'ı dinamik kapak renkleriyle yenilendi; ana sayfa, sanatçı ve kategori görünümleri optimize edildi."
+                        ),
                         ChangelogItemData(
                             icon = Icons.Rounded.Lyrics,
                             title = "🎵 PRO Oynatıcı & Tam Ekran Şarkı Sözleri",
