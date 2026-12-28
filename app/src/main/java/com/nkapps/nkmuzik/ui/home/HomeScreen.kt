@@ -625,7 +625,7 @@ fun HomeScreen(
                                     containerColor = pillContainerColor,
                                     labelColor = MaterialTheme.colorScheme.onSurface
                                 ),
-                                shape = CircleShape,
+                                shape = RoundedCornerShape(10.dp),
                                 border = null
                             )
                         }
@@ -677,8 +677,8 @@ fun HomeScreen(
                                 ) {
                                     itemsIndexed(quickPickChunks, key = { chunkIdx, _ -> "qp_chunk_$chunkIdx" }) { _, chunk ->
                                         Column(
-                                            modifier = Modifier.width(270.dp),
-                                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                            modifier = Modifier.width(330.dp),
+                                            verticalArrangement = Arrangement.spacedBy(9.dp)
                                         ) {
                                             chunk.forEach { track ->
                                                 Surface(
@@ -690,22 +690,22 @@ fun HomeScreen(
                                                             }
                                                         }
                                                     },
-                                                    shape = RoundedCornerShape(10.dp),
+                                                    shape = RoundedCornerShape(8.dp),
                                                     color = Color.Transparent,
                                                     modifier = Modifier
                                                         .fillMaxWidth()
-                                                        .height(58.dp)
+                                                        .height(66.dp)
                                                 ) {
                                                     Row(
                                                         modifier = Modifier
                                                             .fillMaxSize()
-                                                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                                                            .padding(start = 2.dp, end = 0.dp, top = 6.dp, bottom = 6.dp),
                                                         verticalAlignment = Alignment.CenterVertically
                                                     ) {
                                                         Box(
                                                             modifier = Modifier
-                                                                .size(46.dp)
-                                                                .clip(RoundedCornerShape(8.dp))
+                                                                .size(53.dp)
+                                                                .clip(RoundedCornerShape(6.dp))
                                                                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                                                         ) {
                                                             val artModel = ArtworkUtils.getArtworkModel(
@@ -725,7 +725,7 @@ fun HomeScreen(
                                                             )
                                                         }
 
-                                                        Spacer(modifier = Modifier.width(10.dp))
+                                                        Spacer(modifier = Modifier.width(11.dp))
 
                                                         Column(
                                                             modifier = Modifier.weight(1f)
@@ -734,7 +734,7 @@ fun HomeScreen(
                                                                 text = track.title,
                                                                 style = MaterialTheme.typography.bodyMedium.copy(
                                                                     fontWeight = FontWeight.Bold,
-                                                                    fontSize = 13.5.sp
+                                                                    fontSize = 15.5.sp
                                                                 ),
                                                                 color = MaterialTheme.colorScheme.onSurface,
                                                                 maxLines = 1,
@@ -744,7 +744,7 @@ fun HomeScreen(
                                                             Text(
                                                                 text = track.uploaderName,
                                                                 style = MaterialTheme.typography.bodySmall.copy(
-                                                                    fontSize = 11.5.sp
+                                                                    fontSize = 13.sp
                                                                 ),
                                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                                 maxLines = 1,
@@ -752,15 +752,19 @@ fun HomeScreen(
                                                             )
                                                         }
 
-                                                        IconButton(
-                                                            onClick = { viewModel.selectTrack(track) },
-                                                            modifier = Modifier.size(32.dp)
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .width(24.dp)
+                                                                .height(40.dp)
+                                                                .clip(RoundedCornerShape(6.dp))
+                                                                .clickable { viewModel.selectTrack(track) },
+                                                            contentAlignment = Alignment.CenterEnd
                                                         ) {
                                                             Icon(
                                                                 imageVector = Icons.Default.MoreVert,
                                                                 contentDescription = "Seçenekler",
                                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                                modifier = Modifier.size(18.dp)
+                                                                modifier = Modifier.size(21.dp)
                                                             )
                                                         }
                                                     }
@@ -1345,7 +1349,7 @@ fun HomeScreen(
                                                         Box(
                                                             modifier = Modifier
                                                                 .size(46.dp)
-                                                                .clip(RoundedCornerShape(8.dp))
+                                                                .clip(RoundedCornerShape(5.dp))
                                                                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                                                         ) {
                                                             val artModel = ArtworkUtils.getArtworkModel(
@@ -1515,7 +1519,7 @@ fun HomeScreen(
                                                                 modifier = Modifier
                                                                     .fillMaxWidth()
                                                                     .aspectRatio(1f)
-                                                                    .clip(RoundedCornerShape(12.dp))
+                                                                    .clip(RoundedCornerShape(7.dp))
                                                                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                                                             ) {
                                                                 val artModel = ArtworkUtils.getArtworkModel(
@@ -1592,7 +1596,7 @@ fun HomeScreen(
                                                     Box(
                                                         modifier = Modifier
                                                             .size(150.dp)
-                                                            .clip(RoundedCornerShape(12.dp))
+                                                            .clip(RoundedCornerShape(7.dp))
                                                             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                                                     ) {
                                                         val artModel = ArtworkUtils.getArtworkModel(

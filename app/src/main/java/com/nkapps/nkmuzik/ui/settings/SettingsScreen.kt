@@ -9,9 +9,17 @@ import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -24,10 +32,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -38,6 +49,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.nkapps.nkmuzik.R
@@ -749,122 +762,285 @@ fun SettingsScreen(
             onDismissRequest = { showAboutDialog = false },
             properties = DialogProperties(
                 dismissOnBackPress = true,
-                dismissOnClickOutside = true
+                dismissOnClickOutside = true,
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false
             )
         ) {
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                tonalElevation = 0.dp,
-                shadowElevation = 10.dp,
-                border = BorderStroke(
-                    width = 1.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-                ),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = stringResource(R.string.settings_other_apps),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+            val density = LocalDensity.current
+            val startOffsetYPx = remember(density) { with(density) { 210.dp.toPx() } }
+            val backdropAlpha = remember { Animatable(0f) }
+            val sigOffsetY = remember { Animatable(startOffsetYPx) }
+            val sigScale = remember { Animatable(0.62f) }
+            val sigAlpha = remember { Animatable(0f) }
+            val glowScale = remember { Animatable(0.4f) }
+            val glowAlpha = remember { Animatable(0f) }
+            val cardScale = remember { Animatable(0.84f) }
+            val cardAlpha = remember { Animatable(0f) }
+            var introFinished by remember { mutableStateOf(false) }
+            val animScope = rememberCoroutineScope()
+
+            LaunchedEffect(Unit) {
+                // Stage 1: Unhurried cinematic glide into exact screen center
+                val stage1Backdrop = launch {
+                    backdropAlpha.animateTo(0.88f, tween(580, easing = FastOutSlowInEasing))
+                }
+                val stage1Alpha = launch {
+                    sigAlpha.animateTo(1f, tween(360, easing = FastOutSlowInEasing))
+                }
+                val stage1Move = launch {
+                    sigOffsetY.animateTo(0f, tween(650, easing = FastOutSlowInEasing))
+                }
+                val stage1Scale = launch {
+                    sigScale.animateTo(1.65f, tween(650, easing = FastOutSlowInEasing))
+                }
+                val stage1GlowAlpha = launch {
+                    glowAlpha.animateTo(0.48f, tween(650, easing = FastOutSlowInEasing))
+                }
+                val stage1GlowScale = launch {
+                    glowScale.animateTo(1.25f, tween(650, easing = FastOutSlowInEasing))
+                }
+                stage1Backdrop.join()
+                stage1Alpha.join()
+                stage1Move.join()
+                stage1Scale.join()
+                stage1GlowAlpha.join()
+                stage1GlowScale.join()
+
+                // Dramatic beat in the center so the signature stands out
+                delay(280L)
+
+                // Stage 2: Full Netflix-style zoom-through (stays crisp until filling the screen)
+                val zoomEasing = CubicBezierEasing(0.35f, 0f, 0.15f, 1f)
+                val zoomScaleJob = launch {
+                    sigScale.animateTo(9.0f, tween(850, easing = zoomEasing))
+                }
+                val zoomFadeJob = launch {
+                    delay(360L)
+                    sigAlpha.animateTo(0f, tween(490, easing = FastOutSlowInEasing))
+                }
+                val glowExpandJob = launch {
+                    glowScale.animateTo(4.6f, tween(800, easing = zoomEasing))
+                }
+                val glowFadeJob = launch {
+                    delay(300L)
+                    glowAlpha.animateTo(0f, tween(500, easing = FastOutSlowInEasing))
+                }
+
+                // Stage 3: Card emerges smoothly right as the zoomed signature passes through
+                delay(560L)
+                val cardFadeJob = launch {
+                    cardAlpha.animateTo(1f, tween(460, easing = FastOutSlowInEasing))
+                }
+                val cardSpringJob = launch {
+                    cardScale.animateTo(
+                        1f,
+                        spring(dampingRatio = 0.80f, stiffness = Spring.StiffnessLow)
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Surface(
-                        onClick = openPlayStoreDeveloperPage,
-                        shape = RoundedCornerShape(14.dp),
-                        color = Color(0xFF000000),
-                        border = BorderStroke(1.dp, Color(0xFF444444)),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(54.dp)
+                }
+
+                zoomScaleJob.join()
+                zoomFadeJob.join()
+                glowExpandJob.join()
+                glowFadeJob.join()
+                cardFadeJob.join()
+                cardSpringJob.join()
+                introFinished = true
+            }
+
+            val glowTint = MaterialTheme.colorScheme.onSurface
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = backdropAlpha.value))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_google_play_logo),
-                                contentDescription = "Google Play",
-                                tint = Color.Unspecified,
-                                modifier = Modifier.size(26.dp)
+                        if (!introFinished) {
+                            introFinished = true
+                            animScope.launch {
+                                sigAlpha.snapTo(0f)
+                                glowAlpha.snapTo(0f)
+                                backdropAlpha.snapTo(0.84f)
+                                cardAlpha.snapTo(1f)
+                                cardScale.snapTo(1f)
+                            }
+                        } else {
+                            showAboutDialog = false
+                        }
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                // Soft cinematic radial spotlight behind signature
+                if (glowAlpha.value > 0.01f) {
+                    Box(
+                        modifier = Modifier
+                            .size(220.dp)
+                            .graphicsLayer {
+                                scaleX = glowScale.value
+                                scaleY = glowScale.value
+                                alpha = glowAlpha.value
+                            }
+                            .background(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(
+                                        glowTint.copy(alpha = 0.35f),
+                                        glowTint.copy(alpha = 0.12f),
+                                        Color.Transparent
+                                    )
+                                )
                             )
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column(
-                                verticalArrangement = Arrangement.Center
+                    )
+                }
+
+                // Animated signature centerpiece
+                if (sigAlpha.value > 0.01f) {
+                    Image(
+                        painter = painterResource(R.drawable.ic_dev_signature),
+                        contentDescription = "Geliştirici İmzası",
+                        contentScale = ContentScale.Fit,
+                        colorFilter = ColorFilter.tint(Color.White),
+                        modifier = Modifier
+                            .height(54.dp)
+                            .graphicsLayer {
+                                translationY = sigOffsetY.value
+                                scaleX = sigScale.value
+                                scaleY = sigScale.value
+                                alpha = sigAlpha.value
+                            }
+                    )
+                }
+
+                // Revealed content card
+                if (cardAlpha.value > 0.01f) {
+                    Surface(
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        tonalElevation = 0.dp,
+                        shadowElevation = 14.dp,
+                        border = BorderStroke(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                        ),
+                        modifier = Modifier
+                            .padding(horizontal = 28.dp)
+                            .fillMaxWidth()
+                            .graphicsLayer {
+                                scaleX = cardScale.value
+                                scaleY = cardScale.value
+                                alpha = cardAlpha.value
+                            }
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) { /* Keep clicks inside card from dismissing */ }
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp, vertical = 20.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = stringResource(R.string.settings_other_apps),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Surface(
+                                onClick = openPlayStoreDeveloperPage,
+                                shape = RoundedCornerShape(14.dp),
+                                color = Color(0xFF000000),
+                                border = BorderStroke(1.dp, Color(0xFF444444)),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(54.dp)
                             ) {
-                                Text(
-                                    text = "GET IT ON",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 1.sp),
-                                    color = Color(0xFFCCCCCC)
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(horizontal = 16.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_google_play_logo),
+                                        contentDescription = "Google Play",
+                                        tint = Color.Unspecified,
+                                        modifier = Modifier.size(26.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Column(
+                                        verticalArrangement = Arrangement.Center
+                                    ) {
+                                        Text(
+                                            text = "GET IT ON",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 1.sp),
+                                            color = Color(0xFFCCCCCC)
+                                        )
+                                        Text(
+                                            text = "Google Play",
+                                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color.White
+                                        )
+                                    }
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Surface(
+                                onClick = openGitHubDeveloperPage,
+                                shape = RoundedCornerShape(14.dp),
+                                color = Color(0xFF000000),
+                                border = BorderStroke(1.dp, Color(0xFF444444)),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(54.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(horizontal = 16.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_github_logo),
+                                        contentDescription = "GitHub",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(26.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Column(
+                                        verticalArrangement = Arrangement.Center
+                                    ) {
+                                        Text(
+                                            text = "VIEW ON",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 1.sp),
+                                            color = Color(0xFFCCCCCC)
+                                        )
+                                        Text(
+                                            text = "GitHub",
+                                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color.White
+                                        )
+                                    }
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(12.dp))
+                            TextButton(
+                                onClick = { showAboutDialog = false },
+                                colors = ButtonDefaults.textButtonColors(
+                                    contentColor = MaterialTheme.colorScheme.onSurface
                                 )
-                                Text(
-                                    text = "Google Play",
-                                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White
-                                )
+                            ) {
+                                Text(stringResource(R.string.close))
                             }
                         }
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Surface(
-                        onClick = openGitHubDeveloperPage,
-                        shape = RoundedCornerShape(14.dp),
-                        color = Color(0xFF000000),
-                        border = BorderStroke(1.dp, Color(0xFF444444)),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(54.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_github_logo),
-                                contentDescription = "GitHub",
-                                tint = Color.White,
-                                modifier = Modifier.size(26.dp)
-                            )
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column(
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Text(
-                                    text = "VIEW ON",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 1.sp),
-                                    color = Color(0xFFCCCCCC)
-                                )
-                                Text(
-                                    text = "GitHub",
-                                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White
-                                )
-                            }
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(12.dp))
-                    TextButton(
-                        onClick = { showAboutDialog = false },
-                        colors = ButtonDefaults.textButtonColors(
-                            contentColor = MaterialTheme.colorScheme.onSurface
-                        )
-                    ) {
-                        Text(stringResource(R.string.close))
                     }
                 }
             }

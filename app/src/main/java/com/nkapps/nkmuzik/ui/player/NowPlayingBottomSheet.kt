@@ -439,7 +439,7 @@ fun NowPlayingBottomSheet(
 
                         val videoModeWarning = stringResource(R.string.video_mode_online_only_warning)
                         Surface(
-                            shape = CircleShape,
+                            shape = RoundedCornerShape(10.dp),
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
                             modifier = Modifier
                                 .height(34.dp)
@@ -461,7 +461,7 @@ fun NowPlayingBottomSheet(
                                     modifier = Modifier
                                         .width(40.dp)
                                         .height(28.dp)
-                                        .clip(CircleShape)
+                                        .clip(RoundedCornerShape(8.dp))
                                         .background(if (!isVideoMode) activeBgColor else Color.Transparent),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -477,7 +477,7 @@ fun NowPlayingBottomSheet(
                                     modifier = Modifier
                                         .width(40.dp)
                                         .height(28.dp)
-                                        .clip(CircleShape)
+                                        .clip(RoundedCornerShape(8.dp))
                                         .background(if (isVideoMode) activeBgColor else Color.Transparent),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -801,7 +801,7 @@ fun NowPlayingBottomSheet(
                                     label = "coverPaddingAnim"
                                 )
 
-                                val targetCornerSize = if (isVideoActive) 0.dp else 20.dp
+                                val targetCornerSize = if (isVideoActive) 0.dp else 12.dp
                                 val animatedCornerSize by animateDpAsState(
                                     targetValue = targetCornerSize,
                                     animationSpec = tween(durationMillis = 480, easing = emphasizedEasing),
@@ -1230,7 +1230,7 @@ fun NowPlayingBottomSheet(
                             // 1. Beğen
                             Surface(
                                 onClick = onToggleFavorite,
-                                shape = CircleShape,
+                                shape = RoundedCornerShape(10.dp),
                                 color = if (isFavorite) activePillBgColor else pillContainerColor
                             ) {
                                 Row(
@@ -1263,7 +1263,7 @@ fun NowPlayingBottomSheet(
                                             viewModel.onDownloadClicked(track)
                                         }
                                     },
-                                    shape = CircleShape,
+                                    shape = RoundedCornerShape(10.dp),
                                     color = pillContainerColor
                                 ) {
                                     Row(
@@ -1289,7 +1289,7 @@ fun NowPlayingBottomSheet(
                             // 3. Şarkı Sözleri
                             Surface(
                                 onClick = { showLyrics = !showLyrics },
-                                shape = CircleShape,
+                                shape = RoundedCornerShape(10.dp),
                                 color = if (showLyrics) activePillBgColor else pillContainerColor
                             ) {
                                 Row(
@@ -1317,7 +1317,7 @@ fun NowPlayingBottomSheet(
                                     onDismiss()
                                     viewModel.openTrackMix(track)
                                 },
-                                shape = CircleShape,
+                                shape = RoundedCornerShape(10.dp),
                                 color = pillContainerColor
                             ) {
                                 Row(

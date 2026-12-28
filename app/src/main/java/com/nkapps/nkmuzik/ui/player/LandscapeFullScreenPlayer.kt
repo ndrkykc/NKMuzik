@@ -284,7 +284,7 @@ fun LandscapeFullScreenPlayer(
                         modifier = Modifier
                             .fillMaxHeight(0.75f)
                             .aspectRatio(1f)
-                            .clip(RoundedCornerShape(16.dp))
+                            .clip(RoundedCornerShape(10.dp))
                             .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                         contentAlignment = Alignment.Center
                     ) {

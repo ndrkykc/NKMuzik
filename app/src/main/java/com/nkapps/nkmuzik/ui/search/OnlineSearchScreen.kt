@@ -899,7 +899,7 @@ fun OnlineSearchResultCard(
                             Modifier
                                 .size(coverSize)
                                 .aspectRatio(1f)
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(7.dp))
                         }
                     ) {
                         val artModel = ArtworkUtils.getArtworkModel(

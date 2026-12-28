@@ -18,14 +18,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -125,160 +123,151 @@ fun EqualizerContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .verticalScroll(scrollState),
+            .verticalScroll(scrollState)
+            .padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Equalizer Toggle Card
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(stringResource(R.string.graphic_equalizer), style = MaterialTheme.typography.titleMedium)
-                        if (fxState.isEqualizerEnabled) {
-                            Text(
-                                stringResource(R.string.setting_enabled),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.secondary
-                            )
-                        }
+        // Graphic Equalizer Section (Flat, card-free layout)
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(stringResource(R.string.graphic_equalizer), style = MaterialTheme.typography.titleMedium)
+                    if (fxState.isEqualizerEnabled) {
+                        Text(
+                            stringResource(R.string.setting_enabled),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.secondary
+                        )
                     }
-                    Switch(
-                        checked = fxState.isEqualizerEnabled,
-                        onCheckedChange = onToggleEqualizer
-                    )
+                }
+                Switch(
+                    checked = fxState.isEqualizerEnabled,
+                    onCheckedChange = onToggleEqualizer
+                )
+            }
+
+            if (fxState.isEqualizerEnabled) {
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Preset Selector Chips
+                Text(stringResource(R.string.presets_label), style = MaterialTheme.typography.labelLarge)
+                Spacer(modifier = Modifier.height(8.dp))
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    itemsIndexed(fxState.presetNames) { index, name ->
+                        val localizedPresetName = when (name.lowercase()) {
+                            "normal", "flat" -> stringResource(R.string.preset_flat)
+                            "pop" -> stringResource(R.string.preset_pop)
+                            "rock" -> stringResource(R.string.preset_rock)
+                            "jazz", "caz" -> stringResource(R.string.preset_jazz)
+                            "klasik", "classical" -> stringResource(R.string.preset_classical)
+                            "bas güçlendirme", "bass boost" -> stringResource(R.string.bass_boost)
+                            else -> name
+                        }
+                        FilterChip(
+                            selected = fxState.selectedPresetIndex == index,
+                            onClick = { onSelectPreset(index) },
+                            label = { Text(localizedPresetName) }
+                        )
+                    }
                 }
 
-                if (fxState.isEqualizerEnabled) {
-                    Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-                    // Preset Selector Chips
-                    Text(stringResource(R.string.presets_label), style = MaterialTheme.typography.labelLarge)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
+                // Frequency Band Sliders (Yatay Yan Yana Sıralı Ekolayzer Bantları)
+                Text(stringResource(R.string.frequency_bands), style = MaterialTheme.typography.labelLarge)
+                Spacer(modifier = Modifier.height(12.dp))
+
+                if (fxState.bands.size <= 5) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        itemsIndexed(fxState.presetNames) { index, name ->
-                            val localizedPresetName = when (name.lowercase()) {
-                                "normal", "flat" -> stringResource(R.string.preset_flat)
-                                "pop" -> stringResource(R.string.preset_pop)
-                                "rock" -> stringResource(R.string.preset_rock)
-                                "jazz", "caz" -> stringResource(R.string.preset_jazz)
-                                "klasik", "classical" -> stringResource(R.string.preset_classical)
-                                "bas güçlendirme", "bass boost" -> stringResource(R.string.bass_boost)
-                                else -> name
-                            }
-                            FilterChip(
-                                selected = fxState.selectedPresetIndex == index,
-                                onClick = { onSelectPreset(index) },
-                                label = { Text(localizedPresetName) }
+                        fxState.bands.forEach { band ->
+                            VerticalBandFaderItem(
+                                label = band.centerFreqFormatted,
+                                currentLevelMilliBel = band.currentLevelMilliBel,
+                                minMilliBel = band.minLevelMilliBel,
+                                maxMilliBel = band.maxLevelMilliBel,
+                                onValueChange = { newMilliBel ->
+                                    onBandLevelChange(band.index, newMilliBel)
+                                },
+                                modifier = Modifier.weight(1f)
                             )
                         }
                     }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    // Frequency Band Sliders (Yatay Yan Yana Sıralı Ekolayzer Bantları)
-                    Text(stringResource(R.string.frequency_bands), style = MaterialTheme.typography.labelLarge)
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.5f),
+                } else {
+                    LazyRow(
+                        contentPadding = PaddingValues(vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        if (fxState.bands.size <= 5) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 12.dp, horizontal = 4.dp),
-                                horizontalArrangement = Arrangement.SpaceEvenly,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                fxState.bands.forEach { band ->
-                                    VerticalBandFaderItem(
-                                        label = band.centerFreqFormatted,
-                                        currentLevelMilliBel = band.currentLevelMilliBel,
-                                        minMilliBel = band.minLevelMilliBel,
-                                        maxMilliBel = band.maxLevelMilliBel,
-                                        onValueChange = { newMilliBel ->
-                                            onBandLevelChange(band.index, newMilliBel)
-                                        },
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
-                            }
-                        } else {
-                            LazyRow(
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                itemsIndexed(fxState.bands) { _, band ->
-                                    VerticalBandFaderItem(
-                                        label = band.centerFreqFormatted,
-                                        currentLevelMilliBel = band.currentLevelMilliBel,
-                                        minMilliBel = band.minLevelMilliBel,
-                                        maxMilliBel = band.maxLevelMilliBel,
-                                        onValueChange = { newMilliBel ->
-                                            onBandLevelChange(band.index, newMilliBel)
-                                        },
-                                        modifier = Modifier.width(60.dp)
-                                    )
-                                }
-                            }
+                        itemsIndexed(fxState.bands) { _, band ->
+                            VerticalBandFaderItem(
+                                label = band.centerFreqFormatted,
+                                currentLevelMilliBel = band.currentLevelMilliBel,
+                                minMilliBel = band.minLevelMilliBel,
+                                maxMilliBel = band.maxLevelMilliBel,
+                                onValueChange = { newMilliBel ->
+                                    onBandLevelChange(band.index, newMilliBel)
+                                },
+                                modifier = Modifier.width(60.dp)
+                            )
                         }
                     }
                 }
             }
         }
 
-        // Bass Boost Card
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(stringResource(R.string.bass_boost_full), style = MaterialTheme.typography.titleMedium)
-                        if (fxState.isBassBoostEnabled) {
-                            Text(
-                                stringResource(R.string.setting_enabled),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.secondary
-                            )
-                        }
-                    }
-                    Switch(
-                        checked = fxState.isBassBoostEnabled,
-                        onCheckedChange = onToggleBassBoost
-                    )
-                }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
 
-                if (fxState.isBassBoostEnabled) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    val percent = (fxState.bassBoostStrength.toFloat() / 1000f * 100f).roundToInt()
-                    Text(stringResource(R.string.equalizer_level_percent, percent), style = MaterialTheme.typography.bodySmall)
-                    Slider(
-                        value = fxState.bassBoostStrength.toFloat(),
-                        onValueChange = { newValue ->
-                            onBassBoostStrengthChange(newValue.roundToInt().toShort())
-                        },
-                        valueRange = 0f..1000f
-                    )
+        // Bass Boost Section (Flat, card-free layout)
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(stringResource(R.string.bass_boost_full), style = MaterialTheme.typography.titleMedium)
+                    if (fxState.isBassBoostEnabled) {
+                        Text(
+                            stringResource(R.string.setting_enabled),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.secondary
+                        )
+                    }
                 }
+                Switch(
+                    checked = fxState.isBassBoostEnabled,
+                    onCheckedChange = onToggleBassBoost
+                )
+            }
+
+            if (fxState.isBassBoostEnabled) {
+                Spacer(modifier = Modifier.height(12.dp))
+                val percent = (fxState.bassBoostStrength.toFloat() / 1000f * 100f).roundToInt()
+                Text(stringResource(R.string.equalizer_level_percent, percent), style = MaterialTheme.typography.bodySmall)
+                Slider(
+                    value = fxState.bassBoostStrength.toFloat(),
+                    onValueChange = { newValue ->
+                        onBassBoostStrengthChange(newValue.roundToInt().toShort())
+                    },
+                    valueRange = 0f..1000f
+                )
             }
         }
     }

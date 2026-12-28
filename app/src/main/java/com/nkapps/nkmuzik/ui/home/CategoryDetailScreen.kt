@@ -460,38 +460,40 @@ fun CategoryDetailScreen(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
-                                        if (isFavoriteArtist) {
-                                            Button(
-                                                onClick = { viewModel.toggleFavoriteArtist(categoryName) },
-                                                shape = RoundedCornerShape(22.dp),
-                                                colors = ButtonDefaults.buttonColors(
-                                                    containerColor = Color.Transparent,
-                                                    contentColor = Color.White
-                                                ),
-                                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.8f))
-                                            ) {
-                                                Text(
-                                                    text = stringResource(R.string.action_following),
-                                                    style = MaterialTheme.typography.labelLarge.copy(
-                                                        fontWeight = FontWeight.Bold,
-                                                        fontSize = 13.sp
-                                                    )
-                                                )
-                                            }
-                                        } else {
-                                            OutlinedButton(
-                                                onClick = { viewModel.toggleFavoriteArtist(categoryName) },
-                                                shape = RoundedCornerShape(22.dp),
-                                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.8f))
-                                            ) {
-                                                Text(
-                                                    text = stringResource(R.string.action_follow),
-                                                    style = MaterialTheme.typography.labelLarge.copy(
-                                                        fontWeight = FontWeight.Bold,
-                                                        fontSize = 13.sp
+                                        if (!isGenreOrMoodCategory) {
+                                            if (isFavoriteArtist) {
+                                                Button(
+                                                    onClick = { viewModel.toggleFavoriteArtist(categoryName) },
+                                                    shape = RoundedCornerShape(22.dp),
+                                                    colors = ButtonDefaults.buttonColors(
+                                                        containerColor = Color.Transparent,
+                                                        contentColor = Color.White
                                                     ),
-                                                    color = Color.White
-                                                )
+                                                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.8f))
+                                                ) {
+                                                    Text(
+                                                        text = stringResource(R.string.action_following),
+                                                        style = MaterialTheme.typography.labelLarge.copy(
+                                                            fontWeight = FontWeight.Bold,
+                                                            fontSize = 13.sp
+                                                        )
+                                                    )
+                                                }
+                                            } else {
+                                                OutlinedButton(
+                                                    onClick = { viewModel.toggleFavoriteArtist(categoryName) },
+                                                    shape = RoundedCornerShape(22.dp),
+                                                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.8f))
+                                                ) {
+                                                    Text(
+                                                        text = stringResource(R.string.action_follow),
+                                                        style = MaterialTheme.typography.labelLarge.copy(
+                                                            fontWeight = FontWeight.Bold,
+                                                            fontSize = 13.sp
+                                                        ),
+                                                        color = Color.White
+                                                    )
+                                                }
                                             }
                                         }
 
@@ -553,7 +555,7 @@ fun CategoryDetailScreen(
                                             onClick = {
                                                 selectedChips = if (isSelected) selectedChips - chipKey else selectedChips + chipKey
                                             },
-                                            shape = CircleShape,
+                                            shape = RoundedCornerShape(10.dp),
                                             color = if (isSelected) activePillBgColor else pillContainerColor,
                                             contentColor = if (isSelected) activePillContentColor else MaterialTheme.colorScheme.onSurface
                                         ) {
@@ -610,7 +612,7 @@ fun CategoryDetailScreen(
                                                         Row(
                                                             modifier = Modifier
                                                                 .weight(1f)
-                                                                .clip(RoundedCornerShape(8.dp))
+                                                                .clip(RoundedCornerShape(5.dp))
                                                                 .clickable {
                                                                     viewModel.playMixTrackAndOpenFullPlayer(detailData.songs, overallIndex)
                                                                 },
@@ -619,7 +621,7 @@ fun CategoryDetailScreen(
                                                             Box(
                                                                 modifier = Modifier
                                                                     .size(50.dp)
-                                                                    .clip(RoundedCornerShape(8.dp))
+                                                                    .clip(RoundedCornerShape(5.dp))
                                                                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                                                             ) {
                                                                 val artModel = ArtworkUtils.getArtworkModel(
@@ -817,7 +819,7 @@ fun CategoryDetailScreen(
                                                                 modifier = Modifier
                                                                     .fillMaxWidth()
                                                                     .aspectRatio(1f)
-                                                                    .clip(RoundedCornerShape(12.dp))
+                                                                    .clip(RoundedCornerShape(7.dp))
                                                                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                                                             ) {
                                                                 val artModel = ArtworkUtils.getArtworkModel(
@@ -894,7 +896,7 @@ fun CategoryDetailScreen(
                                                     Box(
                                                         modifier = Modifier
                                                             .size(150.dp)
-                                                            .clip(RoundedCornerShape(12.dp))
+                                                            .clip(RoundedCornerShape(7.dp))
                                                             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                                                     ) {
                                                         val artModel = ArtworkUtils.getArtworkModel(
@@ -1339,8 +1341,13 @@ fun CategoryDetailScreen(
                                 tint = MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(modifier = Modifier.width(16.dp))
+                            val isGenreOrMoodSheet = com.nkapps.nkmuzik.data.repository.InnerTubeRepository.isGenreOrMoodQuery(categoryName)
                             Text(
-                                text = stringResource(R.string.go_to_artist_radio),
+                                text = if (isGenreOrMoodSheet) {
+                                    stringResource(R.string.category_go_to_radio, categoryName)
+                                } else {
+                                    stringResource(R.string.go_to_artist_radio)
+                                },
                                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
                                 color = MaterialTheme.colorScheme.onSurface
                             )

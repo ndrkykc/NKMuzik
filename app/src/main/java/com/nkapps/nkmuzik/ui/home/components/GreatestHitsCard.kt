@@ -1,6 +1,8 @@
 package com.nkapps.nkmuzik.ui.home.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -37,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import com.nkapps.nkmuzik.R
@@ -46,6 +49,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -70,18 +75,78 @@ fun GreatestHitCard(
 ) {
     val context = LocalContext.current
     val cardBg = MaterialTheme.colorScheme.surfaceContainerHigh
-    val coverUrl = section.thumbnailUrl.ifBlank { section.tracks.firstOrNull()?.thumbnailUrl ?: "" }
+    val firstTrack = section.tracks.firstOrNull()
+    val coverUrl = section.thumbnailUrl.ifBlank { firstTrack?.thumbnailUrl ?: "" }
+
+    val firstTrackArtModel = remember(firstTrack?.videoId, firstTrack?.thumbnailUrl, coverUrl) {
+        if (firstTrack != null) {
+            ArtworkUtils.getArtworkModel(
+                context,
+                firstTrack.thumbnailUrl.ifBlank { coverUrl },
+                firstTrack.title,
+                firstTrack.videoId,
+                firstTrack.durationString,
+                firstTrack.uploaderName,
+                cropSquare = true
+            )
+        } else if (coverUrl.isNotBlank()) {
+            ArtworkUtils.getArtworkModel(
+                context,
+                coverUrl,
+                section.title,
+                "",
+                "",
+                section.subtitle,
+                cropSquare = true
+            )
+        } else {
+            null
+        }
+    }
+
+    var extractedColor by remember(section.id, firstTrack?.videoId) { mutableStateOf<Color?>(null) }
+    LaunchedEffect(firstTrackArtModel, section.id) {
+        extractedColor = if (firstTrackArtModel != null) {
+            com.nkapps.nkmuzik.utils.ArtworkPaletteCache.extractColor(
+                context = context,
+                model = firstTrackArtModel,
+                cacheKey = "gh:${section.id}:${firstTrack?.videoId ?: coverUrl}"
+            )
+        } else {
+            null
+        }
+    }
+
+    val animatedTintColor by animateColorAsState(
+        targetValue = extractedColor ?: cardBg,
+        animationSpec = tween(420),
+        label = "greatestHitCardColor"
+    )
+    val cardGradientBrush = remember(extractedColor, animatedTintColor, cardBg) {
+        if (extractedColor != null) {
+            Brush.verticalGradient(
+                colors = listOf(
+                    animatedTintColor.copy(alpha = 0.62f),
+                    animatedTintColor.copy(alpha = 0.28f),
+                    cardBg
+                )
+            )
+        } else {
+            Brush.verticalGradient(listOf(cardBg, cardBg))
+        }
+    }
 
     Card(
         modifier = modifier
             .width(310.dp)
             .clickable(onClick = onOpenDetail),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = cardBg)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .background(cardGradientBrush)
                 .padding(14.dp)
         ) {
             // Top Section: Playlist Cover Image (Center aligned)
@@ -89,7 +154,7 @@ fun GreatestHitCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(150.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(8.dp))
                     .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center
             ) {
@@ -186,7 +251,7 @@ fun GreatestHitCard(
                         Box(
                             modifier = Modifier
                                 .size(42.dp)
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(RoundedCornerShape(5.dp))
                                 .background(MaterialTheme.colorScheme.surfaceContainer)
                         ) {
                             val trackArtModel = ArtworkUtils.getArtworkModel(

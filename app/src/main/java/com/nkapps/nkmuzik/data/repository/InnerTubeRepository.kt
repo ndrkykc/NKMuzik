@@ -152,11 +152,24 @@ class InnerTubeRepository @Inject constructor(
         }
 
         private val EXACT_GENRE_OR_MOOD_WORDS = setOf(
-            "turku", "turkuler", "geleneksel", "arabesk", "fantezi", "pop", "rock", "rap",
-            "hip hop", "hiphop", "caz", "jazz", "blues", "klasik", "tasavvuf", "nostalji",
-            "yabanci", "akustik", "indie", "alternatif", "elektronik", "trap",
-            "spor", "antrenman", "odaklanma", "uyku", "huzunlu", "keyifli", "enerjik",
-            "parti", "rahatlama", "yeni cikanlar", "top 100", "trend", "trendler", "90 lar", "90lar"
+            // Turkish & English Genres
+            "turku", "turkuler", "geleneksel", "arabesk", "arabesque", "fantezi",
+            "pop", "rock", "rap", "hip hop", "hiphop", "caz", "jazz", "blues",
+            "klasik", "classical", "klasik muzik", "tasavvuf", "nostalji", "yabanci",
+            "akustik", "indie", "alternatif", "elektronik", "electronic", "trap",
+            "metal", "afrika", "african", "aile", "family", "arapca", "arabic",
+            "folk traditional", "folk", "traditional", "rap hip hop", "jazz blues",
+            // Turkish & English Moods & Moments
+            "spor", "antrenman", "egzersiz", "workout",
+            "enerjik", "enerji patlamasi", "energy boost",
+            "gaming", "gevseme", "rahatlama", "relaxation",
+            "hanukkah", "havam yerinde", "keyifli", "feel good",
+            "huzunlu", "sad", "ise gidip gelme", "commute",
+            "odaklanma", "konsantrasyon", "focus",
+            "parti", "party", "romantik", "romance",
+            "uyku", "sleep",
+            // Charts & Eras
+            "yeni cikanlar", "new releases", "top 100", "trend", "trendler", "90 lar", "90lar"
         )
 
         /**

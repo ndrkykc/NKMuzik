@@ -34,8 +34,9 @@ object ArtworkPaletteCache {
 
         return withContext(Dispatchers.IO) {
             try {
+                val resolvedData = if (model is ImageRequest) model.data else model
                 val request = ImageRequest.Builder(context)
-                    .data(model)
+                    .data(resolvedData)
                     .size(128)
                     .allowHardware(false)
                     .build()

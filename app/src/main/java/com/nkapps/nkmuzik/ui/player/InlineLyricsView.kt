@@ -236,7 +236,7 @@ fun InlineLyricsView(
 
                 Surface(
                     onClick = onToggleExpand,
-                    shape = CircleShape,
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
                     color = buttonContainerColor,
                     modifier = Modifier
                         .align(Alignment.TopEnd)

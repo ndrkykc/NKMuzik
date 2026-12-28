@@ -63,12 +63,12 @@ fun MostPlayedCard(
     val cardBg = if (showTitleSheen) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent
 
     Column(
-        modifier = Modifier.width(110.dp)
+        modifier = Modifier.width(126.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(110.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .size(126.dp)
+                .clip(RoundedCornerShape(7.dp))
                 .background(cardBg)
                 .clickable(onClick = onClick)
         ) {
@@ -89,11 +89,11 @@ fun MostPlayedCard(
             )
         }
 
-        Spacer(modifier = Modifier.height(5.dp))
+        Spacer(modifier = Modifier.height(6.dp))
 
         Text(
             text = track.title,
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold, fontSize = 13.5.sp),
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold, fontSize = 15.5.sp),
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -102,7 +102,7 @@ fun MostPlayedCard(
         Text(
             text = track.uploaderName,
             style = MaterialTheme.typography.bodySmall.copy(
-                fontSize = 12.sp,
+                fontSize = 13.5.sp,
                 textDecoration = if (onArtistClick != null) TextDecoration.Underline else TextDecoration.None
             ),
             color = if (onArtistClick != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -129,13 +129,13 @@ fun MixSectionCard(
 
     Column(
         modifier = Modifier
-            .width(120.dp)
+            .width(138.dp)
             .clickable(onClick = onClick)
     ) {
         Box(
             modifier = Modifier
-                .size(120.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .size(138.dp)
+                .clip(RoundedCornerShape(7.dp))
                 .background(cardBg)
         ) {
             val artModel = ArtworkUtils.getArtworkModel(
@@ -155,18 +155,18 @@ fun MixSectionCard(
             )
         }
 
-        Spacer(modifier = Modifier.height(5.dp))
+        Spacer(modifier = Modifier.height(6.dp))
 
         Text(
             text = section.title,
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold, fontSize = 13.5.sp),
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold, fontSize = 15.5.sp),
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
         Text(
             text = section.subtitle,
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.5.sp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -195,21 +195,21 @@ fun ArtistMixCard(
 
     Card(
         modifier = Modifier
-            .width(195.dp)
-            .height(110.dp)
+            .width(224.dp)
+            .height(126.dp)
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(8.dp),
         colors = CardDefaults.cardColors(containerColor = cardBg)
     ) {
         Row(
             modifier = Modifier.fillMaxSize()
         ) {
-            // Sol Taraf: Kapak Görseli (dikey büyüklük diğer mikslerle aynı: 110.dp)
+            // Sol Taraf: Kapak Görseli (dikey büyüklük diğer mikslerle aynı: 126.dp)
             Box(
                 modifier = Modifier
                     .fillMaxHeight()
                     .weight(0.42f)
-                    .clip(RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp))
+                    .clip(RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp))
                     .background(MaterialTheme.colorScheme.primaryContainer)
             ) {
                 val displayArt = mix.thumbnailUrl.ifBlank {
@@ -237,7 +237,7 @@ fun ArtistMixCard(
                 modifier = Modifier
                     .weight(0.58f)
                     .fillMaxHeight()
-                    .padding(8.dp),
+                    .padding(10.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 // Üst Alan: Sanatçı Mix Adı (Büyük ve Belirgin)
@@ -245,8 +245,8 @@ fun ArtistMixCard(
                     text = mix.title,
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontWeight = FontWeight.Bold,
-                        fontSize = 15.5.sp,
-                        lineHeight = 18.sp
+                        fontSize = 17.5.sp,
+                        lineHeight = 21.sp
                     ),
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
@@ -261,13 +261,13 @@ fun ArtistMixCard(
                 ) {
                     IconButton(
                         onClick = { viewModel.toggleFavorite(mix.seedTrack) },
-                        modifier = Modifier.size(30.dp)
+                        modifier = Modifier.size(34.dp)
                     ) {
                         Icon(
                             imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Rounded.FavoriteBorder,
                             contentDescription = "Beğen",
                             tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(23.dp)
                         )
                     }
 
@@ -275,13 +275,13 @@ fun ArtistMixCard(
 
                     IconButton(
                         onClick = onPlay,
-                        modifier = Modifier.size(30.dp)
+                        modifier = Modifier.size(34.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.PlayArrow,
                             contentDescription = "Oynat",
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(25.dp)
                         )
                     }
                 }

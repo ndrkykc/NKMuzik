@@ -295,7 +295,7 @@ fun MiniPlayer(
                     Box(
                         modifier = Modifier
                             .size(58.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(6.dp))
                     ) {
                         if (isVideoActive) {
                             androidx.compose.ui.viewinterop.AndroidView(

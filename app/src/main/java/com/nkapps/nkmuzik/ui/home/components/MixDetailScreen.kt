@@ -570,7 +570,7 @@ fun MixDetailScreen(
                                         modifier = Modifier
                                             .offset(x = currentX)
                                             .size(artworkSize)
-                                            .clip(RoundedCornerShape(lerp(12.dp, 16.dp, pScale)))
+                                            .clip(RoundedCornerShape(lerp(7.dp, 10.dp, pScale)))
                                             .background(MaterialTheme.colorScheme.surfaceContainer)
                                     ) {
                                         val artModel = remember(currentArtUrl, currentArtVideoId) {
@@ -953,7 +953,7 @@ private fun MixTrackRowItem(
             Box(
                 modifier = Modifier
                     .size(48.dp)
-                    .clip(RoundedCornerShape(6.dp))
+                    .clip(RoundedCornerShape(5.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainer)
             ) {
                 val artModel = ArtworkUtils.getArtworkModel(

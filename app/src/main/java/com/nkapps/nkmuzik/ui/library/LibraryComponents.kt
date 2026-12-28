@@ -178,7 +178,7 @@ fun DownloadingTrackMediaCard(
             Box(
                 modifier = Modifier
                     .size(48.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(5.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             ) {
                 val artModel = remember(thumbnailUrl, videoId) {
